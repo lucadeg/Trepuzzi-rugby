@@ -19,3 +19,7 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 @media(max-width:360px){.wrap{padding-inline:12px}.hero-actions .btn{width:100%}.teamscore{font-size:.85rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){button,a.btn{border:1px solid ButtonText}:focus-visible{outline:3px solid Highlight!important}}
+
+/* WCAG 1.4.3: axe regression 2026-12-16 */
+.head p,.small,.source-note,.opp-crest{color:#4b586c!important}
+#senior-xv .head p{color:#d5deeb!important}
