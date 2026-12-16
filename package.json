@@ -1,0 +1,11 @@
+{
+  "name": "trepuzzi-rugby",
+  "private": true,
+  "scripts": {
+    "test": "playwright test tests/accessibility.spec.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.51.1",
+    "@axe-core/playwright": "4.10.2"
+  }
+}
