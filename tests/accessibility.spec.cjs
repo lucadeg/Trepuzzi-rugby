@@ -1,0 +1,7 @@
+const {test,expect}=require('@playwright/test');
+const AxeBuilder=require('@axe-core/playwright').default;
+const base=process.env.SITE_URL||'https://lucadeg.github.io/Trepuzzi-rugby/';
+const pages=['','blog/','shop/','eventi/','social/','privacy/','live/',...Array.from({length:15},(_,i)=>'blog/articolo-'+(i+1)+'/')];
+for(const path of pages)for(const width of [320,360,390,768,1024,1280,1920,2560,3840])test(path+' viewport '+width,async({page})=>{await page.setViewportSize({width,height:900});await page.goto(base+path);await expect(page.locator('link[href$="accessibility.css"]')).toHaveCount(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();});
+for(const path of pages)test(path+' WCAG audit',async({page})=>{await page.goto(base+path);const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();expect(result.violations).toEqual([]);});
+test('senior keyboard navigation',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto(base);const track=page.locator('#senior-track');await track.focus();await page.keyboard.press('ArrowRight');await expect.poll(()=>track.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);});
