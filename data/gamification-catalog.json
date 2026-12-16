@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "status": "proposed",
+  "badges": [
+    {
+      "id": "pollo",
+      "name": "Pollo",
+      "kind": "goliardico",
+      "description": "Candidato per una svista di gioco",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "mani-burro",
+      "name": "Mani di burro",
+      "kind": "goliardico",
+      "description": "Pallone perso in ricezione",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "gps-rotto",
+      "name": "GPS rotto",
+      "kind": "goliardico",
+      "description": "Errore di posizionamento",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "terzo-tempo",
+      "name": "Re del terzo tempo",
+      "kind": "goliardico",
+      "description": "Contributo alla convivialità",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "fantasma",
+      "name": "Fantasma del campo",
+      "kind": "goliardico",
+      "description": "Episodio di gioco concordato",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "mischia-caos",
+      "name": "Mischia nel caos",
+      "kind": "goliardico",
+      "description": "Episodio comico concordato",
+      "approvalRequired": true,
+      "optInRequired": true
+    },
+    {
+      "id": "fair-play",
+      "name": "Fair play",
+      "kind": "merito",
+      "description": "Riconoscimento dello staff",
+      "approvalRequired": true,
+      "optInRequired": false
+    },
+    {
+      "id": "quiz-perfect",
+      "name": "Quiz perfetto",
+      "kind": "merito",
+      "description": "Quiz completato senza errori",
+      "approvalRequired": true,
+      "optInRequired": false
+    },
+    {
+      "id": "stratega",
+      "name": "Stratega",
+      "kind": "merito",
+      "description": "Traguardo tattico",
+      "approvalRequired": true,
+      "optInRequired": false
+    },
+    {
+      "id": "leader",
+      "name": "Leader",
+      "kind": "merito",
+      "description": "Contributo alla squadra",
+      "approvalRequired": true,
+      "optInRequired": false
+    },
+    {
+      "id": "costanza",
+      "name": "Costanza",
+      "kind": "merito",
+      "description": "Traguardo di partecipazione",
+      "approvalRequired": true,
+      "optInRequired": false
+    },
+    {
+      "id": "fantasy-captain",
+      "name": "Capitano Fantasy",
+      "kind": "merito",
+      "description": "Traguardo fantasy",
+      "approvalRequired": true,
+      "optInRequired": false
+    }
+  ],
+  "levels": [
+    0,
+    500,
+    1500,
+    3000,
+    6000,
+    10000,
+    20000
+  ],
+  "rewards": [
+    {
+      "name": "Trofeo del pollo",
+      "kind": "symbolic"
+    },
+    {
+      "name": "Diploma mani di burro",
+      "kind": "symbolic"
+    },
+    {
+      "name": "Scelta della musica dello spogliatoio",
+      "kind": "staff_approval"
+    },
+    {
+      "name": "Merchandising del club",
+      "kind": "staff_approval"
+    }
+  ]
+}
