@@ -23,3 +23,6 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 /* WCAG 1.4.3: axe regression 2026-12-16 */
 .head p,.small,.source-note,.opp-crest{color:#4b586c!important}
 #senior-xv .head p{color:#d5deeb!important}
+
+/* WCAG 1.4.3: senior roster metadata on dark cards */
+#senior-track article small{color:#d5deeb!important}
