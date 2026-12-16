@@ -1,0 +1,53 @@
+{
+  "season": "2026/27",
+  "group": 6,
+  "source": "https://www.federugby.it/wp-content/uploads/COMB07GS2026.2027.pdf",
+  "clubs": [
+    {
+      "name": "Partenope Rugby",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "Rugby Palermo",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "San Gregorio Catania",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "Appia Rugby Puglia",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "Tigri Rugby Bari 1980",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "US Rugby Benevento",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "IV Circolo Benevento",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "XV Sud-Est Ragusa-Siracusa",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "Messina Rugby 2016",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    }
+  ],
+  "calendarNamingNote": "Calendario iniziale: Syrako; comunicato federale successivo: XV Sud-Est Ragusa-Siracusa. Non assumere equivalenza giuridica."
+}
