@@ -2,6 +2,78 @@
   "season": "2026/27",
   "players": [
     {
+      "id": "luca-de-gregorio",
+      "name": "Luca De Gregorio",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "samuele-spedicato",
+      "name": "Samuele Spedicato",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 6,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": true,
+      "ownerProvided": true
+    },
+    {
+      "id": "michelangelo-caretto",
+      "name": "Michelangelo Caretto",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 13,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false,
+      "ownerProvided": true
+    },
+    {
+      "id": "daniele-cassone",
+      "name": "Daniele Cassone",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "daniele-padula",
+      "name": "Daniele Padula",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "alberto-forte",
+      "name": "Alberto Forte",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "andrea-forte",
+      "name": "Andrea Forte",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "davide-cucurachi",
+      "name": "Davide Cucurachi",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
       "id": "vincenzo-de-matteis",
       "name": "Vincenzo De Matteis",
       "photo": null,
@@ -56,20 +128,6 @@
         }
       ],
       "clubReportConfirmed": false
-    },
-    {
-      "id": "samuele-spedicato",
-      "name": "Samuele Spedicato",
-      "photo": null,
-      "appearances": [
-        {
-          "date": "2026-10-25",
-          "opponent": "San Gregorio Catania",
-          "number": 6,
-          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
-        }
-      ],
-      "clubReportConfirmed": true
     },
     {
       "id": "cristiano-licastro",
@@ -150,20 +208,6 @@
           "date": "2026-10-25",
           "opponent": "San Gregorio Catania",
           "number": 12,
-          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
-        }
-      ],
-      "clubReportConfirmed": false
-    },
-    {
-      "id": "michelangelo-caretto",
-      "name": "Michelangelo Caretto",
-      "photo": null,
-      "appearances": [
-        {
-          "date": "2026-10-25",
-          "opponent": "San Gregorio Catania",
-          "number": 13,
           "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
         }
       ],
