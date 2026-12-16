@@ -2,11 +2,18 @@
   "season": "2026/27",
   "players": [
     {
-      "id": "luca-de-gregorio",
-      "name": "Luca De Gregorio",
+      "id": "antonio-nestola",
+      "name": "Antonio Nestola",
       "photo": null,
-      "appearances": [],
-      "ownerProvided": true
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 9,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
     },
     {
       "id": "samuele-spedicato",
@@ -21,6 +28,13 @@
         }
       ],
       "clubReportConfirmed": true,
+      "ownerProvided": true
+    },
+    {
+      "id": "luca-de-gregorio",
+      "name": "Luca De Gregorio",
+      "photo": null,
+      "appearances": [],
       "ownerProvided": true
     },
     {
@@ -152,20 +166,6 @@
           "date": "2026-10-25",
           "opponent": "San Gregorio Catania",
           "number": 8,
-          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
-        }
-      ],
-      "clubReportConfirmed": false
-    },
-    {
-      "id": "antonio-nestola",
-      "name": "Antonio Nestola",
-      "photo": null,
-      "appearances": [
-        {
-          "date": "2026-10-25",
-          "opponent": "San Gregorio Catania",
-          "number": 9,
           "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
         }
       ],
