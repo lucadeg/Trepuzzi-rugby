@@ -7,4 +7,6 @@ revoke all on public.performance_staff_scope,public.performance_reviews from ano
 grant select on public.performance_staff_scope,public.performance_reviews to authenticated;
 create policy performance_scope_self on public.performance_staff_scope for select to authenticated using(staff_id=auth.uid());
 create policy performance_review_read on public.performance_reviews for select to authenticated using(exists(select 1 from public.athletes a where a.id=athlete_id and a.owner_id=auth.uid()) or exists(select 1 from public.performance_staff_scope s where s.athlete_id=performance_reviews.athlete_id and s.staff_id=auth.uid()));
+grant insert(athlete_id,match_id,reviewer_id,technique,attack,defense,discipline,tactics,teamwork,effort,revision) on public.performance_reviews to authenticated;
+create policy performance_review_insert on public.performance_reviews for insert to authenticated with check(reviewer_id=auth.uid() and exists(select 1 from public.performance_staff_scope s where s.athlete_id=performance_reviews.athlete_id and s.staff_id=auth.uid()));
 commit;
