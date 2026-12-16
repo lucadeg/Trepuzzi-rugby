@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lucadeg.github.io/Trepuzzi-rugby/sitemap.xml
