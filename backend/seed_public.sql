@@ -19,7 +19,7 @@ insert into public.articles(title,summary,source,published_on,category,published
 ('Vittoria di misura a Rende','Rimonta salentina e successo per 17–16.','https://salentoxvtrepuzzirugby.org/2025/12/','2025-12-16','Seniores',true),
 ('Incontro con la capolista Appia','La partita si conclude con il successo degli ospiti per 62–0.','https://salentoxvtrepuzzirugby.org/2025/12/','2025-12-01','Seniores',true),
 ('Una domenica dedicata all’Under 14','Torneo di categoria al campo del club, con 27 partecipanti della società.','https://salentoxvtrepuzzirugby.org/2025/11/','2025-11-09','Under 14',true),
-('Prima vittoria della stagione','Il Trepuzzi supera il Bitonto 24–15.','https://salentoxvtrepuzzirugby.org/2025/11/','2025-11-03','Seniores',true) on conflict(source) do nothing;
+('Prima vittoria della stagione','Il Trepuzzi supera il Bitonto 24–15.','https://salentoxvtrepuzzirugby.org/2025/11/','2025-11-03','Seniores',true) on conflict(source,published_on,title) do nothing;
 insert into public.matches(opponent,club_score,opponent_score,report_date,category,season,venue,source) values ('Partenope Napoli','0','157','2026-11-17','Seniores','2026/27','Trasferta','https://salentoxvtrepuzzirugby.org/2026/11/17/serie-b-rugby-per-il-trepuzzi-sconfitta-record-a-napoli/'),
 ('Rugby Palermo',null,'62','2026-11-10','Seniores','2026/27','Casa','https://salentoxvtrepuzzirugby.org/2026/11/10/serie-b-di-rugby-terza-giornata-di-andata-gorima-trepuzzi-sconfitta-dal-palermo/'),
 ('San Gregorio Catania','21','58','2026-10-26','Seniores','2026/27','Trasferta','https://salentoxvtrepuzzirugby.org/2026/10/26/gorima-trepuzzi-sconfitta-a-catania/'),
@@ -36,5 +36,5 @@ insert into public.matches(opponent,club_score,opponent_score,report_date,catego
 ('Bari','36','5','2025-01-12','Under 16','2024/25','Trasferta','https://salentoxvtrepuzzirugby.org/page/2/'),
 ('Santeramo','14','43','2024-12-09','Seniores','2024/25','Trasferta','https://salentoxvtrepuzzirugby.org/page/2/'),
 ('Bisceglie','43','41','2024-12-09','Under 16','2024/25','Casa','https://salentoxvtrepuzzirugby.org/page/2/'),
-('Rugby Cosenza','18','13','2024-11-18','Seniores','2024/25','Trasferta','https://salentoxvtrepuzzirugby.org/page/2/') on conflict(source,opponent,category) do nothing;
+('Rugby Cosenza','18','13','2024-11-18','Seniores','2024/25','Trasferta','https://salentoxvtrepuzzirugby.org/page/2/') on conflict(source,opponent,category,report_date) do nothing;
 commit;
