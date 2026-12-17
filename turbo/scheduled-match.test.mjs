@@ -39,3 +39,19 @@ test('rejects unknown opponents, self challenges, missing or unverified source l
  assert.equal(store.db.prepare('select count(*) as n from matches').get().n,0);
  }finally{store.close()}
 });
+import {MatchmakingQueue} from './matchmaking-queue.mjs';
+import {PublicMatchmakingService} from './public-matchmaking.mjs';
+test('public matchmaking persists actual engine snapshot and shared receipt without friendship',async()=>{
+ const store=new MatchStore(':memory:');try{
+ const scheduled=new ScheduledMatchService(store,{loadFixture:async()=>fixture(),eligibleOpponent:async()=>false,clock:()=>1000,entropy:()=> 'b'.repeat(48)});
+ const queue=new MatchmakingQueue(store.db,{clock:()=>1000});
+ let allowed=false;const service=new PublicMatchmakingService({queue,scheduled,eligiblePublicOpponent:async()=>allowed});
+ assert.equal((await service.join(actor,fixtureId,requestId)).state,'waiting');
+ assert.equal((await service.join(opponent,fixtureId,uuid(5))).state,'waiting');
+ allowed=true;const r=await service.join(opponent,fixtureId,uuid(5));
+ assert.equal(r.state,'paired');assert.equal(r.match_id,'b'.repeat(48));assert.equal(service.status(actor,fixtureId).match_id,r.match_id);
+ const state=restoreSnapshot(store.load(r.match_id));assert.equal(state.rosters[actor].active.length,15);assert.equal(state.rosters[opponent].active.length,15);
+ assert.equal((await service.join(actor,fixtureId,requestId)).match_id,r.match_id);
+ assert.equal(store.db.prepare('select count(*) as n from matches').get().n,1);
+ }finally{store.close()}
+});
