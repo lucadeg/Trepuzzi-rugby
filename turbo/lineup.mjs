@@ -5,9 +5,9 @@ export function submitLineup(s,actorId,{active,bench,captainId},activeSize=15){
  if(new Set(all).size!==all.length||all.some(id=>!p.players.includes(id))||!active.includes(captainId))throw Error('INVALID_ROSTER');
  return {...s,participants:{...s.participants,[actorId]:{...p,lineup:{active:[...active],bench:[...bench],captainId}}}};
 }
-export function prepareTournamentMatch(s,actorId,{matchId,start,end,random}){
+export function prepareTournamentMatch(s,actorId,{matchId,start,end,random,collections,ranked=false}){
  if(s.phase!=='lineup'||actorId!==s.ownerId||Object.values(s.participants).some(p=>!p.lineup))throw Error('MATCH_NOT_READY');
- const state=initializeMatch({matchId,start,end,random,participants:Object.keys(s.participants)});
+ const state=initializeMatch({matchId,start,end,random,collections,ranked,participants:Object.keys(s.participants)});
  for(const p of Object.values(s.participants)){
  const teamId=JSON.stringify([p.id,'team']),targetId=id=>JSON.stringify([p.id,'player',id]);
  state.targets[teamId]={ownerId:p.id,kind:'team'};
