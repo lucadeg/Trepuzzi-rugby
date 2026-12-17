@@ -20,7 +20,7 @@ export function armCard(card, now, targetId) {
  return {...card,status:'armed',targetId,armedAt:now,expiresAt:now+RULES.cardMs};
 }
 export function resolveAction(card,event) {
- if(card.status!=='armed'||event.playerId!==card.targetId||event.type!==card.eventType||!Number.isSafeInteger(event.timestamp)||event.timestamp<card.armedAt||event.timestamp>=card.expiresAt)return {card,points:0};
+ if(!['armed','expired'].includes(card.status)||event.playerId!==card.targetId||event.type!==card.eventType||!Number.isSafeInteger(event.timestamp)||event.timestamp<card.armedAt||event.timestamp>=card.expiresAt)return {card,points:0};
  return {card:{...card,status:'consumed',eventId:event.id},points:card.points};
 }
 export function aggregateMatches(matches, metric) {
