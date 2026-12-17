@@ -75,4 +75,20 @@ REVOKE ALL ON FUNCTION public.academy_start_v2(uuid,integer) FROM PUBLIC,anon,au
 REVOKE ALL ON FUNCTION public.academy_submit_v2(uuid,uuid,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.academy_start_v2(uuid,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.academy_submit_v2(uuid,uuid,jsonb) TO service_role;
+CREATE FUNCTION public.academy_progress_v2(p_user uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $
+DECLARE v_levels jsonb;
+BEGIN
+ IF p_user IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('level',l.level,'bestScore',l.best_score,'active',l.active) ORDER BY l.level)
+ INTO v_levels
+ FROM (
+  SELECT n.level, (SELECT pg_catalog.max(a.score) FROM public.academy_attempts a WHERE a.user_id=p_user AND a.module_id='wr-xv-2026-12-17-v2-l'||n.level::text AND a.maximum=20) best_score,
+   EXISTS(SELECT 1 FROM public.academy_modules m WHERE m.id='wr-xv-2026-12-17-v2-l'||n.level::text AND m.active) active
+  FROM pg_catalog.generate_series(1,5) n(level)
+ ) l;
+ RETURN pg_catalog.jsonb_build_object('version','wr-xv-2026-12-17-v2','levels',v_levels);
+END $;
+REVOKE ALL ON FUNCTION public.academy_progress_v2(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.academy_progress_v2(uuid) TO service_role;
 COMMIT;
