@@ -3,6 +3,7 @@ import {armCard,resolveAction} from './domain.mjs';
 import {activateModifier,scoreWithEffects} from './effects.mjs';
 import {playTactical,tacticalStatus} from './tactical.mjs';
 import {playAdvanced} from './strategy.mjs';
+import {playStrategy} from './hand.mjs';
 const defs=new Map(CARDS.map(c=>[c.id,c]));
 export function activate(state,command){
  const {instanceId,actorId,targetId,now}=command;
@@ -26,7 +27,17 @@ export function activate(state,command){
  }
  if(def.family==='defence'||def.kind==='special')return playTactical(state,command);
  if(def.family==='strategy'&&['double_action','extension','reserve','quick_sub','change_captain'].includes(def.id))return playAdvanced(state,command);
- throw Error('HAND_STRATEGY_REQUIRES_ADAPTER');
+ if(def.family==='strategy'&&['extra_draw','reshuffle','recycle'].includes(def.id)){
+ const zones=state.hands?.[actorId];
+ if(!zones||typeof command.random!=='function')throw Error('HAND_ADAPTER_REQUIRED');
+ const hydrate=(ids,status)=>ids.map(id=>{const c=state.cards[id];if(!Object.hasOwn(state.cards,id)||c.ownerId!==actorId||c.status!==status)throw Error('INVALID_HAND_ZONE');return {...c,id};});
+ const hand=hydrate(zones.hand,'held'),deck=hydrate(zones.deck,'deck'),discard=hydrate(zones.discard,'discarded');
+ const next=playStrategy({hand,deck,discard},instanceId,command.selectedIds??[],command.random);
+ const cards={...state.cards};
+ for(const [zone,status] of [['hand','held'],['deck','deck'],['discard','discarded']])for(const c of next[zone])cards[c.id]={...cards[c.id],status};
+ return {...state,cards,hands:{...state.hands,[actorId]:Object.fromEntries(['hand','deck','discard'].map(z=>[z,next[z].map(c=>c.id)]))}};
+ }
+ throw Error('UNSUPPORTED_CARD');
 }
 // Roster entries reference participant-scoped target IDs, never raw provider IDs.
 export function applyEvent(state,event){
