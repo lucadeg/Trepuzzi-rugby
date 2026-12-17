@@ -17,6 +17,7 @@ export function createReadExecutor({query,resolveTeam}){
  if(path==='standings')return {items:await rows('select s.team_id as id,t.name,s.points,s.rank from fantasy.league_standings($1) s join fantasy.teams t on t.id=s.team_id order by s.rank,t.id',[t.league_id])};
  const roster=await rows('select p.id,p.display_name as name,r.purchase_price as price from fantasy.roster r join fantasy.players p on p.id=r.player_id where r.team_id=$1 order by p.display_name',[t.id]);
  const data={version:num(t.version),team:{id:t.id,name:t.name,balance:num(t.balance),roster:roster.map(p=>({...p,price:num(p.price)}))},rules:{budget:num(t.budget),maxRoster:num(t.max_roster),lineupSize:num(t.lineup_size)},names:Object.fromEntries(roster.map(p=>[p.id,p.name]))};
+ if(path==='lineups'){const [round]=await rows('select id from fantasy.rounds where league_id=$1 and locks_at>clock_timestamp() order by locks_at,number limit 1',[t.league_id]);data.team.roundId=round?.id??null;}
  if(path==='players')data.players=(await rows('select p.id,p.display_name as name,p.price from fantasy.players p where (p.active and exists(select 1 from fantasy.league_championships c where c.league_id=$1 and c.championship_id=p.championship_id)) or exists(select 1 from fantasy.roster r where r.team_id=$2 and r.player_id=p.id) order by p.display_name,p.id',[t.league_id,t.id])).map(p=>({...p,price:num(p.price)}));
  return data;
  }
