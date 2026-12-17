@@ -31,21 +31,21 @@ export function renderDiagram(lesson,step,{assessment=false}={}){
  const legend=el('figcaption','Cerchi A: squadra in attacco · quadrati B: difesa · ovale: pallone · linea tratteggiata: riferimento. Schema non in scala.');
  figure.append(legend);return figure
 }
-export function renderVisualMenu(root,{back}){
+export function renderVisualMenu(root,{back,onVisit=()=>{}}){
  const h=heading(root,'Formazione visiva');root.append(el('p','Nove lezioni illustrate, con due fasi ciascuna. Gli schemi mostrano posizioni e regole, non tecniche fisiche di contatto.'));
  const grid=el('div');grid.className='academy-levels';
- for(const lesson of LESSONS){const card=el('article');card.append(el('h4',lesson.title),el('p','Legge '+lesson.law+' · '+lesson.stages.length+' fasi'),button('Apri lezione: '+lesson.title,()=>renderLesson(root,lesson.id,0,()=>renderVisualMenu(root,{back}))));grid.append(card)}
+ for(const lesson of LESSONS){const card=el('article');card.append(el('h4',lesson.title),el('p','Legge '+lesson.law+' · '+lesson.stages.length+' fasi'),button('Apri lezione: '+lesson.title,()=>renderLesson(root,lesson.id,0,()=>renderVisualMenu(root,{back,onVisit}),onVisit)));grid.append(card)}
  root.append(grid,button('Torna ai livelli',back));h.focus()
 }
-export function renderLesson(root,id,step,back){
+export function renderLesson(root,id,step,back,onVisit=()=>{}){
  const lesson=LESSONS.find(l=>l.id===id);if(!lesson||!Number.isInteger(step)||step<0||step>=lesson.stages.length)throw Error('Lezione non valida');
- const stage=lesson.stages[step],h=heading(root,lesson.title);root.append(el('p','Fase '+(step+1)+'/'+lesson.stages.length),el('h4',stage.title),renderDiagram(lesson,step),el('p',stage.description),sourceLink(lesson));
+ const stage=lesson.stages[step];onVisit(id,step);const h=heading(root,lesson.title);root.append(el('p','Fase '+(step+1)+'/'+lesson.stages.length),el('h4',stage.title),renderDiagram(lesson,step),el('p',stage.description),sourceLink(lesson));
  const controls=el('div');controls.className='academy-visual-controls';
- const prev=button('Fase precedente',()=>renderLesson(root,id,step-1,back));prev.disabled=step===0;
- const next=button('Fase successiva',()=>renderLesson(root,id,step+1,back));next.disabled=step===lesson.stages.length-1;
+ const prev=button('Fase precedente',()=>renderLesson(root,id,step-1,back,onVisit));prev.disabled=step===0;
+ const next=button('Fase successiva',()=>renderLesson(root,id,step+1,back,onVisit));next.disabled=step===lesson.stages.length-1;
  controls.append(prev,next,button('Tutte le lezioni',back));root.append(controls);h.focus()
 }
-export function renderReferee(root,{back}){
+export function renderReferee(root,{back,onComplete=()=>{}}){
  let attempt=createRefereeAttempt(),feedback=false,done=false;
  function question(){const i=attempt.answers.length-(feedback?1:0),entry=attempt.items[i],{scenario:s,order}=entry,lesson=LESSONS.find(l=>l.id===s.lesson);
  const h=heading(root,'Simulatore arbitrale · Caso '+(i+1)+'/'+attempt.items.length);
@@ -54,6 +54,6 @@ export function renderReferee(root,{back}){
  if(feedback){const card=el('article');card.setAttribute('role','status');card.append(el('h4',attempt.answers.at(-1).correct?'Decisione corretta':'Decisione da rivedere'),el('p',s.explanation),sourceLink(lesson));root.append(card,button(i+1===attempt.items.length?'Risultato':'Prossimo caso',()=>{if(!feedback||done)return;feedback=false;if(attempt.answers.length===attempt.items.length)finish();else question()}))}
  root.append(button('Abbandona simulazione',back));h.focus()
  }
- function finish(){if(done)return;done=true;const r=refereeResult(attempt),h=heading(root,'Simulazione completata');root.append(el('p',r.score+'/'+r.total+' decisioni corrette'),el('p','Esercitazione didattica locale, non una qualifica arbitrale. Nessun premio o avanzamento dei livelli.'));for(const a of attempt.answers.filter(a=>!a.correct)){const s=SCENARIOS.find(s=>s.id===a.id),card=el('article');card.append(el('h4',s.prompt),el('p','Decisione corretta: '+s.options[s.correct]),el('p',s.explanation));root.append(card)}root.append(button('Ripeti simulazione',()=>renderReferee(root,{back})),button('Torna ai livelli',back));h.focus()}
+ function finish(){if(done)return;done=true;onComplete(attempt);const r=refereeResult(attempt),h=heading(root,'Simulazione completata');root.append(el('p',r.score+'/'+r.total+' decisioni corrette'),el('p','Esercitazione didattica locale, non una qualifica arbitrale. Nessun premio o avanzamento dei livelli.'));for(const a of attempt.answers.filter(a=>!a.correct)){const s=SCENARIOS.find(s=>s.id===a.id),card=el('article');card.append(el('h4',s.prompt),el('p','Decisione corretta: '+s.options[s.correct]),el('p',s.explanation));root.append(card)}root.append(button('Ripeti simulazione',()=>renderReferee(root,{back,onComplete})),button('Torna ai livelli',back));h.focus()}
  question()
 }
