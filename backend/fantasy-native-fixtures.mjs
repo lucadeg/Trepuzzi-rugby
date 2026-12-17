@@ -18,7 +18,7 @@ export function createNativeFixtures(client){
  const league=uuid(),champ=uuid(),teams=[uuid(),uuid()],players=[uuid(),uuid(),uuid(),uuid()],team=teams[0],player=players[0],round=uuid();
  const draft=['double-pick','pick-timeout','join-configure'].includes(kind);
  await q("insert into fantasy.championships(id,name,season,source_url) values($1,'QA','2026','https://example.invalid')",[champ]);
- await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA',$3,100,2,1,10,$4::jsonb)",[league,user,draft?'draft':'classic',JSON.stringify({try:5,conversion:2,penalty:3,dropGoal:3,yellowCard:-2,redCard:-5,tackle:1,assist:2})]);
+ await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA League',$3,100,2,1,10,$4::jsonb)",[league,user,draft?'draft':'classic',JSON.stringify({try:5,conversion:2,penalty:3,dropGoal:3,yellowCard:-2,redCard:-5,tackle:1,assist:2})]);
  await q('insert into fantasy.league_championships values($1,$2)',[league,champ]);
  for(let i=0;i<2;i++)await q("insert into fantasy.teams(id,league_id,owner_id,name,balance) values($1,$2,$3,'QA Team',100)",[teams[i],league,users[i]]);
  for(let i=0;i<4;i++)await q("insert into fantasy.players(id,championship_id,display_name,source_key,price,active) values($1,$2,'QA Player',$3,$4,true)",[players[i],champ,uuid(),10+i]);
