@@ -2,7 +2,7 @@
 import {readFileSync,mkdirSync,writeFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
 const files=execFileSync('git',['ls-files'],{encoding:'utf8'}).trim().split(/\r?\n/);
-const roots=new Set(['.nojekyll','index.html','accessibility.css','v2.css','data.json','fixtures-2026-27.json','notizie.csv','risultati.csv','robots.txt','sitemap.xml','fantasy/index.html','fantasy/game.css','fantasy/game.js','fantasy/turbo.html','fantasy/turbo-ui.mjs']);
+const roots=new Set(['.nojekyll','index.html','accessibility.css','v2.css','data.json','fixtures-2026-27.json','notizie.csv','risultati.csv','robots.txt','sitemap.xml','fantasy/index.html','fantasy/game.css','fantasy/game.js','fantasy/turbo.html','fantasy/turbo-ui.mjs','fantasy/account.html','fantasy/public-account.mjs']);
 const dirs=new Set(['admin','area-riservata','argomenti','assets','blog','cerca','data','eventi','live','privacy','referral','servizi','shop','social','squadre','treputium']);
 for(const f of files)if(f!=='data/academy-2026.json'&&f!=='area-riservata/academy/practice.js'&&f!=='area-riservata/badge-studio/studio.js'&&dirs.has(f.split('/')[0])&&/\.(html|css|js|mjs|json|png|jpg|jpeg|webp|svg|ico|woff2?|csv)$/i.test(f)&&!/(^|\/)(server|tests?|private)(\/|$)|\.test\./i.test(f))roots.add(f);
 const seen=new Set();

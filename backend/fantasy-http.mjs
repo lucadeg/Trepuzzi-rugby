@@ -3,10 +3,10 @@ import {Readable} from 'node:stream';
 import {readFile,realpath} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg'};
-export function createFantasyServer({origin,handle,root}){
+export function createFantasyServer({origin,handle,root,publicAuthSiteKey}){
  const canonical=new URL(origin);if(canonical.origin!==origin||typeof handle!=='function'||typeof root!=='string')throw Error('Invalid runtime configuration');
  return createServer(async(req,res)=>{
- const send=(status,body,type='text/plain; charset=utf-8')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(req.method==='HEAD'?undefined:body)};
+ const send=(status,body,type='text/plain; charset=utf-8',captcha=false)=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'"+(captcha?" https://challenges.cloudflare.com":"")+"; style-src 'self'; img-src 'self'; connect-src 'self'; frame-src "+(captcha?"https://challenges.cloudflare.com":"'none'")+"; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});res.end(req.method==='HEAD'?undefined:body)};
  try{
  if(req.headers.host!==canonical.host||!req.url?.startsWith('/')||req.url.startsWith('//'))return send(400,'Invalid request');
  const url=new URL(req.url,origin);
@@ -25,7 +25,7 @@ export function createFantasyServer({origin,handle,root}){
  const base=await realpath(root);const file=await realpath(resolve(base,relative));if(!file.startsWith(base+sep))return send(404,'Not found');
  const canonicalRelative=file.slice(base.length+1).split(sep).join('/');
  if(!['area-riservata/academy/index.html','area-riservata/academy/personal.mjs'].includes(canonicalRelative)&&!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(canonicalRelative)||canonicalRelative.startsWith('fantasy/server/')||canonicalRelative.split('/').some(x=>x.startsWith('.'))||canonicalRelative.endsWith('.test.mjs')||/^fantasy\/academy-(bank|catalog|editorial|engine|achievements|practice|visual)|^fantasy\/academy\.mjs$/.test(canonicalRelative))return send(404,'Not found');
- const body=await readFile(file);if(relative==='fantasy/index.html'||relative==='fantasy/turbo.html'||relative==='area-riservata/academy/index.html'){const html=body.toString('utf8');if(!html.includes('</head>')||/<meta\s+[^>]*name=["']fantasy-api["']/i.test(html))return send(500,'Invalid game configuration');return send(200,html.replace('</head>','<meta name="fantasy-api" content="/api/fantasy"></head>'),type)}return send(200,body,type);
+ const body=await readFile(file);if(relative==='fantasy/account.html'||relative==='fantasy/index.html'||relative==='fantasy/turbo.html'||relative==='area-riservata/academy/index.html'){const html=body.toString('utf8');if(!html.includes('</head>')||/<meta\s+[^>]*name=["']fantasy-api["']/i.test(html))return send(500,'Invalid game configuration');const captcha=relative==='fantasy/account.html'&&typeof publicAuthSiteKey==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(publicAuthSiteKey);return send(200,html.replace('</head>','<meta name="fantasy-api" content="/api/fantasy">'+(captcha?'<meta name="treputium-turnstile" content="'+publicAuthSiteKey+'">':'')+'</head>'),type,captcha)}return send(200,body,type);
  }catch(e){if(!res.headersSent)send(e?.code==='ENOENT'?404:500,'Request failed');else res.destroy()}
  });
 }
