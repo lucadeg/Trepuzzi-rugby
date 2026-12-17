@@ -40,6 +40,15 @@ export function createApplicationState({onError=()=>{}}={}){
  advance({phase:'error',scope:null,teamId:null,roundId:null});
  return true;
  },
+ unauthenticated(ticket){
+ if(!current(ticket))return false;
+ replace({scope:null,teamId:null,roundId:null,phase:'unauthenticated'});return true;
+ },
+ bindSelection(ticket,{teamId=null,roundId=null}={}){
+ if(!current(ticket)||state.phase!=='ready'||!state.scope)return false;
+ if(!validId(teamId)||!validId(roundId)||(roundId!==null&&teamId===null))throw Error('Selezione server non valida');
+ replace({teamId,roundId});return true;
+ },
  selectTeam(id){
  if(!validId(id)||state.phase!=='ready'||!state.scope)throw Error('Selezione non consentita');
  if(state.teamId!==id)advance({teamId:id,roundId:null,phase:'idle'});
@@ -56,6 +65,6 @@ export function createApplicationState({onError=()=>{}}={}){
  dispose(){if(disposed)return;transition(()=>{advance({phase:'disposed',scope:null,teamId:null,roundId:null});disposed=true});listeners.clear()},
  isCurrent:current
  };
- for(const name of ['navigate','resolve','fail','selectTeam','selectRound','invalidate']){const fn=methods[name];methods[name]=(...args)=>transition(()=>fn(...args))}
+ for(const name of ['navigate','resolve','fail','unauthenticated','bindSelection','selectTeam','selectRound','invalidate']){const fn=methods[name];methods[name]=(...args)=>transition(()=>fn(...args))}
  return Object.freeze(methods);
 }
