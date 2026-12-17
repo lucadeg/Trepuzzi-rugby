@@ -76,7 +76,7 @@ REVOKE ALL ON FUNCTION public.academy_submit_v2(uuid,uuid,jsonb) FROM PUBLIC,ano
 GRANT EXECUTE ON FUNCTION public.academy_start_v2(uuid,integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.academy_submit_v2(uuid,uuid,jsonb) TO service_role;
 CREATE FUNCTION public.academy_progress_v2(p_user uuid) RETURNS jsonb
-LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE v_levels jsonb;
 BEGIN
  IF p_user IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
@@ -88,7 +88,7 @@ BEGIN
   FROM pg_catalog.generate_series(1,5) n(level)
  ) l;
  RETURN pg_catalog.jsonb_build_object('version','wr-xv-2026-12-17-v2','levels',v_levels);
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.academy_progress_v2(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.academy_progress_v2(uuid) TO service_role;
 COMMIT;
