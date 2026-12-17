@@ -9,3 +9,8 @@ test('bench excluded',()=>{const s=initial();s.rosters.b.active=[];assert.equal(
 test('invalid roster ownership rejected',()=>{const s=initial();s.targets.pa.ownerId='b';assert.throws(()=>applyEvent(s,event))});
 test('malus isolated',()=>{const s=initial();s.effects=[{targetId:'pa',targetOwnerId:'a',kind:'malus',scope:'player',factor:.5,startsAt:0,expiresAt:2000}];assert.deepEqual(applyEvent(s,event).ledger.map(x=>x.total),[2.5,5])});
 test('zero quantity cannot trigger card',()=>assert.throws(()=>applyEvent(initial(),{...event,quantity:0})));
+
+const handState=()=>({...initial(),cards:{s:{ownerId:'a',definitionId:'extra_draw',status:'held'},d:{ownerId:'a',definitionId:'fury',status:'deck'},e:{ownerId:'a',definitionId:'wall',status:'deck'}},hands:{a:{hand:['s'],deck:['d','e'],discard:[]}}});
+test('extra draw synchronizes inventory',()=>{const n=activate(handState(),{instanceId:'s',actorId:'a',now:0,random:()=>0});assert.deepEqual(n.hands.a.hand,['d','e']);assert.equal(n.cards.s.status,'discarded');assert.equal(n.cards.d.status,'held')});
+test('foreign deck rejected',()=>{const s=handState();s.cards.d.ownerId='b';assert.throws(()=>activate(s,{instanceId:'s',actorId:'a',now:0,random:()=>0}))});
+test('recycle synchronizes selected card',()=>{const s=handState();s.cards.s.definitionId='recycle';s.cards.h={ownerId:'a',definitionId:'fury',status:'held'};s.hands.a.hand.push('h');const n=activate(s,{instanceId:'s',actorId:'a',now:0,selectedIds:['h'],random:()=>0});assert.deepEqual(n.hands.a.hand,['d']);assert.equal(n.cards.h.status,'discarded')});
