@@ -3,18 +3,27 @@ import {createHash} from 'node:crypto';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
-export function createFantasyHandler({origin,authenticate,verifyCsrf,rateLimit,execute}){
- if(new URL(origin).origin!==origin||[authenticate,verifyCsrf,rateLimit,execute].some(f=>typeof f!=='function'))throw Error('Invalid API configuration');
+export function createFantasyHandler({origin,authenticate,verifyCsrf,rateLimit,execute,read,sessionContext}){
+ if(new URL(origin).origin!==origin||[authenticate,verifyCsrf,rateLimit,execute,read,sessionContext].some(f=>typeof f!=='function'))throw Error('Invalid API configuration');
  return async function handle(request){
  try{
  const url=new URL(request.url);
  if(url.origin!==origin)return json(403,{code:'ORIGIN'});
- if(request.method!=='POST')return json(405,{code:'METHOD'});
- if(request.headers.get('origin')!==origin)return json(403,{code:'ORIGIN'});
+ if(!['GET','POST'].includes(request.method))return json(405,{code:'METHOD'});
+ if(request.method==='POST'&&request.headers.get('origin')!==origin)return json(403,{code:'ORIGIN'});
  const session=await authenticate(request);
  if(!session||!uuid.test(session.userId))return json(401,{code:'SESSION'});
- if(!await verifyCsrf(session,request.headers.get('x-csrf-token')))return json(403,{code:'CSRF'});
+ if(request.method==='POST'&&!await verifyCsrf(session,request.headers.get('x-csrf-token')))return json(403,{code:'CSRF'});
  if(!await rateLimit(session.userId))return json(429,{code:'RATE_LIMIT'});
+ if(request.method==='GET'){
+ const match=/^\/api\/fantasy\/(teams|players|lineups|leagues|standings|community|notifications)$/.exec(url.pathname);
+ if(!match)return json(404,{code:'ROUTE'});
+ if(request.headers.get('sec-fetch-site')==='cross-site')return json(403,{code:'ORIGIN'});
+ const data=await read(match[1],session.userId);
+ const context=await sessionContext(session,request);
+ if(typeof context?.csrf!=='string'||!context.csrf||typeof context.sessionScope!=='string'||!context.sessionScope)return json(503,{code:'SESSION_CONTEXT'});
+ return json(200,{...data,csrf:context.csrf,sessionScope:context.sessionScope});
+ }
  if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return json(415,{code:'CONTENT_TYPE'});
  const reader=request.body?.getReader();if(!reader)return json(400,{code:'BODY'});
  const chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32768){await reader.cancel();return json(413,{code:'BODY_LIMIT'})}chunks.push(Buffer.from(value))}
