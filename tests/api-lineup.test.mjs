@@ -6,8 +6,8 @@ const picks=Array.from({length:15},(_,i)=>({player_id:id(i+1),slot:i+1,captain:i
 let calls=0;
 const gateway=createGateway({verifyToken:async()=>({id:id(99)}),commands:{submitLineup:async x=>{calls++;return x}}});
 const run=body=>gateway({authorization:'Bearer fixture',command:'submitLineup',body});
-test('valid XV',async()=>assert.deepEqual(await run({roundId:id(100),picks}),{status:200,body:{data:{roundId:id(100),picks,userId:id(99)}}}));
+test('valid XV',async()=>assert.deepEqual(await run({roundId:id(100),eventKey:'lineup-1',picks}),{status:200,body:{data:{roundId:id(100),eventKey:'lineup-1',picks,userId:id(99)}}}));
 const change=(i,x)=>picks.map((p,j)=>i===j?{...p,...x}:p);
-for(const [name,p] of [['short',picks.slice(1)],['long',[...picks,picks[0]]],['duplicate player',change(1,{player_id:picks[0].player_id.toUpperCase()})],['duplicate slot',change(1,{slot:1})],['fractional slot',change(1,{slot:2.5})],['out of range',change(1,{slot:16})],['two captains',change(1,{captain:true})],['no captain',change(0,{captain:false})],['string captain',change(0,{captain:'true'})],['invalid UUID',change(0,{player_id:'bad'})],['extra field',change(0,{userId:id(99)})],['null pick',[null,...picks.slice(1)]]])test(name,async()=>{const before=calls;assert.equal((await run({roundId:id(100),picks:p})).status,400);assert.equal(calls,before)});
-test('identity spoof rejected',async()=>assert.equal((await run({roundId:id(100),picks,userId:id(98)})).status,400));
-test('invalid round',async()=>assert.equal((await run({roundId:'bad',picks})).status,400));
+for(const [name,p] of [['short',picks.slice(1)],['long',[...picks,picks[0]]],['duplicate player',change(1,{player_id:picks[0].player_id.toUpperCase()})],['duplicate slot',change(1,{slot:1})],['fractional slot',change(1,{slot:2.5})],['out of range',change(1,{slot:16})],['two captains',change(1,{captain:true})],['no captain',change(0,{captain:false})],['string captain',change(0,{captain:'true'})],['invalid UUID',change(0,{player_id:'bad'})],['extra field',change(0,{userId:id(99)})],['null pick',[null,...picks.slice(1)]]])test(name,async()=>{const before=calls;assert.equal((await run({roundId:id(100),eventKey:'lineup-1',picks:p})).status,400);assert.equal(calls,before)});
+test('identity spoof rejected',async()=>assert.equal((await run({roundId:id(100),eventKey:'lineup-1',picks,userId:id(98)})).status,400));
+test('invalid round',async()=>assert.equal((await run({roundId:'bad',eventKey:'lineup-1',picks})).status,400));
