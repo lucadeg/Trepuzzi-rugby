@@ -6,8 +6,8 @@ const name=x=>typeof x==='string'&&x.trim()===x&&x.length>=3&&x.length<=80;
 const events=['try','conversion','penalty','dropGoal','yellowCard','redCard','tackle','assist'];
 export function validPayload(op,p){
  switch(op){
- case 'buy':case 'sell':return shape(p,['playerId'])&&uuid(p.playerId);
- case 'lineup.save':return shape(p,['starters','reserves','captain'])&&ids(p.starters)&&ids(p.reserves)&&ids([...p.starters,...p.reserves])&&uuid(p.captain)&&p.starters.includes(p.captain);
+ case 'buy':case 'sell':return shape(p,['teamId','playerId'])&&uuid(p.teamId)&&uuid(p.playerId);
+ case 'lineup.save':return shape(p,['teamId','roundId','starters','reserves','captain'])&&uuid(p.teamId)&&uuid(p.roundId)&&ids(p.starters)&&ids(p.reserves)&&ids([...p.starters,...p.reserves])&&uuid(p.captain)&&p.starters.includes(p.captain);
  case 'league.join':return shape(p,['leagueId','name'])&&uuid(p.leagueId)&&name(p.name);
  case 'league.create':return shape(p,['name','mode','championships','rules','maxTeams','weights'])&&name(p.name)&&['classic','draft','head-to-head','season','knockout','weekly','private'].includes(p.mode)&&ids(p.championships)&&p.championships.length>0&&shape(p.rules,['budget','maxRoster','lineupSize'])&&int(p.rules.budget,0,Number.MAX_SAFE_INTEGER)&&int(p.rules.maxRoster,1,1000)&&int(p.rules.lineupSize,1,p.rules.maxRoster)&&int(p.maxTeams,2,1000)&&shape(p.weights,events)&&events.every(k=>int(p.weights[k],-1000,1000));
  case 'community.follow':case 'community.unfollow':case 'community.block':case 'community.unblock':return shape(p,['profileId'])&&uuid(p.profileId);
