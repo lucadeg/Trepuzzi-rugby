@@ -1,0 +1,10 @@
+﻿export function createTurboClient({base,origin,fetcher=fetch}){
+ const url=new URL(base,origin);if(url.origin!==origin||url.pathname.replace(/\/$/,'')!=='/api/fantasy'||url.search||url.hash||url.username||url.password)throw Error('ENDPOINT');
+ const root=url.href.replace(/\/$/,'')+'/turbo/';
+ let context;
+ const call=async(path,body)=>{const r=await fetcher(root+path,{method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':context?.csrf??''})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});const d=await r.json();if(!r.ok)throw Object.assign(Error(d.code??'SERVICE_UNAVAILABLE'),{status:r.status});return d};
+ const path=id=>{if(typeof id!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(id))throw Error('MATCH_ID');return 'matches/'+id};
+ const check=d=>{if(typeof d?.csrf!=='string'||!d.csrf||typeof d.sessionScope!=='string'||!d.sessionScope)throw Error('SESSION_CONTEXT');if(context&&context.sessionScope!==d.sessionScope){context=undefined;throw Error('SESSION_CHANGED')}context={csrf:d.csrf,sessionScope:d.sessionScope};return d};
+ const view=d=>{check(d);if(!Number.isSafeInteger(d.revision)||d.revision<0||!Array.isArray(d.hand)||!d.hand.every(c=>c&&typeof c.id==='string'&&typeof c.definitionId==='string')||!d.roster||!Array.isArray(d.roster.active)||!d.scores||typeof d.scores!=='object'||Array.isArray(d.scores)||Object.values(d.scores).some(n=>typeof n!=='number'||!Number.isFinite(n)))throw Error('INVALID_RECEIPT');return d};
+ return Object.freeze({async session(){return check(await call('session'))},async join(id){if(!context)throw Error('SESSION');const r=await call(path(id)+'/join',{});if(r.admitted!==true)throw Error('INVALID_ADMISSION');return r},async view(id){if(!context)throw Error('SESSION');return view(await call(path(id)))},async activate(id,input){if(!context)throw Error('SESSION');return view(await call(path(id)+'/activate',input))}});
+}
