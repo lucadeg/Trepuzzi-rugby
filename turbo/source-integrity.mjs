@@ -1,0 +1,3 @@
+import {createHash,timingSafeEqual} from 'node:crypto';
+export function verifySourcePayload(payload,digest){if(!(payload instanceof Uint8Array)||payload.byteLength===0||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest))throw Error('INVALID_SOURCE_PAYLOAD');const bytes=Buffer.from(payload);const actual=createHash('sha256').update(bytes).digest();if(!timingSafeEqual(actual,Buffer.from(digest,'hex')))throw Error('SOURCE_DIGEST_MISMATCH');return bytes;}
+export function decodeVerifiedSource(payload,digest){const bytes=verifySourcePayload(payload,digest);try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw Error('INVALID_SOURCE_JSON');}}
