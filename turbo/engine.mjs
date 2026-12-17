@@ -28,11 +28,23 @@ export function activate(state,command){
  if(def.family==='strategy'&&['double_action','extension','reserve','quick_sub','change_captain'].includes(def.id))return playAdvanced(state,command);
  throw Error('HAND_STRATEGY_REQUIRES_ADAPTER');
 }
+// Roster entries reference participant-scoped target IDs, never raw provider IDs.
 export function applyEvent(state,event){
- if(!event.id||!Number.isSafeInteger(event.timestamp)||!Object.hasOwn(SCORING,event.type)||!Number.isFinite(event.quantity)||event.quantity<0)throw Error('INVALID_EVENT');
+ if(!event.id||!event.playerId||!Number.isSafeInteger(event.timestamp)||!Object.hasOwn(SCORING,event.type)||!Number.isFinite(event.quantity)||event.quantity<=0)throw Error('INVALID_EVENT');
  if(state.eventIds.includes(event.id))return state;
- const cards={...state.cards};let bonus=0;
- for(const [id,card] of Object.entries(cards)){const r=resolveAction(card,event);cards[id]=r.card;bonus+=r.points;}
- const base=scoreWithEffects(SCORING[event.type]*event.quantity,{...event,metric:event.type},state.effects);
- return {...state,cards,eventIds:[...state.eventIds,event.id],ledger:[...state.ledger,{eventId:event.id,playerId:event.playerId,base,bonus,total:base+bonus}]};
+ const cards={...state.cards},entries=[];
+ for(const [ownerId,roster] of Object.entries(state.rosters)){
+ const targets=roster.active.filter(id=>state.targets[id]?.providerPlayerId===event.playerId);
+ if(targets.length>1)throw Error('DUPLICATE_ROSTER_PLAYER');
+ if(!targets.length)continue;
+ const playerId=targets[0],target=state.targets[playerId];
+ if(target.ownerId!==ownerId||target.kind!=='player'||state.targets[target.teamId]?.ownerId!==ownerId||state.targets[target.teamId]?.kind!=='team')throw Error('INVALID_ROSTER_TARGET');
+ const scoped={id:event.id,type:event.type,timestamp:event.timestamp,playerId,teamId:target.teamId,metric:event.type,frontRow:target.frontRow===true,substitute:target.substitute===true,unitEligible:target.unitEligible===true};
+ let bonus=0;
+ for(const [id,card] of Object.entries(cards)){if(card.ownerId!==ownerId)continue;const result=resolveAction(card,scoped);cards[id]=result.card;bonus+=result.points;}
+ const effects=state.effects.filter(e=>e.targetOwnerId===ownerId&&['buff','malus','negative'].includes(e.kind));
+ const base=scoreWithEffects(SCORING[event.type]*event.quantity,scoped,effects);
+ entries.push({eventId:event.id,participantId:ownerId,playerId,providerPlayerId:event.playerId,base,bonus,total:base+bonus});
+ }
+ return {...state,cards,eventIds:[...state.eventIds,event.id],ledger:[...state.ledger,...entries]};
 }
