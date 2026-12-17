@@ -17,5 +17,5 @@ export function createRuntime({database,clock=Date.now,ipLimit=120,actorLimit=60
  const worker=createWorker(store,{clock,onError:(e,id)=>console.error('Turbo scheduler failure',id,e.message)});server.once('listening',()=>{worker.start();reconciliation?.start();const tick=()=>{try{tickAuctions(auctions,clock(),(e,id)=>console.error('Turbo auction failure',id,e.message));}catch(e){console.error('Turbo auction scheduler failure',e.message)}};auctionTimer=setInterval(tick,250);tick();});
  let closing;
  return {server,store,sessions,auctions,sports,reconciliation,collection,close(){draining=true;server.closeStreams();worker.stop();reconciliation?.stop();clearInterval(auctionTimer);return closing??=new Promise((resolve,reject)=>{const finish=()=>{try{sessions.close();auctions.close();sports?.close();collection?.close();store.close();resolve();}catch(e){reject(e);}};if(server.listening)server.close(err=>err?reject(err):finish());else finish();});}};
- }catch(e){sessions?.close();auctions?.close();sports?.close();store.close();throw e;}
+ }catch(e){sessions?.close();auctions?.close();sports?.close();collection?.close();store.close();throw e;}
 }
