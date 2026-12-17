@@ -178,5 +178,11 @@ const prune=async n=>(await db.query('select fantasy_private.prune_command_quota
 if(await prune(2)!==2||await prune(2)!==0)throw Error('RETENTION');console.log('PASS combined retention');
 await db.exec('reset role');
 if(Number((await db.query('select count(*) as n from fantasy_private.command_specific_quota')).rows[0].n)!==4)throw Error('ACTIVE_LOSS');console.log('PASS active quotas preserved');
+await db.exec('set role service_role');
+for(let i=0;i<30;i++)if(!await consume(v,'activateCard'))throw Error('CARD_QUOTA_PREMATURE');
+if(await consume(v,'activateCard'))throw Error('CARD_QUOTA_EXCEEDED');console.log('PASS autonomous card quota');
+try{await db.query('select fantasy_private.consume_command_quota($1)',[v]);throw Error('LEGACY_ALLOWED');}catch(e){if(e.code!=='42501')throw e;}console.log('PASS legacy quota bypass denied');
+try{await db.query('update fantasy_private.command_quota set hits=1');throw Error('WRITE_ALLOWED');}catch(e){if(e.code!=='42501')throw e;}console.log('PASS direct quota mutation denied');
+await db.exec('reset role');
 }
 }finally{await db.close();}
