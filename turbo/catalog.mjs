@@ -1,7 +1,7 @@
 // Versioned scoring and card catalog. Values are game rules, not provider statistics.
 export const SCORING_VERSION=1;
 export const SCORING=Object.freeze({
-minutes:.1,try:15,try_assist:8,pass_completed:.25,key_pass:2,offload:2,carry:.5,metres:.1,defender_beaten:2,line_break:4,loose_ball:3,high_ball:2,pressure_catch:3,interception:6,turnover:5,jackal:5,
+minutes:.1,try:15,try_assist:8,pass_completed:.25,key_pass:2,offload:2,carry:.5,carry_over_20m:0,metres:.1,defender_beaten:2,line_break:4,loose_ball:3,high_ball:2,pressure_catch:3,interception:6,turnover:5,jackal:5,
 tackle:1,dominant_tackle:3,assisted_tackle:.5,turnover_tackle:4,try_save:8,counterruck:4,charge_down:5,missed_tackle:-1.5,
 scrum_won:2,dominant_scrum:3,scrum_steal:5,scrum_penalty:4,lineout_won:2,lineout_steal:5,lineout_throw:1.5,lineout_catch:1.5,maul_won:3,maul_advance:2,scrum_lost:-2,lineout_error:-2,
 conversion:3,penalty_goal:4,drop_goal:5,kick_5022:7,tactical_kick:2,touch_retained:3,kick_recovered:3,conversion_missed:-2,penalty_missed:-2,kick_error:-3,
