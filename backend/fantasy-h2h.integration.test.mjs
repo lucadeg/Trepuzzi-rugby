@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h'];
+const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
  await db.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);');
  for(const m of migrations)await db.exec(await readFile(new URL('./fantasy_'+m+'.sql',import.meta.url),'utf8'));
- console.log('PASS 14 migrations');
+ console.log('PASS 15 migrations');
  const users=Array.from({length:65},()=>randomUUID());
  for(const user of users){await q('insert into auth.users(id) values($1)',[user]);await q("insert into fantasy.profiles(user_id,display_name,role) values($1,'QA User','fan')",[user])}
  for(const n of [2,3,4,5,8,16,32,63,64])await t.test(n+' teams',async()=>{
@@ -27,6 +27,25 @@ test('persisted round robin and enrollment fence on disposable database',async t
  const replay=(await q('select fantasy.generate_h2h($1,3,1,0) as receipt',[league]))[0].receipt;assert.equal(replay.replayed,true);assert.equal(replay.matches,first.matches);
  await assert.rejects(q('select fantasy.generate_h2h($1,4,1,0)',[league]),/different rules/);
  await assert.rejects(q("insert into fantasy.teams(league_id,owner_id,name,balance) values($1,$2,'Late Team',100)",[league,users[64]]),/registration closed/);
+ });
+ await t.test('owner configuration through restricted role',async()=>{
+ const league=randomUUID(),key=randomUUID(),hash='a'.repeat(64);
+ await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA Owner','head-to-head',100,20,1,10,'{}')",[league,users[0]]);
+ for(const u of users.slice(0,2))await q("insert into fantasy.teams(league_id,owner_id,name,balance) values($1,$2,'QA Team',100)",[league,u]);
+ await q("insert into fantasy.rounds(league_id,number,locks_at) values($1,1,clock_timestamp()+interval '1 day')",[league]);
+ await db.exec('set role fantasy_api');
+ try{
+ const call=(u,v,k=key,h=hash)=>q('select fantasy.configure_h2h($1,$2,3,1,0,$3,$4,$5) as receipt',[u,league,v,k,h]);
+ await assert.rejects(call(users[1],0),/unavailable/);
+ await assert.rejects(call(users[0],1),/version conflict/);
+ await assert.rejects(q('select fantasy.generate_h2h($1,3,1,0)',[league]),/permission denied/);
+ const first=(await call(users[0],0))[0].receipt;assert.equal(first.ok,true);assert.equal(first.version,1);
+ assert.deepEqual((await call(users[0],0))[0].receipt,first);
+ await assert.rejects(call(users[0],0,key,'b'.repeat(64)),/idempotency conflict/);
+ await assert.rejects(call(users[0],1,randomUUID()),/already frozen/);
+ }finally{await db.exec('reset role')}
+ await db.exec('set role authenticated');try{await assert.rejects(q('select fantasy.configure_h2h($1,$2,3,1,0,0,$3,$4)',[users[0],league,key,hash]),/permission denied/)}finally{await db.exec('reset role')}
+ assert.equal((await q("select count(*)::int as n from fantasy.transactions where user_id=$1 and idempotency_key=$2",[users[0],key]))[0].n,1);
  });
  }finally{await db.close()}
 });
