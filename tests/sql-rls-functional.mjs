@@ -69,7 +69,7 @@ await rejects('CARD_ALREADY_USED');
 if(!process.exitCode){
 const u='00000000-0000-4000-8000-000000000001',v='00000000-0000-4000-8000-000000000099';
 await db.query('insert into auth.users values($1)',[v]);
-await db.exec("create or replace function auth.uid() returns uuid language sql stable as $select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;set role authenticated;");
+await db.exec("create or replace function auth.uid() returns uuid language sql stable as $auth$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$auth$;grant usage on schema auth to authenticated;grant execute on function auth.uid() to authenticated;set role authenticated;");
 const tables=['fantasy_credit_ledger','fantasy_roster_assets','fantasy_tournament_lineups','fantasy_tournament_picks','fantasy_card_inventory','fantasy_tournament_card_activations','fantasy_tournaments'];
 for(const who of [u,v]){
 await db.query("select set_config('request.jwt.claim.sub',$1,false)",[who]);
