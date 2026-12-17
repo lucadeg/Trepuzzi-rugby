@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createReadExecutor} from './fantasy-read.mjs';
+const u='user',t='team',l='league';
+const team={id:t,name:'Team',balance:'80',version:'2',league_id:l,budget:'100',max_roster:20,lineup_size:15};
+function setup(){const calls=[];const read=createReadExecutor({resolveTeam:async user=>{assert.equal(user,u);return t},query:async(sql,args)=>{calls.push({sql,args});let rows=[];if(sql.includes('join fantasy.leagues l'))rows=[team];else if(sql.includes('r.purchase_price'))rows=[{id:'p',name:'Player',price:'20'}];else if(sql.includes('p.active'))rows=[{id:'p',name:'Player',price:'25'}];else if(sql.includes('select social_version'))rows=[{social_version:'3'}];return {rows}}});return {read,calls}}
+for(const route of ['teams','players','lineups','leagues','standings','community','notifications'])test(route,async()=>{const {read,calls}=setup();const r=await read(route,u);assert.ok(calls.some(c=>c.args.includes(u)));if(['players','lineups'].includes(route)){assert.equal(r.team.balance,80);assert.equal(r.team.roster[0].price,20);assert.equal(r.rules.budget,100);assert.equal(r.version,2)}if(route==='players')assert.equal(r.players[0].price,25);if(route==='community'){assert.equal(r.version,3);assert.ok(calls.some(c=>c.sql.includes('b.actor_id=p.user_id and b.target_id=$1')))}if(route==='leagues')assert.ok(calls.some(c=>c.sql.includes("l.mode<>'private'")));if(route==='notifications')assert.ok(calls[0].sql.includes('where user_id=$1'));if(route==='standings')assert.ok(calls.some(c=>c.args.includes(l)))});
+test('foreign or missing team denied',async()=>{const read=createReadExecutor({resolveTeam:async()=>t,query:async()=>({rows:[]})});await assert.rejects(read('players',u),/Team unavailable/)});
+test('unsafe credit rejected',async()=>{const read=createReadExecutor({resolveTeam:async()=>t,query:async()=>({rows:[{...team,balance:'9007199254740992'}]})});await assert.rejects(read('players',u),/Unsafe integer/)});
+test('unknown route denied',async()=>{const {read,calls}=setup();await assert.rejects(read('admin',u),/Unknown read route/);assert.equal(calls.length,0)});
