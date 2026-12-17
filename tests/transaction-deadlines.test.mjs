@@ -7,3 +7,7 @@ test('query failure rolls back',async()=>{const f=fixture('bad');await assert.re
 test('rollback failure discards connection',async()=>{const f=fixture('bad',true);await assert.rejects(f.db.query('bad'),/bad/);assert.equal(f.released(),true);});
 test('commit failure rolls back',async()=>{const f=fixture('COMMIT');await assert.rejects(f.db.query('ok'),/COMMIT/);assert.equal(f.calls.at(-1)[0],'ROLLBACK');});
 test('invalid config',()=>assert.throws(()=>createDeadlineDatabase({connect(){}},{statementMs:100,lockMs:200}),/INVALID_DEADLINE_CONFIG/));
+
+test('acquisition timeout releases late connection',async()=>{let resolve,released=0;const db=createDeadlineDatabase({connect:()=>new Promise(r=>{resolve=r})},{acquireMs:10});await assert.rejects(db.query('never'),{code:'57014',message:'POOL_ACQUIRE_TIMEOUT'});resolve({release(){released++}});await new Promise(r=>setImmediate(r));assert.equal(released,1);});
+test('pool rejection propagates',async()=>{const db=createDeadlineDatabase({connect:async()=>{throw Error('POOL_DOWN')}});await assert.rejects(db.query('never'),/POOL_DOWN/);});
+test('invalid acquisition timeout',()=>assert.throws(()=>createDeadlineDatabase({connect(){}},{acquireMs:0}),/INVALID_DEADLINE_CONFIG/));
