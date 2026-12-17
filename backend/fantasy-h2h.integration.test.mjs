@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 import {createFantasyHandler} from './fantasy-api.mjs';
 import {createPostgresExecutor} from './fantasy-postgres.mjs';
 import {createReadExecutor} from './fantasy-read.mjs';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order','scoring_lock_order'];
+const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order','scoring_lock_order','auth_correlation'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
