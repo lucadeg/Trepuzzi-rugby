@@ -5,7 +5,7 @@ let server,base;
 test.beforeAll(async()=>{server=http.createServer((req,res)=>{const file={'/area-riservata/fantasy/':'area-riservata/fantasy/index.html','/area-riservata/fantasy/game.js':'area-riservata/fantasy/game.js','/area-riservata/fantasy/market.js':'area-riservata/fantasy/market.js','/area-riservata/fantasy/lineup.js':'area-riservata/fantasy/lineup.js','/area-riservata/fantasy/commands.js':'area-riservata/fantasy/commands.js','/area-riservata/fantasy/ranking.js':'area-riservata/fantasy/ranking.js','/area-riservata/fantasy/history.js':'area-riservata/fantasy/history.js','/area-riservata/fantasy/live.js':'area-riservata/fantasy/live.js','/area-riservata/fantasy/game.css':'area-riservata/fantasy/game.css','/area-riservata/notifiche/inbox.css':'area-riservata/notifiche/inbox.css'}[req.url];if(!file){res.writeHead(404).end();return;}res.setHeader('content-type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');res.end(fs.readFileSync(path.resolve(__dirname,'..',file)));});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;});
 test.afterAll(async()=>{await new Promise(r=>server.close(r));});
 const row=(name,status='active')=>({id:'00000000-0000-4000-8000-000000000001',name,status,mode:'classic',visibility:'public',starts_at:'2026-12-01T10:00:00Z',ends_at:'2026-12-31T10:00:00Z',initial_budget:100});
-async function fixture(page,state={}){await page.route('https://lsyuurxsxyyonjhkcuxe.supabase.co/**',async route=>{const u=new URL(route.request().url());if(u.pathname.includes('/token'))return route.fulfill({json:{access_token:'fixture-token'}});if(u.pathname.includes('/logout'))return route.fulfill({status:204});expect(route.request().headers().authorization).toBe('Bearer fixture-token');if(state.expired)return route.fulfill({status:401,json:{}});if(state.fail)return route.abort('failed');if(u.pathname.endsWith('/fantasy_tournament_members'))return route.fulfill({json:state.empty?[]:[{tournament_id:'00000000-0000-4000-8000-000000000001',fantasy_tournaments:row('Mio torneo')}]});if(u.pathname.endsWith('/fantasy_tournaments')){const offset=Number(u.searchParams.get('offset'));const filter=u.searchParams.get('status');return route.fulfill({json:state.empty?[]:filter?[row('Torneo filtrato','registration')]:state.paginated?(offset?[row('Ultima pagina')]:Array.from({length:25},(_,i)=>row('Torneo '+i))):[row('<img src=x onerror=alert(1)>')]});}return route.fulfill({status:404,json:{}});});}
+async function fixture(page,state={}){await page.route('https://lsyuurxsxyyonjhkcuxe.supabase.co/**',async route=>{const u=new URL(route.request().url());if(u.pathname.includes('/token'))return route.fulfill({json:{access_token:'fixture-token',user:{id:state.userId||'00000000-0000-4000-8000-000000000099'}}});if(u.pathname.includes('/logout'))return route.fulfill({status:204});expect(route.request().headers().authorization).toBe('Bearer fixture-token');if(state.expired)return route.fulfill({status:401,json:{}});if(state.fail)return route.abort('failed');if(u.pathname.endsWith('/fantasy_tournament_members'))return route.fulfill({json:state.empty?[]:[{tournament_id:'00000000-0000-4000-8000-000000000001',fantasy_tournaments:row('Mio torneo')}]});if(u.pathname.endsWith('/fantasy_tournaments')){const offset=Number(u.searchParams.get('offset'));const filter=u.searchParams.get('status');return route.fulfill({json:state.empty?[]:filter?[row('Torneo filtrato','registration')]:state.paginated?(offset?[row('Ultima pagina')]:Array.from({length:25},(_,i)=>row('Torneo '+i))):[row('<img src=x onerror=alert(1)>')]});}return route.fulfill({status:404,json:{}});});}
 async function login(page){await page.goto(base+'/area-riservata/fantasy/');await page.locator('#email').fill('fixture@example.invalid');await page.locator('#password').fill('fixture-password');await page.locator('#login button').click();await expect(page.locator('#private')).toBeVisible();}
 for(const width of [320,360,390,768,1024,1280,1920,2560,3840])test('dashboard responsive '+width,async({page})=>{await page.setViewportSize({width,height:900});await fixture(page);await login(page);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);});
 test('auth, escaped tournament, logout',async({page})=>{await fixture(page);await login(page);await expect(page.locator('#memberships')).toContainText('Mio torneo');await expect(page.locator('#tournaments')).toContainText('<img src=x onerror=alert(1)>');await expect(page.locator('#tournaments img')).toHaveCount(0);await page.locator('#logout').click();await expect(page.locator('#private')).toBeHidden();await expect(page.locator('#memberships')).toBeEmpty();await expect(page.locator('#tournaments')).toBeEmpty();});
@@ -100,3 +100,99 @@ test('live visibility invalidates delayed request and resumes polling',async({pa
 test('live revision high water survives missing clock',async({page})=>{const state={};await liveFixture(page,state);await openLivePanel(page);state.absent=true;await page.locator('#liveRefresh').click();await expect(page.locator('#liveClock')).toHaveText('Non disponibile');state.absent=false;state.revision='8';state.second=12;await page.locator('#liveRefresh').click();await expect(page.locator('#liveStatus')).toContainText('Aggiornamento non riuscito');await expect(page.locator('#liveClock')).toHaveText('Non disponibile');state.revision='10';state.second=60;await page.locator('#liveRefresh').click();await expect(page.locator('#liveClock')).toHaveText('01:00');});
 test('transaction locks lineup fields until cancellation',async({page})=>{await lineupFixture(page);await enableCommands(page);await openLineup(page);for(let i=0;i<15;i++)await page.locator('#slot'+(i+1)).selectOption(rosterIds[i]);await page.locator('#lineupCaptain').selectOption(rosterIds[0]);await page.locator('#submitLineup').click();await expect(page.locator('#slot1')).toBeDisabled();await expect(page.locator('#lineupCaptain')).toBeDisabled();await expect(page.locator('#validateLineup')).toBeDisabled();await page.waitForTimeout(1200);await expect(page.locator('#slot1')).toBeDisabled();await page.locator('#commandCancel').click();await expect(page.locator('#slot1')).toBeEnabled();await expect(page.locator('#submitLineup')).toBeEnabled();});
 test('transaction navigation remains locked after actual membership refresh',async({page})=>{await purchaseFixture(page,{});await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();const button=page.getByRole('button',{name:'Apri mercato e rosa'});await expect(button).toBeDisabled();const old=await button.elementHandle();const response=page.waitForResponse(r=>r.url().includes('/rest/v1/fantasy_tournament_members?')&&r.status()===200);await page.locator('#refresh').click();await response;await expect.poll(()=>old.evaluate(el=>el.isConnected)).toBe(false);await expect(button).toBeDisabled();await page.locator('#commandCancel').click();await expect(button).toBeEnabled();});
+test('recovery validator rejects foreign and malformed records',async({page})=>{await purchaseFixture(page,{});await login(page);const result=await page.evaluate(()=>{const owner=authenticatedUser;const r={version:1,owner,kind:'purchase',body:{eventKey:crypto.randomUUID(),tournamentId:'00000000-0000-4000-8000-000000000001',playerId:'00000000-0000-4000-8000-000000000002',expectedPrice:30},tournament:'00000000-0000-4000-8000-000000000001',round:null,phase:'uncertain',result:null,createdAt:Date.now()};return [validateRecovery(r),validateRecovery({...r,owner:crypto.randomUUID()}),validateRecovery({...r,body:{...r.body,expectedPrice:-1}}),validateRecovery({...r,createdAt:Date.now()+60000}),validateRecovery({...r,phase:'committed'}),validateRecovery({...r,body:{...r.body,token:'forbidden'}})];});expect(result).toEqual([true,false,false,false,false,false]);});
+test('recovery storage is scoped and round trips without credentials',async({page})=>{await purchaseFixture(page,{});await login(page);const result=await page.evaluate(()=>{const p={kind:'purchase',body:{eventKey:crypto.randomUUID(),tournamentId:'00000000-0000-4000-8000-000000000001',playerId:'00000000-0000-4000-8000-000000000002',expectedPrice:30},tournament:'00000000-0000-4000-8000-000000000001',phase:'sent',createdAt:Date.now()};const saved=persistCommand(p),key=recoveryKey(),raw=localStorage.getItem(key),read=readRecovery();removeRecovery({...p,body:{...p.body,eventKey:crypto.randomUUID()}});const retained=localStorage.getItem(key)===raw;removeRecovery(p);return [saved,read.status,read.record.body.eventKey===p.body.eventKey,raw.includes('fixture-token'),retained,readRecovery().status];});expect(result).toEqual([true,'pending',true,false,true,'empty']);});
+test('storage failure prevents command POST',async({page})=>{await purchaseFixture(page,{});let posts=0;await page.route('**/api/fantasy/purchase',route=>{posts++;return route.fulfill({json:{data:{balance:70}}});});await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.evaluate(()=>{Storage.prototype.setItem=function(){throw new DOMException('blocked','QuotaExceededError');};});await page.locator('#commandConfirm').click();await expect(page.locator('#commandStatus')).toContainText('Richiesta non inviata');expect(posts).toBe(0);await expect(page.locator('#commandCancel')).toBeVisible();});
+test('unresolved persisted intent prevents new purchase after reload',async({page})=>{await purchaseFixture(page,{});let posts=0;await page.route('**/api/fantasy/purchase',route=>{posts++;return route.abort('failed');});await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();const key=await page.evaluate(()=>readRecovery().record.body.eventKey);page.on('dialog',d=>d.accept());await page.reload();await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await expect(page.locator('#commandStatus')).toContainText('Registro recupero non libero');expect(posts).toBe(1);expect(await page.evaluate(()=>readRecovery().record.body.eventKey)).toBe(key);});
+for(const status of ['NOT_FOUND','PAYLOAD_MISMATCH','UNAVAILABLE','COMMITTED'])test('stored receipt recovery '+status,async({page})=>{
+ await purchaseFixture(page,{});
+ let writes=0,reads=0,original;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;original=route.request().postDataJSON();return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>{reads++;const {eventKey,...payload}=original;expect(route.request().postDataJSON()).toEqual({command:'purchase',eventKey,payload});return route.fulfill({json:{data:{status,...(status==='COMMITTED'?{data:{balance:70}}:{})}}});});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ page.on('dialog',d=>d.accept());await page.reload();await login(page);
+ await expect(page.locator('#commandReadback')).toBeVisible();expect(reads).toBe(0);
+ await page.locator('#commandReadback').click();
+ await expect(page.locator('#commandStatus')).toContainText({NOT_FOUND:'Ricevuta non trovata',PAYLOAD_MISMATCH:'Payload non corrispondente',UNAVAILABLE:'Verifica ricevuta non disponibile',COMMITTED:'Ricevuta confermata dal server'}[status]);
+ expect(reads).toBe(1);expect(writes).toBe(1);await expect(page.locator('#commandRetry')).toBeHidden();
+ expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');
+});
+test('stored purchase receipt reconciles authoritative roster after reload',async({page})=>{
+ const state={};await purchaseFixture(page,state);let writes=0,reads=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;state.bought=true;return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>{reads++;return route.fulfill({json:{data:{status:'COMMITTED',data:{balance:70}}}});});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ page.on('dialog',d=>d.accept());await page.reload();await login(page);await openMarketPanel(page);
+ await page.locator('#commandReadback').click();await expect(page.locator('#commandStatus')).toHaveText('Operazione confermata dal server.');
+ expect(await page.evaluate(()=>readRecovery().status)).toBe('empty');await expect(page.locator('#wallet')).toHaveText('70 crediti');await expect(page.locator('#roster')).toContainText('Giocatore 2');expect(writes).toBe(1);expect(reads).toBe(1);
+});
+test('stored committed receipt without matching roster retains recovery',async({page})=>{
+ await purchaseFixture(page,{});let writes=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>route.fulfill({json:{data:{status:'COMMITTED',data:{balance:70}}}}));
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ page.on('dialog',d=>d.accept());await page.reload();await login(page);await openMarketPanel(page);await page.locator('#commandReadback').click();
+ await expect(page.locator('#commandStatus')).toContainText('Dati non aggiornati');await expect(page.locator('#commandRetry')).toBeHidden();expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');expect(writes).toBe(1);
+});
+for(const saved of [true,false])test('stored lineup receipt reconciliation '+(saved?'matching revision':'missing revision'),async({page})=>{
+ const state={};await lineupFixture(page,state);await enableCommands(page);let writes=0,reads=0,original;
+ await page.route('**/api/fantasy/submitLineup',route=>{writes++;original=route.request().postDataJSON();state.saved=saved;return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>{reads++;const {eventKey,...payload}=original;expect(route.request().postDataJSON()).toEqual({command:'submitLineup',eventKey,payload});return route.fulfill({json:{data:{status:'COMMITTED',data:{id:lid}}}});});
+ await openLineup(page);for(let i=0;i<15;i++)await page.locator('#slot'+(i+1)).selectOption(rosterIds[i]);await page.locator('#lineupCaptain').selectOption(rosterIds[0]);await page.locator('#submitLineup').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ page.on('dialog',d=>d.accept());await page.reload();await openLineup(page);await page.locator('#commandReadback').click();
+ if(saved){await expect(page.locator('#commandStatus')).toHaveText('Operazione confermata dal server.');await expect(page.locator('#lineupRevision')).toContainText('revisione 2');expect(await page.evaluate(()=>readRecovery().status)).toBe('empty');}
+ else{await expect(page.locator('#commandStatus')).toContainText('Dati non aggiornati');expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');}
+ await expect(page.locator('#commandRetry')).toBeHidden();expect(writes).toBe(1);expect(reads).toBe(1);
+});
+test('recovery committed response is minimal and immutable',async({page})=>{
+ await purchaseFixture(page,{});await login(page);
+ const result=await page.evaluate(()=>{const p={kind:'purchase',body:{eventKey:crypto.randomUUID(),tournamentId:'00000000-0000-4000-8000-000000000001',playerId:'00000000-0000-4000-8000-000000000002',expectedPrice:30},tournament:'00000000-0000-4000-8000-000000000001',phase:'committed',result:{balance:70,secret:'not-stored'},createdAt:Date.now()};const saved=persistCommand(p),r=readRecovery().record;return [saved,r.result,validateRecovery({...r,extra:true}),validateRecovery({...r,result:{balance:70,extra:true}}),persistCommand({...p,result:{balance:60}}),persistCommand({...p,phase:'uncertain'}),removeRecovery({...p,body:{...p.body,expectedPrice:31}}),readRecovery().status,removeRecovery(p),readRecovery().status];});
+ expect(result).toEqual([true,{balance:70},false,false,false,false,false,'pending',true,'empty']);
+});
+test('recovery removal failure preserves persisted record',async({page})=>{
+ await purchaseFixture(page,{});await login(page);
+ const result=await page.evaluate(()=>{const p={kind:'purchase',body:{eventKey:crypto.randomUUID(),tournamentId:'00000000-0000-4000-8000-000000000001',playerId:'00000000-0000-4000-8000-000000000002',expectedPrice:30},tournament:'00000000-0000-4000-8000-000000000001',phase:'uncertain',createdAt:Date.now()};persistCommand(p);const original=Storage.prototype.removeItem;try{Storage.prototype.removeItem=function(){};return [removeRecovery(p),readRecovery().status];}finally{Storage.prototype.removeItem=original;}});
+ expect(result).toEqual([false,'pending']);
+});
+test('expired recovery remains available for receipt but prohibits retry',async({page})=>{
+ await purchaseFixture(page,{});let writes=0,reads=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>{reads++;return route.fulfill({json:{data:{status:'NOT_FOUND'}}});});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ await page.evaluate(()=>{const now=Date.now.bind(Date);Date.now=()=>now()+86400000;});
+ await page.locator('#commandRetry').click();await expect(page.locator('#commandStatus')).toContainText('oltre 24 ore');await expect(page.locator('#commandRetry')).toBeHidden();expect(writes).toBe(1);expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');
+ await page.locator('#commandReadback').click();await expect(page.locator('#commandStatus')).toContainText('Ricevuta non trovata');expect(reads).toBe(1);expect(writes).toBe(1);expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');
+});
+test('multi-tab exclusive lock prevents concurrent purchase and preserves unresolved intent',async({page,context})=>{
+ const state={};await purchaseFixture(page,state);const other=await context.newPage();await purchaseFixture(other,state);let writes=0,release;
+ const gate=new Promise(r=>release=r);
+ const handler=async route=>{writes++;await gate;return route.abort('failed');};
+ await page.route('**/api/fantasy/purchase',handler);await other.route('**/api/fantasy/purchase',handler);
+ try{
+ await login(page);await openMarketPanel(page);await login(other);await openMarketPanel(other);
+ await page.locator('[data-purchase]').click();await other.locator('[data-purchase]').click();
+ await page.locator('#commandConfirm').click();await expect.poll(()=>writes).toBe(1);
+ await other.locator('#commandConfirm').click();await expect(other.locator('#commandStatus')).toContainText('Altra scheda in elaborazione');
+ expect(writes).toBe(1);release();await expect(page.locator('#commandRetry')).toBeVisible();
+ await other.locator('#commandConfirm').click();await expect(other.locator('#commandStatus')).toContainText('Richiesta non inviata');
+ expect(writes).toBe(1);expect(await other.evaluate(()=>readRecovery().status)).toBe('pending');
+ }finally{release();await other.close();}
+});
+test('shared recovery survives originating tab closure without automatic write',async({page,context})=>{
+ await purchaseFixture(page,{});let writes=0,reads=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ const original=await page.evaluate(()=>readRecovery().record.body.eventKey);await page.close();
+ const other=await context.newPage();await purchaseFixture(other,{});
+ await other.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await other.route('**/api/fantasy/receipt',route=>{reads++;expect(route.request().postDataJSON().eventKey).toBe(original);return route.fulfill({json:{data:{status:'NOT_FOUND'}}});});
+ await login(other);await expect(other.locator('#commandReadback')).toBeVisible();expect(reads).toBe(0);
+ await other.locator('#commandReadback').click();await expect(other.locator('#commandStatus')).toContainText('Ricevuta non trovata');expect(writes).toBe(1);expect(reads).toBe(1);
+});
+test('missing Web Locks fails closed before dispatch',async({page})=>{
+ await purchaseFixture(page,{});let writes=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();
+ await page.evaluate(()=>Object.defineProperty(navigator,'locks',{value:undefined,configurable:true}));
+ await page.locator('#commandConfirm').click();await expect(page.locator('#commandStatus')).toContainText('Coordinamento tra schede non disponibile');expect(writes).toBe(0);expect(await page.evaluate(()=>readRecovery().status)).toBe('empty');
+});
