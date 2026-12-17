@@ -196,3 +196,51 @@ test('missing Web Locks fails closed before dispatch',async({page})=>{
  await page.evaluate(()=>Object.defineProperty(navigator,'locks',{value:undefined,configurable:true}));
  await page.locator('#commandConfirm').click();await expect(page.locator('#commandStatus')).toContainText('Coordinamento tra schede non disponibile');expect(writes).toBe(0);expect(await page.evaluate(()=>readRecovery().status)).toBe('empty');
 });
+test('confirmed receipt without open tournament fences retry in originating tab',async({page,context})=>{
+ await purchaseFixture(page,{});let writes=0;
+ await page.route('**/api/fantasy/purchase',route=>{writes++;return route.abort('failed');});
+ await login(page);await openMarketPanel(page);await page.locator('[data-purchase]').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ const other=await context.newPage();await purchaseFixture(other,{});
+ try{await other.route('**/api/fantasy/receipt',route=>route.fulfill({json:{data:{status:'COMMITTED',data:{balance:70}}}}));
+ await login(other);await other.locator('#commandReadback').click();await expect(other.locator('#commandStatus')).toContainText('Ricevuta confermata dal server');
+ expect(await other.evaluate(()=>readRecovery().record.phase)).toBe('committed');
+ await page.locator('#commandRetry').click();await expect(page.locator('#commandStatus')).toContainText('Nessun reinvio consentito');expect(writes).toBe(1);await expect(page.locator('#commandRetry')).toBeHidden();
+ }finally{await other.close();}
+});
+for(const matching of [true,false])test('historical lineup receipt '+(matching?'preserves newer revision':'rejects mismatching historical picks'),async({page})=>{
+ const state={};await lineupFixture(page,state);await enableCommands(page);
+ const newer='10000000-0000-4000-8000-000000000099';let writes=0,reads=0,historyReads=0;
+ const originalPicks=rosterIds.map((player_id,i)=>({player_id,slot:i+1,captain:i===0}));
+ const newerPicks=originalPicks.map((p,i)=>({...p,captain:i===1}));
+ await page.route('**/rest/v1/fantasy_tournament_lineups?*',route=>{
+ const u=new URL(route.request().url());const exact=u.searchParams.get('id');
+ if(exact){historyReads++;expect(exact).toBe('eq.'+lid);expect(u.searchParams.get('round_id')).toBe('eq.'+rid);expect(u.searchParams.get('tournament_id')).toBe('eq.'+marketId);return route.fulfill({json:[{id:lid,round_id:rid,revision:2}]});}
+ return route.fulfill({json:state.saved?[{id:newer,round_id:rid,revision:3}]:[]});
+ });
+ await page.route('**/rest/v1/fantasy_tournament_picks?*',route=>{const id=new URL(route.request().url()).searchParams.get('lineup_id');return route.fulfill({json:id==='eq.'+lid?(matching?originalPicks:newerPicks):newerPicks});});
+ await page.route('**/api/fantasy/submitLineup',route=>{writes++;state.saved=true;return route.abort('failed');});
+ await page.route('**/api/fantasy/receipt',route=>{reads++;return route.fulfill({json:{data:{status:'COMMITTED',data:{id:lid}}}});});
+ await openLineup(page);for(let i=0;i<15;i++)await page.locator('#slot'+(i+1)).selectOption(rosterIds[i]);await page.locator('#lineupCaptain').selectOption(rosterIds[0]);await page.locator('#submitLineup').click();await page.locator('#commandConfirm').click();await expect(page.locator('#commandRetry')).toBeVisible();
+ page.on('dialog',d=>d.accept());await page.reload();await openLineup(page);await expect(page.locator('#lineupRevision')).toContainText('revisione 3');
+ await page.locator('#commandReadback').click();
+ await expect(page.locator('#commandStatus')).toHaveText(matching?'Operazione confermata dal server.':'Operazione confermata. Dati non aggiornati: riapri il torneo e verifica i dati, non reinviare.');
+ await expect(page.locator('#lineupRevision')).toContainText('revisione 3');await expect(page.locator('#lineupCaptain')).toHaveValue(rosterIds[1]);
+ expect(await page.evaluate(()=>readRecovery().status)).toBe(matching?'empty':'pending');expect(historyReads).toBe(1);expect(writes).toBe(1);expect(reads).toBe(1);await expect(page.locator('#commandRetry')).toBeHidden();
+});
+for(const fault of ['revision','captain','older','same-revision-other-id'])test('lineup double read rejects '+fault,async({page})=>{
+ const state={};await lineupFixture(page,state);await enableCommands(page);
+ const other='10000000-0000-4000-8000-000000000099';let writes=0,exactReads=0,pickReads=0;
+ const picks=rosterIds.map((player_id,i)=>({player_id,slot:i+1,captain:i===0}));
+ await page.route('**/rest/v1/fantasy_tournament_lineups?*',route=>{
+ const u=new URL(route.request().url());
+ if(u.searchParams.has('id')){exactReads++;return route.fulfill({json:[{id:lid,round_id:rid,revision:2}]});}
+ return route.fulfill({json:state.saved?[{id:['older','same-revision-other-id'].includes(fault)?other:lid,round_id:rid,revision:fault==='revision'?3:fault==='older'?1:2}]:[]});
+ });
+ await page.route('**/rest/v1/fantasy_tournament_picks?*',route=>{
+ pickReads++;return route.fulfill({json:fault==='captain'&&pickReads>1?picks.map((p,i)=>({...p,captain:i===1})):picks});
+ });
+ await page.route('**/api/fantasy/submitLineup',route=>{writes++;state.saved=true;return route.fulfill({json:{data:{id:lid}}});});
+ await openLineup(page);for(let i=0;i<15;i++)await page.locator('#slot'+(i+1)).selectOption(rosterIds[i]);await page.locator('#lineupCaptain').selectOption(rosterIds[0]);await page.locator('#submitLineup').click();await page.locator('#commandConfirm').click();
+ await expect(page.locator('#commandStatus')).toContainText('Dati non aggiornati');
+ expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');expect(exactReads).toBe(1);expect(writes).toBe(1);await expect(page.locator('#commandRetry')).toBeHidden();await expect(page.locator('#commandReadback')).toBeVisible();
+});
