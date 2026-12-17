@@ -76,6 +76,16 @@ await db.query("select set_config('request.jwt.claim.sub',$1,false)",['00000000-
 await db.exec('reset role');await db.exec('set role anon');await assert.rejects(()=>ranking(),e=>e.code==='42501');await db.exec('reset role');pass('anonymous ranking denied');
 await db.query(action,[match,p,4,'verified']);await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);assert.equal((await ranking()).rows[0].data.status,'stale');assert.equal((await tournamentRanking()).rows[0].data.status,'unavailable');await db.exec('reset role');pass('dirty snapshot excluded from cumulative ranking');
 
+await apply('fantasy_score_history');pass('history migration');
+const history=(offset=0)=>db.query('select public.fantasy_score_history($1,$2) as data',[r,offset]);
+await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
+const hist=(await history()).rows[0].data;assert.equal(hist.round_id,r);assert.ok(hist.rows.length>=3);assert.ok(BigInt(hist.rows[0].revision)>BigInt(hist.rows[1].revision));pass('own revisions descending');
+assert.equal(hist.rows[0].points,5);assert.equal(hist.rows[0].lineup_id,lineup);assert.equal(hist.rows[0].rules_version,'test');assert.ok(hist.rows[0].calculated_at);assert.ok(!('userId' in hist.rows[0]));pass('history metadata and privacy');
+assert.equal((await history(1)).rows[0].data.rows[0].revision,hist.rows[1].revision);pass('history pagination');
+await assert.rejects(()=>history(-1),e=>e.code==='22023');pass('invalid history offset denied');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",['00000000-0000-4000-8000-000000000099']);await assert.rejects(()=>history(),e=>e.code==='42501');pass('foreign history denied');
+await db.exec('reset role');await db.exec('set role anon');await assert.rejects(()=>history(),e=>e.code==='42501');await db.exec('reset role');pass('anonymous history denied');
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
