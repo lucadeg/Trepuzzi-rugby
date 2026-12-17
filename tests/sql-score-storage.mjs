@@ -39,6 +39,17 @@ await db.query(action,[match,p,2,'void']);assert.equal((await dirty()).rows[0].g
 await db.exec('begin');await db.query(action,[match,p,3,'verified']);await db.exec('rollback');assert.equal((await dirty()).rows[0].generation,'2');pass('rollback preserves generation');
 for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(()=>dirty(),e=>e.code==='42501');await db.exec('reset role');pass(role+' dirty queue direct access denied');}
 
+await apply('fantasy_score_worker');pass('worker migration');
+const pending=()=>db.query('select * from fantasy_private.pending_score_rounds(10)');
+const ack=(g,d)=>db.query('select fantasy_private.ack_score_round($1,$2,$3) as ok',[r,g,d]);
+await db.exec('set role service_role');assert.equal((await pending()).rows[0].generation,'2');pass('pending generation visible');
+assert.equal((await ack(1,'c'.repeat(64))).rows[0].ok,false);pass('obsolete acknowledgement denied');
+assert.equal((await ack(2,'f'.repeat(64))).rows[0].ok,false);pass('unknown snapshot denied');
+await db.exec('reset role');const current=(await input(r)).rows[0].data;await db.exec('set role service_role');await publish(current,'e'.repeat(64),results);
+assert.equal((await ack(2,'e'.repeat(64))).rows[0].ok,true);assert.equal((await pending()).rows.length,0);pass('current generation acknowledged');
+await db.exec('reset role');await db.query(action,[match,p,3,'verified']);await db.exec('set role service_role');assert.equal((await pending()).rows[0].generation,'3');pass('new event reopens acknowledged round');
+await db.exec('reset role');await db.exec('set role authenticated');await assert.rejects(()=>pending(),e=>e.code==='42501');await assert.rejects(()=>ack(3,'e'.repeat(64)),e=>e.code==='42501');await db.exec('reset role');pass('client worker access denied');
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
