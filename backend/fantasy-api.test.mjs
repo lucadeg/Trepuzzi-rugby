@@ -20,3 +20,7 @@ test('missing session context fails closed',async()=>assert.equal((await handler
 
 test('missing team rejected',()=>assert.equal(validPayload('buy',{playerId:id}),false));
 test('target changes request digest',async()=>{const hashes=[];const h=handler({execute:async x=>{hashes.push(x.hash);return {ok:true,version:1}}});await h(post({teamId:id,playerId:id}));await h(post({teamId:'22345678-1234-1234-1234-123456789abc',playerId:id}));assert.equal(hashes.length,2);assert.notEqual(...hashes)});
+
+test('reject invalid and duplicate selection parameters',async()=>{const h=handler({read:async()=>assert.fail('invalid selection dispatched')});for(const suffix of ['players?teamId=bad','players?teamId='+id+'&teamId='+id,'players?roundId='+id,'teams?teamId='+id])assert.equal((await h(new Request(origin+'/api/fantasy/'+suffix))).status,400)});
+test('forward authorized selection context',async()=>{const h=handler({read:async(path,user,selection)=>{assert.equal(path,'lineups');assert.equal(user,id);assert.deepEqual(selection,{teamId:id,roundId:id});return {items:[]}}});assert.equal((await h(new Request(origin+'/api/fantasy/lineups?teamId='+id+'&roundId='+id))).status,200)});
+test('foreign resource is mapped to generic not found',async()=>{const h=handler({read:async()=>{throw Error('Round unavailable')}});assert.equal((await h(new Request(origin+'/api/fantasy/lineups?roundId='+id))).status,404)});
