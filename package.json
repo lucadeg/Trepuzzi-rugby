@@ -4,7 +4,7 @@
   "scripts": {
     "test": "playwright test tests/accessibility.spec.cjs",
     "test:academy": "playwright test tests/academy.spec.cjs",
-    "test:academy:unit": "node --test fantasy/academy.test.mjs"
+    "test:academy:unit": "node --test fantasy/academy.test.mjs fantasy/academy-practice.test.mjs fantasy/academy-registered.test.mjs backend/fantasy-academy.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.51.1",
