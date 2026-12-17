@@ -145,5 +145,17 @@ test('persisted round robin and enrollment fence on disposable database',async t
  }finally{await db.exec('reset role')}
  await db.exec('set role fantasy_api');try{await assert.rejects(q('select * from fantasy.expired_drafts(20)'),/permission denied/)}finally{await db.exec('reset role')}
  });
+ await t.test('worker resolves persisted expired draft',async()=>{
+ const league=randomUUID(),champ=randomUUID(),teams=[randomUUID(),randomUUID()],players=[randomUUID(),randomUUID()];
+ await q("insert into fantasy.championships(id,name,season,source_url) values($1,'QA Worker','2026','https://example.invalid')",[champ]);
+ await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA Worker','draft',100,1,1,10,'{}')",[league,users[0]]);
+ await q('insert into fantasy.league_championships values($1,$2)',[league,champ]);
+ for(let i=0;i<2;i++){await q("insert into fantasy.teams(id,league_id,owner_id,name,balance) values($1,$2,$3,'QA Team',100)",[teams[i],league,users[i]]);await q("insert into fantasy.players(id,championship_id,display_name,source_key,price,active) values($1,$2,'QA Player',$3,$4,true)",[players[i],champ,'p'+i,10+i]);}
+ await q('select fantasy.configure_draft($1,$2,$3::uuid[],1,60,0,$4,$5)',[users[0],league,teams,randomUUID(),'a'.repeat(64)]);
+ await q("update fantasy.draft_config set deadline=clock_timestamp()-interval '1 second' where league_id=$1",[league]);
+ await db.exec('set role fantasy_draft_worker');
+ try{const rows=await q('select * from fantasy.expired_drafts(20)');assert.equal(rows.length,1);assert.equal(rows[0].league_id,league);const result=(await q('select fantasy.resolve_draft_timeout($1,$2) as receipt',[league,rows[0].version]))[0].receipt;assert.equal(result.playerId,players[0]);assert.deepEqual(await q('select * from fantasy.expired_drafts(20)'),[]);}finally{await db.exec('reset role')}
+ assert.equal((await q('select balance::int as n from fantasy.teams where id=$1',[teams[0]]))[0].n,90);
+ });
  }finally{await db.close()}
 });
