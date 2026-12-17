@@ -9,7 +9,7 @@ const pg=new EmbeddedPostgres({databaseDir:'./native-card-'+randomUUID(),user:'p
 await pg.initialise();await pg.start();
 const db=pg.getPgClient(),other=pg.getPgClient();
 db.exec=s=>db.query(s);
-const files=['platform_events','platform_multiclub','platform_social','fantasy_tournaments','fantasy_live_cards','platform_match_registry','fantasy_market_atomic','fantasy_tournament_lineups','fantasy_lineup_atomic','fantasy_card_atomic','fantasy_authoritative_clock','fantasy_clock_ingestion','fantasy_card_consumption_fence','fantasy_clock_lock_order'];
+const files=['platform_events','platform_multiclub','platform_social','fantasy_tournaments','fantasy_live_cards','platform_match_registry','fantasy_market_atomic','fantasy_tournament_lineups','fantasy_lineup_atomic','fantasy_card_atomic','fantasy_authoritative_clock','fantasy_clock_ingestion','fantasy_card_consumption_fence','fantasy_clock_lock_order','fantasy_card_round_lock_order'];
 try{
 await Promise.all([db.connect(),other.connect()]);
 await Promise.all([db.query("set statement_timeout='10s'"),other.query("set statement_timeout='10s'")]);
