@@ -182,6 +182,14 @@ test('persisted round robin and enrollment fence on disposable database',async t
  assert.deepEqual(await (await post('draft/pick',payload,key)).json(),receipt);
  const rec=await post('transactions/reconcile',{key},randomUUID());assert.equal(rec.status,200);assert.equal((await rec.json()).status,'committed');
  state=await (await get(users[1])).json();assert.equal(state.currentTeamId,teams[1]);assert.equal(state.canPick,true);assert.equal(state.players.length,1);assert.equal(state.history.length,1);assert.equal(state.teams.find(t=>t.id===teams[0]).balance,90);
+ const postB=(payload,key,v)=>h(users[1])(new Request(origin+'/api/fantasy/draft/pick',{method:'POST',headers:{origin,'content-type':'application/json','idempotency-key':key,'if-match':'"'+v+'"'},body:JSON.stringify(payload)}));
+ const second={leagueId:league,teamId:teams[1],playerId:players[1]},secondKey=randomUUID();
+ assert.notEqual((await postB({...second,playerId:players[0]},randomUUID(),1)).status,200);
+ assert.notEqual((await postB(second,randomUUID(),0)).status,200);
+ response=await postB(second,secondKey,1);assert.equal(response.status,200);const secondReceipt=await response.json();assert.equal(secondReceipt.complete,true);
+ assert.deepEqual(await (await postB(second,secondKey,1)).json(),secondReceipt);
+ for(const u of users.slice(0,2)){const final=await (await get(u)).json();assert.equal(final.complete,true);assert.equal(final.players.length,0);assert.equal(final.history.length,2);assert.equal(final.teams.find(t=>t.id===teams[1]).balance,89);}
+
  }finally{await db.exec('reset role')}
  });
  }finally{await db.close()}
