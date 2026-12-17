@@ -8,10 +8,10 @@ export function createPostgresExecutor({query,resolveTeam,resolveRound}){
  const u=id(userId),k=id(key);let sql,args;
  if(operation==='reconcile'){sql='select fantasy.reconcile_transaction($1,$2) as receipt';args=[u,k]}
  else if(operation==='buy'||operation==='sell'){
- const team=id(await resolveTeam(u));
+ const team=id(p.teamId);
  sql='select fantasy.market_mutate($1,$2,$3,$4,$5,$6,$7) as receipt';args=[u,team,id(p.playerId),operation,version,k,hash];
  }else if(operation==='lineup.save'){
- const team=id(await resolveTeam(u)),round=id(await resolveRound(u,team));
+ const team=id(p.teamId),round=id(p.roundId);
  sql='select fantasy.save_lineup($1,$2,$3,$4::uuid[],$5::uuid[],$6,$7,$8,$9) as receipt';args=[u,team,round,ids(p.starters),ids(p.reserves),id(p.captain),version,k,hash];
  }else if(operation==='league.create'){
  if(version!==0)throw Error('INVALID_INITIAL_VERSION');
