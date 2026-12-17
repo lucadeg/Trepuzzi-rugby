@@ -25,7 +25,7 @@ export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated
  const recovered=await client.status(signal);
  if(signal?.aborted||!section.isConnected)return;
  if(!recovered)throw error;
- status.textContent='Sessione verificata.';await onAuthenticated(recovered);return
+ status.textContent='Sessione attiva rilevata, ma identità del nuovo accesso non confermata. Ricarica per verificare la sessione corrente.';return
  }
  if(signal?.aborted||!section.isConnected)return;
  const session=await client.status(signal);
