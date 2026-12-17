@@ -35,7 +35,7 @@ function activateInternal(state,command){
  const next=playStrategy({hand,deck,discard},instanceId,command.selectedIds??[],command.random);
  const cards={...state.cards};
  for(const [zone,status] of [['hand','held'],['deck','deck'],['discard','discarded']])for(const c of next[zone])cards[c.id]={...cards[c.id],status};
- return {...state,cards,hands:{...state.hands,[actorId]:Object.fromEntries(['hand','deck','discard'].map(z=>[z,next[z].map(c=>c.id)]))}};
+ return {...state,cards,hands:{...state.hands,[actorId]:{...zones,...Object.fromEntries(['hand','deck','discard'].map(z=>[z,next[z].map(c=>c.id)]))}}};
  }
  throw Error('UNSUPPORTED_CARD');
 }
