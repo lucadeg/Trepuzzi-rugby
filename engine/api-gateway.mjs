@@ -12,7 +12,7 @@ export function createGateway({verifyToken,commands,consumeQuota=async()=>true})
   try{identity=await verifyToken(authorization.slice(7));}catch{return reply(503,'AUTH_UNAVAILABLE');}
   if(typeof identity?.id!=='string'||!uuid.test(identity.id))return reply(401,'UNAUTHENTICATED');
   if(!Object.hasOwn(schemas,command)||!Object.hasOwn(commands,command)||typeof commands[command]!=='function')return reply(404,'UNKNOWN_COMMAND');
-  try{const allowed=await consumeQuota(identity.id);if(allowed===false)return reply(429,'RATE_LIMITED');if(allowed!==true)return reply(503,'QUOTA_UNAVAILABLE');}catch{return reply(503,'QUOTA_UNAVAILABLE');}
+  try{const allowed=await consumeQuota(identity.id,command);if(allowed===false)return reply(429,'RATE_LIMITED');if(allowed!==true)return reply(503,'QUOTA_UNAVAILABLE');}catch{return reply(503,'QUOTA_UNAVAILABLE');}
   const schema=schemas[command];
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==Object.keys(schema).length||!Object.entries(schema).every(([k,r])=>Object.hasOwn(body,k)&&(typeof r==='function'?r(body[k]):typeof body[k]==='string'&&r.test(body[k]))))return reply(400,'INVALID_INPUT');
   const input=Object.fromEntries(Object.keys(schema).map(k=>[k,body[k]]));
