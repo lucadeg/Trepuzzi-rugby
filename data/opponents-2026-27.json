@@ -1,0 +1,61 @@
+{
+  "season": "2026/27",
+  "group": 6,
+  "source": "https://www.federugby.it/wp-content/uploads/COMB07GS2026.2027.pdf",
+  "clubs": [
+    {
+      "name": "Partenope Rugby",
+      "logo": "assets/opponents/partenope.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://partenoperugby.it/uordpres/wp-content/uploads/2020/02/crest-parrugby.png"
+    },
+    {
+      "name": "Rugby Palermo",
+      "logo": "assets/opponents/rugby-palermo.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/rugby-palermo.png"
+    },
+    {
+      "name": "San Gregorio Catania",
+      "logo": "assets/opponents/san-gregorio.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/san-gregorio.png"
+    },
+    {
+      "name": "Appia Rugby Puglia",
+      "logo": null,
+      "logoStatus": "pending_verified_asset"
+    },
+    {
+      "name": "Tigri Rugby Bari 1980",
+      "logo": "assets/opponents/tigri-bari.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/tigri-bari.png"
+    },
+    {
+      "name": "US Rugby Benevento",
+      "logo": "assets/opponents/us-rugby-benevento.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/us-rugby-benevento.png"
+    },
+    {
+      "name": "IV Circolo Benevento",
+      "logo": "assets/opponents/iv-circolo-benevento.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/iv-circolo-benevento.png"
+    },
+    {
+      "name": "XV Sud-Est Ragusa-Siracusa",
+      "logo": "assets/opponents/xv-sud-est.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/xv-sud-est.png"
+    },
+    {
+      "name": "Messina Rugby 2016",
+      "logo": "assets/opponents/messina.png",
+      "logoStatus": "downloaded_format_validated_visual_review_pending",
+      "logoSource": "https://www.appiarugbybrindisi.it/clubs/messina.png"
+    }
+  ],
+  "calendarNamingNote": "Calendario iniziale: Syrako; comunicato federale successivo: XV Sud-Est Ragusa-Siracusa. Non assumere equivalenza giuridica."
+}

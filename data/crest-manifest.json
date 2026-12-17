@@ -1,0 +1,66 @@
+﻿[
+    {
+        "id":  "partenope",
+        "source":  "https://partenoperugby.it/uordpres/wp-content/uploads/2020/02/crest-parrugby.png",
+        "width":  68,
+        "path":  "assets/opponents/partenope.png",
+        "sha256":  "E88559FA522FB886BE9AE8754CF43905866BFE8B480DA571B947FF3302E8F2AE",
+        "height":  100
+    },
+    {
+        "id":  "rugby-palermo",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/rugby-palermo.png",
+        "width":  480,
+        "path":  "assets/opponents/rugby-palermo.png",
+        "sha256":  "B8846F773A1991EB6465391F3E631756C240F041A758DF7CBE78A9B77A6955A2",
+        "height":  480
+    },
+    {
+        "id":  "san-gregorio",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/san-gregorio.png",
+        "width":  480,
+        "path":  "assets/opponents/san-gregorio.png",
+        "sha256":  "C95C25FECFBA86C0E00EB468FD6A339F160785C7965378BA144C4BCF894437C7",
+        "height":  480
+    },
+    {
+        "id":  "tigri-bari",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/tigri-bari.png",
+        "width":  480,
+        "path":  "assets/opponents/tigri-bari.png",
+        "sha256":  "86E0736368D547FEAE00645A282FBCEF169DB2E4305E419F4E111CC86D5EA3D8",
+        "height":  480
+    },
+    {
+        "id":  "us-rugby-benevento",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/us-rugby-benevento.png",
+        "width":  480,
+        "path":  "assets/opponents/us-rugby-benevento.png",
+        "sha256":  "E40B07194116925FFEA73818365D1E610F7FBB89C04DEBAF5AB9AECFA467E243",
+        "height":  480
+    },
+    {
+        "id":  "iv-circolo-benevento",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/iv-circolo-benevento.png",
+        "width":  480,
+        "path":  "assets/opponents/iv-circolo-benevento.png",
+        "sha256":  "286E090E040001FB63716B2C9B93CC11A7CAF6D785D8E8DDF847A77F5BC0D672",
+        "height":  480
+    },
+    {
+        "id":  "xv-sud-est",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/xv-sud-est.png",
+        "width":  480,
+        "path":  "assets/opponents/xv-sud-est.png",
+        "sha256":  "43C67F2E660DF31F7B34B31DF084BB69C3383E72A35DF98C7234D8FABD6BC400",
+        "height":  480
+    },
+    {
+        "id":  "messina",
+        "source":  "https://www.appiarugbybrindisi.it/clubs/messina.png",
+        "width":  480,
+        "path":  "assets/opponents/messina.png",
+        "sha256":  "62093CD67B4E1E7CF458CCB2DE871F9D442CB46F98342ACCB5C1C12BDDFF3826",
+        "height":  480
+    }
+]

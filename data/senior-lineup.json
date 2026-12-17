@@ -1,0 +1,83 @@
+{
+  "season": "2026/27",
+  "coverage": "single match lineup, not complete roster",
+  "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/",
+  "coach": "Fabio Scippa",
+  "players": [
+    {
+      "name": "Vincenzo De Matteis",
+      "matchNumber": 1,
+      "photo": null
+    },
+    {
+      "name": "Cosimo Stefano Rango",
+      "matchNumber": 2,
+      "photo": null
+    },
+    {
+      "name": "Mahamadou Diawara",
+      "matchNumber": 3,
+      "photo": null
+    },
+    {
+      "name": "Elia Paolo Volpe",
+      "matchNumber": 5,
+      "photo": null
+    },
+    {
+      "name": "Samuele Spedicato",
+      "matchNumber": 6,
+      "photo": null
+    },
+    {
+      "name": "Cristiano Licastro",
+      "matchNumber": 7,
+      "photo": null
+    },
+    {
+      "name": "Jonis Giuseppe Capirola",
+      "matchNumber": 8,
+      "photo": null
+    },
+    {
+      "name": "Antonio Nestola",
+      "matchNumber": 9,
+      "photo": null
+    },
+    {
+      "name": "Antonio Pugliese",
+      "matchNumber": 10,
+      "photo": null
+    },
+    {
+      "name": "Giuseppe Ricciato",
+      "matchNumber": 11,
+      "photo": null
+    },
+    {
+      "name": "Gabriele De Luca",
+      "matchNumber": 12,
+      "photo": null
+    },
+    {
+      "name": "Michelangelo Caretto",
+      "matchNumber": 13,
+      "photo": null
+    },
+    {
+      "name": "Roberto Ricciato",
+      "matchNumber": 14,
+      "photo": null
+    },
+    {
+      "name": "Paolo Olibardi",
+      "matchNumber": 15,
+      "photo": null
+    },
+    {
+      "name": "Abdoulaye Kone",
+      "matchNumber": 29,
+      "photo": null
+    }
+  ]
+}

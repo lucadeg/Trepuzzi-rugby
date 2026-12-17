@@ -1,0 +1,284 @@
+{
+  "season": "2026/27",
+  "players": [
+    {
+      "id": "antonio-nestola",
+      "name": "Antonio Nestola",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 9,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "samuele-spedicato",
+      "name": "Samuele Spedicato",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 6,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": true,
+      "ownerProvided": true
+    },
+    {
+      "id": "luca-de-gregorio",
+      "name": "Luca De Gregorio",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "michelangelo-caretto",
+      "name": "Michelangelo Caretto",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 13,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false,
+      "ownerProvided": true
+    },
+    {
+      "id": "daniele-cassone",
+      "name": "Daniele Cassone",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "daniele-padula",
+      "name": "Daniele Padula",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "alberto-forte",
+      "name": "Alberto Forte",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "andrea-forte",
+      "name": "Andrea Forte",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "davide-cucurachi",
+      "name": "Davide Cucurachi",
+      "photo": null,
+      "appearances": [],
+      "ownerProvided": true
+    },
+    {
+      "id": "vincenzo-de-matteis",
+      "name": "Vincenzo De Matteis",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 1,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "cosimo-stefano-rango",
+      "name": "Cosimo Stefano Rango",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 2,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "mahamadou-diawara",
+      "name": "Mahamadou Diawara",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 3,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "elia-paolo-volpe",
+      "name": "Elia Paolo Volpe",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 5,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "cristiano-licastro",
+      "name": "Cristiano Licastro",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 7,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "jonis-giuseppe-capirola",
+      "name": "Jonis Giuseppe Capirola",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 8,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "antonio-pugliese",
+      "name": "Antonio Pugliese",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 10,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": true
+    },
+    {
+      "id": "giuseppe-ricciato",
+      "name": "Giuseppe Ricciato",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 11,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "gabriele-de-luca",
+      "name": "Gabriele De Luca",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 12,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "roberto-ricciato",
+      "name": "Roberto Ricciato",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 14,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": false
+    },
+    {
+      "id": "paolo-olibardi",
+      "name": "Paolo Olibardi",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 15,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": true
+    },
+    {
+      "id": "abdoulaye-kone",
+      "name": "Abdoulaye Kone",
+      "photo": null,
+      "appearances": [
+        {
+          "date": "2026-10-25",
+          "opponent": "San Gregorio Catania",
+          "number": 29,
+          "source": "https://www.lasicilia24ore.it/san-gregorio-scatenato-nove-mete-al-trepuzzi-e-successo-con-bonus/"
+        }
+      ],
+      "clubReportConfirmed": true
+    }
+  ],
+  "historicalUnresolved": [
+    {
+      "surname": "Laux",
+      "season": "2025/26",
+      "source": "https://salentoxvtrepuzzirugby.org/",
+      "status": "identity_and_current_membership_unconfirmed"
+    },
+    {
+      "surname": "Matarrese",
+      "season": "2025/26",
+      "source": "https://salentoxvtrepuzzirugby.org/",
+      "status": "identity_and_current_membership_unconfirmed"
+    },
+    {
+      "surname": "Naoui",
+      "season": "2025/26",
+      "source": "https://salentoxvtrepuzzirugby.org/",
+      "status": "identity_and_current_membership_unconfirmed"
+    }
+  ],
+  "social": {
+    "instagram": "https://www.instagram.com/rugbysalentoxvtrepuzzi/",
+    "facebook": "https://www.facebook.com/salentoxvtrepuzzirugby/",
+    "sync": "authorization_required"
+  }
+}

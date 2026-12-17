@@ -1,0 +1,28 @@
+/* Responsive and accessibility baseline */
+*,*::before,*::after{box-sizing:border-box}
+img,svg,video{max-width:100%;height:auto}
+main,section,article,.wrap,.head,.hero-copy,.hero-art,.score,.news-card{min-width:0}
+p,h1,h2,h3,a,td{overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;max-width:100%}
+button,a.btn,input,select{min-height:44px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #087bc1!important;outline-offset:4px!important;box-shadow:0 0 0 2px white!important}
+.skip-link{position:absolute;top:8px;left:8px;z-index:9999;padding:12px;background:#fff;color:#101c30;transform:translateY(-200%)}
+.skip-link:focus{transform:none}
+[hidden]{display:none!important}
+#senior-track{overscroll-behavior-inline:contain;scroll-padding-inline:8px}
+#senior-xv a,#senior-xv button{color:#fff}
+#senior-xv .eyebrow{color:#ffda35}
+.v2nav a{display:inline-flex;align-items:center;min-height:44px}
+dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+@media(max-width:760px){.wrap{width:100%;max-width:100%;padding-inline:16px}.hero .wrap,.head,.club .wrap{display:flex;flex-direction:column;align-items:stretch}.hero-copy h1{font-size:clamp(2.5rem,10vw,4.5rem)}.score-grid,.news-grid,.category-grid,.social-grid,.foot .wrap{grid-template-columns:minmax(0,1fr)!important}.filters,.hero-actions,.v2nav{flex-wrap:wrap}.filters select{flex:1 1 130px}.hero-art{max-width:100%}.teamscore{gap:6px}.teamname{min-width:0}.score-num{white-space:nowrap}table{display:block;max-width:100%;overflow-x:auto}.v2nav{gap:8px 16px}}
+@media(max-width:360px){.wrap{padding-inline:12px}.hero-actions .btn{width:100%}.teamscore{font-size:.85rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){button,a.btn{border:1px solid ButtonText}:focus-visible{outline:3px solid Highlight!important}}
+
+/* WCAG 1.4.3: axe regression 2026-12-16 */
+.head p,.small,.source-note,.opp-crest{color:#4b586c!important}
+#senior-xv .head p{color:#d5deeb!important}
+
+/* WCAG 1.4.3: senior roster metadata on dark cards */
+#senior-track article small{color:#d5deeb!important}
