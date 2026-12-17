@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buy,sell,validateTeam,validateLineup} from './domain.mjs';
+const r={budget:100,maxRoster:2,lineupSize:1},t={balance:100,roster:[]},p={id:'fixture-a',price:40};
+test('buy preserves budget and input',()=>{const n=buy(t,p,r);assert.equal(n.balance,60);assert.equal(t.balance,100);assert.equal(n.roster.length,1)});
+test('reject duplicate',()=>assert.throws(()=>buy(buy(t,p,r),p,r)));
+test('reject insufficient budget',()=>assert.throws(()=>buy(t,{id:'fixture-b',price:101},r)));
+test('reject negative price',()=>assert.throws(()=>buy(t,{id:'fixture-b',price:-1},r)));
+test('sell restores balance',()=>assert.deepEqual(sell(buy(t,p,r),p.id,r),t));
+test('reject inconsistent ledger',()=>assert.throws(()=>validateTeam({...t,balance:99},r)));
+test('valid lineup',()=>assert.equal(validateLineup(buy(t,p,r),{starters:[p.id],reserves:[],captain:p.id},r),true));
+test('reject invalid captain',()=>assert.throws(()=>validateLineup(buy(t,p,r),{starters:[p.id],reserves:[],captain:'other'},r)));
+test('reject duplicate lineup',()=>assert.throws(()=>validateLineup(buy(t,p,r),{starters:[p.id],reserves:[p.id],captain:p.id},r)));
+test('reject full roster',()=>assert.throws(()=>buy(buy(buy(t,p,r),{id:'b',price:10},r),{id:'c',price:1},r)));
