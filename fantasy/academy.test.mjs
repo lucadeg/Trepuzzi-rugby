@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {QUESTIONS,LEVELS} from './academy-bank.mjs';
+import {QUESTIONS,LEVELS} from './academy-catalog.mjs';
 import {newAttempt,answer,result,unlocked,readProgress,saveProgress} from './academy-engine.mjs';
-test('100 unique questions, 20 per level, valid schema',()=>{assert.equal(LEVELS.length,5);assert.equal(QUESTIONS.length,100);assert.equal(new Set(QUESTIONS.map(q=>q.id)).size,100);assert.equal(new Set(QUESTIONS.map(q=>q.question)).size,100);for(let l=1;l<=5;l++)assert.equal(QUESTIONS.filter(q=>q.level===l).length,20);for(const q of QUESTIONS){assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);assert.ok(q.options[q.correct]);assert.ok(q.explanation);assert.ok(q.law>=1&&q.law<=21)}});
-test('shuffle retains all questions and four distinct options',()=>{for(let l=1;l<=5;l++){const a=newAttempt(l,()=>0);assert.equal(new Set(a.questions.map(x=>x.q.id)).size,20);for(const x of a.questions)assert.equal(new Set(x.order).size,4)}});
+test('200 unique questions, 40 per level, valid schema',()=>{assert.equal(LEVELS.length,5);assert.equal(QUESTIONS.length,200);assert.equal(new Set(QUESTIONS.map(q=>q.id)).size,200);assert.equal(new Set(QUESTIONS.map(q=>q.question)).size,100);for(let l=1;l<=5;l++)assert.equal(QUESTIONS.filter(q=>q.level===l).length,40);for(const q of QUESTIONS){assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);assert.ok(q.options[q.correct]);assert.ok(q.explanation);assert.ok(q.law>=1&&q.law<=21)}});
+test('shuffle selects twenty distinct questions and four distinct options',()=>{for(let l=1;l<=5;l++){const a=newAttempt(l,()=>0);assert.equal(new Set(a.questions.map(x=>x.q.id)).size,20);for(const x of a.questions)assert.equal(new Set(x.order).size,4)}});
 test('scoring checks shuffled option; no early completion',()=>{let a=newAttempt(1,()=>0);assert.equal(result(a).complete,false);for(let i=0;i<20;i++)a=answer(a,a.questions[i].order.indexOf(a.questions[i].q.correct));assert.deepEqual(result(a),{score:20,total:20,complete:true,passed:true});assert.throws(()=>answer(a,0))});
 test('16/20 passes, 15/20 fails',()=>{for(const n of [15,16]){let a=newAttempt(1,()=>0);for(let i=0;i<20;i++)a=answer(a,a.questions[i].order.indexOf(i<n?0:1));assert.equal(result(a).passed,n===16)}});
 test('rejects invalid level and choice',()=>{assert.throws(()=>newAttempt(0));assert.throws(()=>newAttempt(6));assert.throws(()=>answer(newAttempt(1),4));assert.throws(()=>answer(newAttempt(1),1.5))});
