@@ -109,7 +109,7 @@ create or replace function fantasy.market_mutate(p_user uuid,p_team uuid,p_playe
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,fantasy as $$
 declare t fantasy.teams%rowtype; l fantasy.leagues%rowtype; p fantasy.players%rowtype; prior fantasy.transactions%rowtype; cost bigint; result jsonb;
 begin
- if p_user is null or p_team is null or p_player is null or p_key is null or p_version is null or p_version<0 or p_operation is null or p_operation not in ('buy','sell') or p_hash is null or p_hash !~ '^[0-9a-f]{64} then raise exception 'invalid request'; end if;
+ if p_user is null or p_team is null or p_player is null or p_key is null or p_version is null or p_version<0 or p_operation is null or p_operation not in ('buy','sell') or p_hash is null or p_hash !~ '^[0-9a-f]{64}$' then raise exception 'invalid request'; end if;
  perform pg_advisory_xact_lock(hashtextextended(p_user::text||':'||p_key::text,0));
  select * into prior from fantasy.transactions where user_id=p_user and idempotency_key=p_key;
  if found then
