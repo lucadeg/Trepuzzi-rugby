@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {eventTypes,validateCompetition,scoreEvents,rankTeams} from './competition.mjs';
+const weights=Object.fromEntries(eventTypes.map(k=>[k,k==='yellowCard'?-2:1]));const c={name:'Fixture league',mode:'classic',championships:['fixture'],rules:{budget:100,maxRoster:15,lineupSize:15},maxTeams:10,weights};const e={id:'e1',playerId:'p1',type:'try',quantity:2};
+test('valid competition',()=>assert.equal(validateCompetition(c),true));
+test('invalid mode',()=>assert.throws(()=>validateCompetition({...c,mode:'unknown'})));
+test('duplicate championship',()=>assert.throws(()=>validateCompetition({...c,championships:['a','a']})));
+test('score positive and negative events',()=>assert.equal(scoreEvents([e,{...e,id:'e2',type:'yellowCard',quantity:1}],weights).get('p1'),0));
+test('reject duplicate events',()=>assert.throws(()=>scoreEvents([e,e],weights)));
+test('reject invalid quantity',()=>assert.throws(()=>scoreEvents([{...e,quantity:-1}],weights)));
+test('rank ties correctly',()=>assert.deepEqual(rankTeams([{id:'b',points:4},{id:'a',points:4},{id:'c',points:2}]).map(x=>x.rank),[1,1,3]));
+test('reject duplicate teams',()=>assert.throws(()=>rankTeams([{id:'a',points:1},{id:'a',points:2}])));
