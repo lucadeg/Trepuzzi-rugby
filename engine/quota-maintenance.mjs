@@ -7,8 +7,9 @@ export function createQuotaMaintenance(db,{batch=1000,maxBatches=10}={}){
  try{
  let deleted=0;
  for(let i=0;i<maxBatches;i++){
- const r=await db.query('select fantasy_private.prune_command_quota($1::integer) as n',[batch]);
+ const r=await db.query('select fantasy_private.prune_command_quota_locked($1::integer) as n',[batch]);
  const n=r.rows?.[0]?.n;
+ if(n===-1)return {status:'skipped',reason:'SKIPPED_LOCKED',deleted};
  if(!Number.isInteger(n)||n<0||n>batch)throw Error('INVALID_RETENTION_RESULT');
  deleted+=n;
  if(n<batch)return {status:'completed',deleted};
