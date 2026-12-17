@@ -20,3 +20,7 @@ Apply in this order with psql -X -v ON_ERROR_STOP=1:
 
 After application verify table count, RLS, function signatures, privileges, foreign keys, rollback and concurrency. No production credentials or data should be used.
 Current status: runtime discovery on Laptop_3lucadeg found no PostgreSQL commands on PATH or standard installation/service. No migration executed. Unit regression 79/79 on baseline, not database integration evidence.
+
+## Forward migration registry update
+
+The competition integration and native fresh-schema runners now include migration 23, `fantasy_auth_correlation.sql`, after `fantasy_scoring_lock_order.sql`. Historical results cover only their original baselines. Migration 23 is not executed or certified. Native resume does not apply new migrations; use a fresh disposable schema for this baseline.
