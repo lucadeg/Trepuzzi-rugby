@@ -1,8 +1,10 @@
+import {createLeaderboardStreams} from './leaderboard-stream.mjs';
 import {createServer} from 'node:http';
-const errors={TOURNAMENT_NOT_FOUND:404,AUCTION_CHANGED:409,PLAYER_POOL_UNAVAILABLE:503,JOIN_REJECTED:409,START_REJECTED:409,BID_REJECTED:409,INVALID_ID:400,FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
-export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness,auctionService}={}){
+const errors={STREAM_LIMIT:429,TOURNAMENT_NOT_FOUND:404,AUCTION_CHANGED:409,PLAYER_POOL_UNAVAILABLE:503,JOIN_REJECTED:409,START_REJECTED:409,BID_REJECTED:409,INVALID_ID:400,FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
+export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness,auctionService,streamOptions}={}){
  if(typeof authenticate!=='function')throw Error('AUTH_REQUIRED');
- return createServer(async(req,res)=>{
+ const streams=createLeaderboardStreams(service,{...streamOptions,authenticate});
+ const server=createServer(async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));};
  try{
  const ip=ipLimiter?.check(req.socket.remoteAddress??'unknown');if(ip&&!ip.allowed){res.setHeader('Retry-After',ip.retryAfter);return send(429,{error:'RATE_LIMITED'});}
@@ -12,10 +14,11 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  const quota=actorLimiter?.check(actor);if(quota&&!quota.allowed){res.setHeader('Retry-After',quota.retryAfter);return send(429,{error:'RATE_LIMITED'});}
  const tournament=/^\/api\/turbo\/tournaments(?:\/([^/]+)(?:\/(join|start|bid|auction|results|roster))?)?$/.exec(new URL(req.url,'http://localhost').pathname);
  if(tournament&&auctionService){const id=tournament[1]?decodeURIComponent(tournament[1]):null,action=tournament[2];if(req.method==='GET'&&id&&(!action||['auction','results','roster'].includes(action))){const x=auctionService.view(id,actor);return send(200,!action?x:{revision:x.revision,serverTime:x.serverTime,data:action==='roster'?x.state.participants[actor]?.players??[]:x.state[action]});}if(req.method!=='POST'||(id&&!['join','start','bid'].includes(action)))return send(405,{error:'METHOD_NOT_ALLOWED'});if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return send(415,{error:'UNSUPPORTED_MEDIA_TYPE'});let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>maxBytes)return send(413,{error:'PAYLOAD_TOO_LARGE'});chunks.push(chunk);}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'INVALID_JSON'});}if(!b||typeof b!=='object'||Array.isArray(b))return send(400,{error:'INVALID_REQUEST'});if(!id){if(typeof b.id!=='string'||!b.id||b.id.length>128)return send(400,{error:'INVALID_REQUEST'});return send(201,auctionService.create(actor,b.id));}if(!Number.isSafeInteger(b.revision)||b.revision<0)return send(400,{error:'INVALID_REQUEST'});if(action==='join')return send(200,auctionService.join(id,actor,b.revision));if(action==='start')return send(200,await auctionService.start(id,actor,b.revision));if(!Number.isSafeInteger(b.amount)||b.amount<=0||typeof b.playerId!=='string')return send(400,{error:'INVALID_REQUEST'});return send(200,auctionService.bid(id,actor,b.revision,b.amount,b.playerId));}
- const match=/^\/api\/turbo\/matches\/([^/]+)(\/(?:activate|leaderboard|leaderboard\/history))?$/.exec(new URL(req.url,'http://localhost').pathname);
+ const match=/^\/api\/turbo\/matches\/([^/]+)(\/(?:activate|leaderboard|leaderboard\/history|leaderboard\/stream))?$/.exec(new URL(req.url,'http://localhost').pathname);
  if(!match)return send(404,{error:'NOT_FOUND'});
  const id=decodeURIComponent(match[1]);
  if(req.method==='GET'&&!match[2])return send(200,service.view(id,actor));
+ if(req.method==='GET'&&match[2]==='/leaderboard/stream'){const q=new URL(req.url,'http://localhost').searchParams;const raw=req.headers['last-event-id']??q.get('after')??'-1';if([...q.keys()].some(k=>k!=='after')||q.getAll('after').length>1||typeof raw!=='string'||!/^(?:-1|0|[1-9]\d*)$/.test(raw)||!Number.isSafeInteger(Number(raw)))return send(400,{error:'INVALID_REQUEST'});streams.open(req,res,id,actor,Number(raw));return;}
  if(req.method==='GET'&&match[2]==='/leaderboard/history'){const q=new URL(req.url,'http://localhost').searchParams;const after=q.has('after')?Number(q.get('after')):-1,limit=q.has('limit')?Number(q.get('limit')):50;if([...q.keys()].some(k=>!['after','limit'].includes(k))||q.getAll('after').length>1||q.getAll('limit').length>1||q.has('after')&&!/^(?:-1|0|[1-9]\d*)$/.test(q.get('after'))||q.has('limit')&&!/^[1-9]\d*$/.test(q.get('limit')))return send(400,{error:'INVALID_REQUEST'});return send(200,service.leaderboardHistory(id,actor,{after,limit}));}
  if(req.method==='GET'&&match[2]==='/leaderboard')return send(200,service.leaderboard(id,actor));
  if(req.method!=='POST'||match[2]!=='/activate')return send(405,{error:'METHOD_NOT_ALLOWED'});
@@ -24,6 +27,7 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  let body;try{body=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'INVALID_JSON'});}
  if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)return send(400,{error:'INVALID_REQUEST'});
  return send(200,service.activate(id,actor,body.revision,body));
- }catch(e){const status=errors[e.message]??500;return send(status,{error:status===500?'INTERNAL_ERROR':e.message});}
+ }catch(e){if(res.headersSent){res.destroy();return;}const status=errors[e.message]??500;return send(status,{error:status===500?'INTERNAL_ERROR':e.message});}
  });
+ server.closeStreams=()=>streams.closeAll();server.streamCount=()=>streams.count();return server;
 }
