@@ -3,7 +3,7 @@ import {createNativeFixtures} from './fantasy-native-fixtures.mjs';
 import {verifyDraftRace} from './fantasy-native-draft-races.mjs';
 import {verifyLeagueRace} from './fantasy-native-league-races.mjs';
 import {verifySocialMarketRace} from './fantasy-native-social-market-races.mjs';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order','scoring_lock_order'];
+const migrations=['league_core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order','scoring_lock_order'];
 const scenarios=[['C01','double-pick',verifyDraftRace],['C02','pick-timeout',verifyDraftRace],['C03','lineup-scoring',verifyLeagueRace],['C04','join-configure',verifyLeagueRace],['C05','social-block',verifySocialMarketRace],['C06','market-lineup',verifySocialMarketRace]];
 async function main(){
  if(process.env.FANTASY_QA_CONFIRM!=='DISPOSABLE_ONLY')throw Error('Explicit disposable database confirmation required');

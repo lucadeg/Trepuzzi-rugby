@@ -7,7 +7,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {PGlite} from '@electric-sql/pglite';
 import {createFantasyApplication} from './fantasy-app.mjs';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions'];
+const migrations=['league_core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions'];
 test('HTTP session lifecycle with isolated database and restricted server role',async t=>{
  const db=new PGlite();let app;
  try{
