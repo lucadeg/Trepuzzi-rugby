@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {randomBytes,randomUUID} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
 import {PGlite} from '@electric-sql/pglite';
 import {createFantasyApplication} from './fantasy-app.mjs';
 const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role'];
@@ -23,7 +24,7 @@ test('HTTP session lifecycle with isolated database and restricted server role',
  assert.equal((await db.query('select current_user as role')).rows[0].role,'fantasy_api');
  const probe=createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));
  const origin='http://127.0.0.1:'+port,identity=randomBytes(32).toString('base64url');
- app=createFantasyApplication({origin,root:new URL('..',import.meta.url).pathname,query:(sql,args)=>db.query(sql,args),verifyIdentity:async p=>p===identity?user:null,resolveTeam:async u=>u===user?team:null,sessionSecret:randomBytes(32),allowLogin:async()=>true});
+ app=createFantasyApplication({origin,root:fileURLToPath(new URL('..',import.meta.url)),query:(sql,args)=>db.query(sql,args),verifyIdentity:async p=>p===identity?user:null,resolveTeam:async u=>u===user?team:null,sessionSecret:randomBytes(32),allowLogin:async()=>true});
  await new Promise((resolve,reject)=>{app.server.once('error',reject);app.server.listen(port,'127.0.0.1',resolve)});
  const post=(path,payload,headers={})=>fetch(origin+'/api/fantasy/'+path,{method:'POST',headers:{origin,'content-type':'application/json',...headers},body:JSON.stringify(payload)});
  const login=await post('auth/login',{proof:identity});
