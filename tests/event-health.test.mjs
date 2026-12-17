@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createEventHealth} from '../engine/event-health.mjs';
+const now=()=>200000;
+const row=(delivery_status,total,expired_leases=0,oldest_due_at=null)=>({delivery_status,total,expired_leases,oldest_due_at});
+const inspect=(rows,opts={})=>createEventHealth({db:{query:async()=>({rows})},now,...opts})();
+test('empty queue healthy',async()=>assert.equal((await inspect([])).status,'healthy'));
+test('expired lease alert',async()=>assert.deepEqual((await inspect([row('processing',2,1)])).alerts,['EXPIRED_LEASES']));
+test('dead letter alert',async()=>assert.deepEqual((await inspect([row('dead_letter',1)])).alerts,['DEAD_LETTER']));
+test('delay alert',async()=>assert.deepEqual((await inspect([row('pending',1,0,new Date(1000))])).alerts,['DELIVERY_DELAY']));
+test('future retry healthy',async()=>assert.equal((await inspect([row('failed',1,0,new Date(300000))])).status,'healthy'));
+test('custom threshold',async()=>assert.equal((await inspect([row('processing',2,1)],{maxExpired:1})).status,'healthy'));
+test('duplicate status rejected',async()=>assert.equal((await inspect([row('pending',1),row('pending',1)])).status,'unknown'));
+test('invalid count rejected',async()=>assert.equal((await inspect([row('processing',1,2)])).status,'unknown'));
+test('invalid date rejected',async()=>assert.equal((await inspect([row('pending',1,0,'invalid')])).status,'unknown'));
+test('database unavailable',async()=>assert.deepEqual(await createEventHealth({db:{query:async()=>{throw Error('offline')}}})(),{status:'unknown',alerts:['HEALTH_UNAVAILABLE']}));
