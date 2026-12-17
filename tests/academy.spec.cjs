@@ -104,3 +104,37 @@ test('weekly challenge and topic statistics',async({page})=>{
  await expect(page.getByRole('heading',{name:'Statistiche di allenamento'})).toBeVisible();
  await expect(page.getByText('0/20 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
 });
+
+test('visual lessons support step navigation and accessible diagrams',async({page})=>{
+ await open(page);await page.getByRole('button',{name:'Formazione visiva',exact:true}).click();
+ await expect(page.getByRole('button',{name:/Apri lezione:/})).toHaveCount(9);
+ await page.getByRole('button',{name:'Apri lezione: Ruck e linee di fuorigioco'}).click();
+ await expect(page.getByRole('img',{name:/Ruck e linee di fuorigioco/})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Fase precedente'})).toBeDisabled();
+ await page.getByRole('button',{name:'Fase successiva'}).click();
+ await expect(page.getByText('Fase 2/2',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Fase successiva'})).toBeDisabled();
+ await page.getByRole('button',{name:'Tutte le lezioni'}).click();await expect(page.getByRole('heading',{name:'Formazione visiva'})).toBeVisible();
+});
+test('referee simulation scores all fifteen decisions and does not unlock levels',async({page})=>{
+ const {SCENARIOS}=await import('../fantasy/academy-visual-data.mjs');
+ await open(page);await page.getByRole('button',{name:'Simulatore arbitrale',exact:true}).click();
+ for(let i=1;i<=15;i++){
+  const prompt=await page.locator('.academy > p').last().textContent();
+  const s=SCENARIOS.find(s=>s.prompt===prompt);expect(s).toBeTruthy();
+  await page.locator('.academy-choices').getByRole('button',{name:s.options[s.correct],exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Decisione corretta',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:i===15?'Risultato':'Prossimo caso',exact:true}).click();
+ }
+ await expect(page.getByText('15/15 decisioni corrette',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Torna ai livelli',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Studia e inizia'})).toHaveCount(1);
+});
+test('visual lesson fits mobile viewport and passes automated accessibility audit',async({page})=>{
+ await page.setViewportSize({width:320,height:780});await open(page);
+ await page.getByRole('button',{name:'Formazione visiva',exact:true}).click();
+ await page.getByRole('button',{name:'Apri lezione: Il terreno di gioco'}).click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ const result=await new AxeBuilder({page}).include('.academy').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+ expect(result.violations).toEqual([]);
+});
