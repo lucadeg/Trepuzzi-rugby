@@ -11,3 +11,5 @@ CREATE TABLE IF NOT EXISTS sports_events(provider TEXT NOT NULL,match_id TEXT NO
 CREATE INDEX IF NOT EXISTS sports_membership_lookup ON sports_memberships(provider,competition_id,season_id,valid_from,valid_to);
 CREATE INDEX IF NOT EXISTS sports_player_history ON sports_metrics(provider,player_id,match_id,metric,revision);
 CREATE INDEX IF NOT EXISTS sports_event_time ON sports_events(provider,match_id,occurred_at);
+
+CREATE TABLE IF NOT EXISTS sports_match_states(provider TEXT NOT NULL,match_id TEXT NOT NULL,observed_at INTEGER NOT NULL,status TEXT NOT NULL CHECK(status IN('scheduled','live','final','cancelled')),source_id TEXT NOT NULL,PRIMARY KEY(provider,match_id,observed_at),FOREIGN KEY(provider,match_id) REFERENCES sports_matches(provider,id),FOREIGN KEY(provider,source_id) REFERENCES sports_sources(provider,id));
