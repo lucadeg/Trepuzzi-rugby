@@ -2,8 +2,8 @@
 export function createLeaderboardStreams(service,{authenticate,intervalMs=1000,heartbeatMs=15000,maxConnections=128,maxPerActor=2,maxFrameBytes=262144}={}){
  if(typeof authenticate!=='function'||![intervalMs,heartbeatMs,maxConnections,maxPerActor,maxFrameBytes].every(x=>Number.isSafeInteger(x)&&x>0)||intervalMs<50)throw Error('INVALID_STREAM_OPTIONS');
  const clients=new Set();let draining=false;
- function close(c){if(!clients.delete(c))return;clearInterval(c.timer);c.res.end();}
- function write(c,frame){if(Buffer.byteLength(frame)>maxFrameBytes||c.res.writableLength>maxFrameBytes||!c.res.write(frame)){close(c);return false;}return true;}
+ function close(c,abort=false){if(!clients.delete(c))return;clearInterval(c.timer);if(abort)c.res.destroy();else c.res.end();}
+ function write(c,frame){if(Buffer.byteLength(frame)>maxFrameBytes||c.res.writableLength>maxFrameBytes||!c.res.write(frame)){close(c,true);return false;}return true;}
  async function tick(c){if(c.busy||!clients.has(c))return;c.busy=true;try{
  const actor=await authenticate(c.req);if(!clients.has(c))return;if(actor!==c.actor){write(c,'event: auth-revoked\ndata: {}\n\n');close(c);return;}
  const page=service.leaderboardHistory(c.id,c.actor,{after:c.after,limit:20});if(!clients.has(c))return;
@@ -17,5 +17,5 @@ export function createLeaderboardStreams(service,{authenticate,intervalMs=1000,h
  res.writeHead(200,{'content-type':'text/event-stream; charset=utf-8','cache-control':'no-store, no-transform','x-accel-buffering':'no'});res.flushHeaders();
  const c={req,res,id,actor,after,busy:false,heartbeat:Date.now(),timer:null};clients.add(c);res.once('close',()=>close(c));res.once('error',()=>close(c));c.timer=setInterval(()=>void tick(c),intervalMs);if(write(c,'retry: 1000\n\n'))void tick(c);
  }
- return {open,closeAll(){draining=true;for(const c of [...clients])close(c);},count:()=>clients.size};
+ return {open,closeAll(){draining=true;for(const c of [...clients])close(c,true);},count:()=>clients.size};
 }
