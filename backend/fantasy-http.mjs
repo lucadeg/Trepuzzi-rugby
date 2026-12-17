@@ -19,13 +19,13 @@ export function createFantasyServer({origin,handle,root}){
  }
  if(!['GET','HEAD'].includes(req.method))return send(405,'Method not allowed');
  const pathname=decodeURIComponent(url.pathname);
- const relative=pathname==='/fantasy/'?'fantasy/index.html':pathname.slice(1);
- if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(relative)||relative.split('/').some(x=>x==='..'||x.startsWith('.'))||relative.startsWith('fantasy/server/')||relative.endsWith('.test.mjs'))return send(404,'Not found');
+ const relative=pathname==='/fantasy/'?'fantasy/index.html':pathname==='/area-riservata/academy/'?'area-riservata/academy/index.html':pathname.slice(1);const privateAcademy=relative==='area-riservata/academy/index.html'||relative==='area-riservata/academy/personal.mjs';
+ if(!privateAcademy&&!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(relative)||relative.split('/').some(x=>x==='..'||x.startsWith('.'))||relative.startsWith('fantasy/server/')||relative.endsWith('.test.mjs')||/^fantasy\/academy-(bank|catalog|editorial|engine|achievements|practice|visual)|^fantasy\/academy\.mjs$/.test(relative))return send(404,'Not found');
  const type=mime[extname(relative)];if(!type)return send(404,'Not found');
  const base=await realpath(root);const file=await realpath(resolve(base,relative));if(!file.startsWith(base+sep))return send(404,'Not found');
  const canonicalRelative=file.slice(base.length+1).split(sep).join('/');
- if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(canonicalRelative)||canonicalRelative.startsWith('fantasy/server/')||canonicalRelative.split('/').some(x=>x.startsWith('.'))||canonicalRelative.endsWith('.test.mjs'))return send(404,'Not found');
- const body=await readFile(file);if(relative==='fantasy/index.html'){const html=body.toString('utf8');if(!html.includes('</head>')||/<meta\s+[^>]*name=["']fantasy-api["']/i.test(html))return send(500,'Invalid game configuration');return send(200,html.replace('</head>','<meta name="fantasy-api" content="/api/fantasy"></head>'),type)}return send(200,body,type);
+ if(!['area-riservata/academy/index.html','area-riservata/academy/personal.mjs'].includes(canonicalRelative)&&!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(canonicalRelative)||canonicalRelative.startsWith('fantasy/server/')||canonicalRelative.split('/').some(x=>x.startsWith('.'))||canonicalRelative.endsWith('.test.mjs')||/^fantasy\/academy-(bank|catalog|editorial|engine|achievements|practice|visual)|^fantasy\/academy\.mjs$/.test(canonicalRelative))return send(404,'Not found');
+ const body=await readFile(file);if(relative==='fantasy/index.html'||relative==='area-riservata/academy/index.html'){const html=body.toString('utf8');if(!html.includes('</head>')||/<meta\s+[^>]*name=["']fantasy-api["']/i.test(html))return send(500,'Invalid game configuration');return send(200,html.replace('</head>','<meta name="fantasy-api" content="/api/fantasy"></head>'),type)}return send(200,body,type);
  }catch(e){if(!res.headersSent)send(e?.code==='ENOENT'?404:500,'Request failed');else res.destroy()}
  });
 }

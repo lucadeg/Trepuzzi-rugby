@@ -1,4 +1,4 @@
-import {LEVELS,VERSION} from './academy-bank.mjs';
+import {LEVELS,VERSION} from './academy-metadata.mjs';
 export const ACCOUNT_VERSION='wr-xv-account-500-v1';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isScore=n=>Number.isInteger(n)&&n>=0&&n<=20;
