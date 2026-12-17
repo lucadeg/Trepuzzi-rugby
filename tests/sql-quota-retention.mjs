@@ -113,7 +113,7 @@ const {createHttpHandler}=await import(new URL('file:///'+resolve(root,'engine/h
 const u='00000000-0000-4000-8000-000000000001',t='00000000-0000-4000-8000-000000000002',p='00000000-0000-4000-8000-000000000003',v='00000000-0000-4000-8000-000000000099';
 const round='10000000-0000-4000-8000-000000000006';
 const picks=Array.from({length:15},(_,i)=>({player_id:'10000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),slot:i+1,captain:i===0}));
-const handler=createHttpHandler(createGateway({verifyToken:async token=>token==='owner'?{id:u}:token==='outsider'?{id:v}:null,commands:createDatabaseCommands(db)}));
+const handler=createHttpHandler(createGateway({verifyToken:async token=>token==='owner'?{id:u}:token==='outsider'?{id:v}:null,commands:createDatabaseCommands(db),legacyPurchase:true}));
 const call=(command,body,token='owner')=>handler(new Request('https://fixture.invalid/api/'+command,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)}));
 await db.exec('set role service_role');
 const a=await call('submitLineup',{roundId:round,eventKey:'http-lineup',picks});if(a.status!==200)throw Error('HTTP_LINEUP '+await a.text());const lineup=(await a.json()).data.id;console.log('PASS HTTP lineup');
@@ -139,24 +139,8 @@ const after=Number((await db.query('select count(*) as n from public.fantasy_tou
 if(after!==before+1)throw Error('DUPLICATE_WRITE');console.log('PASS single persisted revision');
 if(Number((await db.query('select count(*) as n from fantasy_private.request_receipts')).rows[0].n)!==1)throw Error('RECEIPT_ROLLBACK');console.log('PASS receipt rollback');
 }
-if(!process.exitCode){
 await db.exec(await readFile(resolve(root,'backend','fantasy_rate_limit.sql'),'utf8'));
-const {createFantasyService}=await import(new URL('file:///'+resolve(root,'engine/fantasy-service.mjs').replaceAll('\\','/')));
-const u='00000000-0000-4000-8000-000000000001',round='10000000-0000-4000-8000-000000000006';
-const picks=Array.from({length:15},(_,i)=>({player_id:'10000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),slot:i+1,captain:i===0}));
-const handler=createFantasyService({auth:{getUser:async token=>({data:{user:token==='owner'?{id:u,is_anonymous:false}:null}})},db});
-const call=(body,token='owner')=>handler(new Request('https://fixture.invalid/api/submitLineup',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)}));
-const payload={roundId:round,picks,eventKey:'service-replay'};
-const before=Number((await db.query('select count(*) as n from public.fantasy_tournament_lineups')).rows[0].n);
-await db.exec('set role service_role');
-const a=await call(payload),b=await call(payload);if(a.status!==200||b.status!==200)throw Error('SERVICE_HTTP_STATUS');
-if((await a.json()).data.id!==(await b.json()).data.id)throw Error('SERVICE_REPLAY');console.log('PASS service HTTP replay');
-const c=await call({...payload,picks:picks.map((p,i)=>({...p,captain:i===1}))});if(c.status!==409||(await c.json()).code!=='IDEMPOTENCY_CONFLICT')throw Error('SERVICE_CONFLICT');console.log('PASS service HTTP conflict');
-if((await call({roundId:round,picks})).status!==400)throw Error('SERVICE_KEY');console.log('PASS service missing key');
-if((await call(payload,'invalid')).status!==401)throw Error('SERVICE_AUTH');console.log('PASS service invalid identity');
-await db.exec('reset role');
-if(Number((await db.query('select count(*) as n from public.fantasy_tournament_lineups')).rows[0].n)!==before+1)throw Error('SERVICE_DUPLICATE');console.log('PASS service single revision');
-}
+
 if(!process.exitCode){
 await db.exec('truncate fantasy_private.command_quota');
 const u='00000000-0000-4000-8000-000000000001',v='00000000-0000-4000-8000-000000000099';
@@ -177,5 +161,24 @@ if(await prune(1000)!==0)throw Error('RETENTION_REPEAT');console.log('PASS reten
 await db.exec('reset role');
 const current=await db.query('select count(*)::int as n from fantasy_private.command_quota');
 if(current.rows[0].n!==2)throw Error('RETENTION_ACTIVE');console.log('PASS retention active preserved');
+}
+if(!process.exitCode){
+await db.exec('truncate fantasy_private.command_quota');
+await db.exec(await readFile(resolve(root,'backend','fantasy_command_quotas.sql'),'utf8'));
+const {createFantasyService}=await import(new URL('file:///'+resolve(root,'engine/fantasy-service.mjs').replaceAll('\\','/')));
+const u='00000000-0000-4000-8000-000000000001',round='10000000-0000-4000-8000-000000000006';
+const picks=Array.from({length:15},(_,i)=>({player_id:'10000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),slot:i+1,captain:i===0}));
+const handler=createFantasyService({auth:{getUser:async token=>({data:{user:token==='owner'?{id:u,is_anonymous:false}:null}})},db});
+const call=(body,token='owner')=>handler(new Request('https://fixture.invalid/api/submitLineup',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)}));
+const payload={roundId:round,picks,eventKey:'service-replay'};
+const before=Number((await db.query('select count(*) as n from public.fantasy_tournament_lineups')).rows[0].n);
+await db.exec('set role service_role');
+const a=await call(payload),b=await call(payload);if(a.status!==200||b.status!==200)throw Error('SERVICE_HTTP_STATUS');
+if((await a.json()).data.id!==(await b.json()).data.id)throw Error('SERVICE_REPLAY');console.log('PASS service HTTP replay');
+const c=await call({...payload,picks:picks.map((p,i)=>({...p,captain:i===1}))});if(c.status!==409||(await c.json()).code!=='IDEMPOTENCY_CONFLICT')throw Error('SERVICE_CONFLICT');console.log('PASS service HTTP conflict');
+if((await call({roundId:round,picks})).status!==400)throw Error('SERVICE_KEY');console.log('PASS service missing key');
+if((await call(payload,'invalid')).status!==401)throw Error('SERVICE_AUTH');console.log('PASS service invalid identity');
+await db.exec('reset role');
+if(Number((await db.query('select count(*) as n from public.fantasy_tournament_lineups')).rows[0].n)!==before+1)throw Error('SERVICE_DUPLICATE');console.log('PASS service single revision');
 }
 }finally{await db.close();}

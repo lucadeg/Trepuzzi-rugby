@@ -12,7 +12,7 @@ for(const [name,quota,status,code,calls] of [
  test(name,async()=>{
  let executed=0;
  const handle=createHttpHandler(createGateway({verifyToken:async()=>({id}),consumeQuota:quota,commands:{purchase:async()=>{executed++;return {balance:10}}}}));
- const r=await handle(new Request('https://fixture.invalid/api/purchase',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:JSON.stringify({tournamentId:id,playerId:id,eventKey:'test'})}));
+ const r=await handle(new Request('https://fixture.invalid/api/purchase',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:JSON.stringify({tournamentId:id,playerId:id,eventKey:'test',expectedPrice:60})}));
  assert.equal(r.status,status);assert.equal((await r.json()).code,code);assert.equal(executed,calls);
  assert.equal(r.headers.get('retry-after'),status===429?'60':null);
  });

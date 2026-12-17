@@ -113,7 +113,7 @@ const {createHttpHandler}=await import(new URL('file:///'+resolve(root,'engine/h
 const u='00000000-0000-4000-8000-000000000001',t='00000000-0000-4000-8000-000000000002',p='00000000-0000-4000-8000-000000000003',v='00000000-0000-4000-8000-000000000099';
 const round='10000000-0000-4000-8000-000000000006';
 const picks=Array.from({length:15},(_,i)=>({player_id:'10000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),slot:i+1,captain:i===0}));
-const handler=createHttpHandler(createGateway({verifyToken:async token=>token==='owner'?{id:u}:token==='outsider'?{id:v}:null,commands:createDatabaseCommands(db)}));
+const handler=createHttpHandler(createGateway({verifyToken:async token=>token==='owner'?{id:u}:token==='outsider'?{id:v}:null,commands:createDatabaseCommands(db),legacyPurchase:true}));
 const call=(command,body,token='owner')=>handler(new Request('https://fixture.invalid/api/'+command,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)}));
 await db.exec('set role service_role');
 const a=await call('submitLineup',{roundId:round,eventKey:'http-lineup',picks});if(a.status!==200)throw Error('HTTP_LINEUP '+await a.text());const lineup=(await a.json()).data.id;console.log('PASS HTTP lineup');
