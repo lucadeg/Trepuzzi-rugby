@@ -50,6 +50,20 @@ assert.equal((await ack(2,'e'.repeat(64))).rows[0].ok,true);assert.equal((await 
 await db.exec('reset role');await db.query(action,[match,p,3,'verified']);await db.exec('set role service_role');assert.equal((await pending()).rows[0].generation,'3');pass('new event reopens acknowledged round');
 await db.exec('reset role');await db.exec('set role authenticated');await assert.rejects(()=>pending(),e=>e.code==='42501');await assert.rejects(()=>ack(3,'e'.repeat(64)),e=>e.code==='42501');await db.exec('reset role');pass('client worker access denied');
 
+await apply('fantasy_score_leases');await apply('fantasy_score_lease_fence');pass('lease migrations');
+const claim=()=>db.query('select * from fantasy_private.claim_score_rounds(1,60)');
+const store=(c,i,d)=>db.query('select fantasy_private.store_claimed_projection($1,$2,$3,$4::jsonb,$5,$6::jsonb)::text as revision',[c.round_id,c.generation,c.token,JSON.stringify(i),d,JSON.stringify(results)]);
+const finish=(c,d)=>db.query('select fantasy_private.finish_score_claim($1,$2,$3,$4) as ok',[c.round_id,c.generation,c.token,d]);
+const latest=(await input(r)).rows[0].data;
+await db.exec('set role service_role');const c=(await claim()).rows[0];assert.equal(c.round_id,r);assert.equal((await claim()).rows.length,0);pass('exclusive claim');
+await assert.rejects(()=>store({...c,token:'00000000-0000-4000-8000-000000000099'},latest,'f'.repeat(64)),/INVALID_SCORE_LEASE/);pass('wrong token denied');
+await assert.rejects(()=>publish(latest,'f'.repeat(64),results),e=>e.code==='42501');pass('unfenced write denied');
+await db.exec('reset role');await db.query("update fantasy_private.score_dirty_rounds set lease_until=clock_timestamp()-interval '1 second' where round_id=$1",[r]);
+await db.exec('set role service_role');await assert.rejects(()=>store(c,latest,'f'.repeat(64)),/INVALID_SCORE_LEASE/);pass('expired lease denied');
+const c2=(await claim()).rows[0];assert.notEqual(c2.token,c.token);assert.equal((await finish(c,null)).rows[0].ok,false);pass('reclaimed lease fenced');
+await store(c2,latest,'f'.repeat(64));assert.equal((await finish(c2,'f'.repeat(64))).rows[0].ok,true);pass('leased publication acknowledged');
+await db.exec('reset role');
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
