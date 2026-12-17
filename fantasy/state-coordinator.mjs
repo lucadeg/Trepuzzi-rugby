@@ -23,10 +23,10 @@ export function createStateCoordinator({onError=()=>{}}={}){
  state,cache,
  mutationBus(scope){
  assertActive();
- if(!scope||scope!==state.snapshot().scope)throw Error('Sessione non verificata');
+ if(state.snapshot().phase!=='ready'||!scope||scope!==state.snapshot().scope)throw Error('Sessione non verificata');
  const epoch=cache.snapshot().epoch;
  return Object.freeze({emit(type,version){
- if(disposed||scope!==state.snapshot().scope||epoch!==cache.snapshot().epoch)return false;
+ if(disposed||state.snapshot().phase!=='ready'||scope!==state.snapshot().scope||epoch!==cache.snapshot().epoch)return false;
  bus.emit(type,version);return true;
  }});
  },
@@ -35,7 +35,7 @@ export function createStateCoordinator({onError=()=>{}}={}){
  if(disposed)return;
  disposed=true;
  unsubscribeState();for(const unsubscribe of subscriptions)unsubscribe();
- cache.setScope(null);state.dispose();for(const unsubscribe of [...externalSubscriptions])unsubscribe();
+ cache.dispose();state.dispose();for(const unsubscribe of [...externalSubscriptions])unsubscribe();
  }
  });
 }
