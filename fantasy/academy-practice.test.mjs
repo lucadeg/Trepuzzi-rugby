@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {QUESTIONS} from './academy-bank.mjs';
+import {QUESTIONS} from './academy-catalog.mjs';
 import {answer,newAttempt} from './academy-engine.mjs';
 import {calendarKeys,normalize,readPractice,newPractice,completePractice,practiceSummary} from './academy-practice.mjs';
 const date=new Date('2026-12-17T10:00:00Z'),empty=()=>normalize(null);
