@@ -13,7 +13,7 @@ async function main(){
  const connect=async()=>{const c=new Client({connectionString:url.href,connectionTimeoutMillis:5000,query_timeout:35000});await c.connect();return c;};
  const admin=await connect();
  try{
- const identity=(await admin.query("select current_database() as db,version() as version,inet_server_addr()::text as addr")).rows[0];
+ const identity=(await admin.query("select current_database() as db,version() as version,host(inet_server_addr()) as addr")).rows[0];
  if(identity.db!==url.pathname.slice(1)||!['127.0.0.1','::1'].includes(identity.addr)||!/PostgreSQL/.test(identity.version))throw Error('QA identity mismatch');
  const existing=(await admin.query("select nspname from pg_namespace where nspname in ('fantasy','auth')")).rows;
  if(existing.length)throw Error('Fresh QA database required');
