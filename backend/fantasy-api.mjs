@@ -19,7 +19,7 @@ export function createFantasyHandler({origin,authenticate,verifyCsrf,rateLimit,e
  const match=/^\/api\/fantasy\/(teams|players|lineups|leagues|standings|community|notifications)$/.exec(url.pathname);
  if(!match)return json(404,{code:'ROUTE'});
  if(request.headers.get('sec-fetch-site')==='cross-site')return json(403,{code:'ORIGIN'});
- const data=await read(match[1],session.userId);
+ const selection={};for(const [key,value] of url.searchParams){if(!['teamId','roundId'].includes(key)||Object.hasOwn(selection,key)||!uuid.test(value)||!['players','lineups','standings'].includes(match[1])||(key==='roundId'&&match[1]!=='lineups'))return json(400,{code:'INVALID_SELECTION'});selection[key]=value;}let data;try{data=await read(match[1],session.userId,selection)}catch(e){if(e?.message==='Team unavailable'||e?.message==='Round unavailable')return json(404,{code:'RESOURCE_UNAVAILABLE'});throw e}
  const context=await sessionContext(session,request);
  if(typeof context?.csrf!=='string'||!context.csrf||typeof context.sessionScope!=='string'||!context.sessionScope)return json(503,{code:'SESSION_CONTEXT'});
  return json(200,{...data,csrf:context.csrf,sessionScope:context.sessionScope});
