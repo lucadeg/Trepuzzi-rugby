@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CARDS,SCORING,scoreMetrics,applyFactors} from './catalog.mjs';
+import {grantReward,openReward,upgradeCard,equipSkin} from './rewards.mjs';
+test('catalog counts and unique IDs',()=>{assert.equal(CARDS.length,68);assert.equal(new Set(CARDS.map(c=>c.id)).size,68);assert.equal(Object.keys(SCORING).length,55)});
+test('scoring reports missing metrics',()=>{const r=scoreMetrics({minutes:80,try:1,tackle:10,yellow:1});assert.equal(r.points,25);assert.equal(r.missing.length,51);assert.throws(()=>scoreMetrics({try:-1}))});
+test('factor limits',()=>{assert.equal(applyFactors(10,[2,2]),25);assert.equal(applyFactors(10,[.2,.2]),5);assert.equal(applyFactors(-8,[2]),-8)});
+const initial=()=>({userId:'u',shards:0,rewards:{},operations:{},cards:{c:{level:1}},skins:{s:{side:'back'}}});
+test('reward replay and opening replay',()=>{const input={matchId:'m',userId:'u',tier:'gold',random:0};const s=grantReward(initial(),input);assert.equal(grantReward(s,input),s);const id=Object.keys(s.rewards)[0];const opened=openReward(s,id);assert.equal(opened.shards,60);assert.equal(openReward(opened,id),opened)});
+test('upgrade cost and replay',()=>{const s={...initial(),shards:30};const u=upgradeCard(s,'c','op');assert.equal(u.shards,5);assert.equal(u.cards.c.level,2);assert.equal(upgradeCard(u,'c','op'),u);assert.throws(()=>upgradeCard(u,'c','op2'))});
+test('skin ownership and side',()=>{const s=initial();assert.equal(equipSkin(s,'c','back','s').cards.c.backSkin,'s');assert.throws(()=>equipSkin(s,'c','front','s'));assert.throws(()=>equipSkin(s,'c','back','missing'))});
