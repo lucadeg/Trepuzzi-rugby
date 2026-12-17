@@ -1,0 +1,28 @@
+export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated}){
+ const section=document.createElement('section');section.setAttribute('aria-label','Accesso account');
+ const heading=document.createElement('h3');heading.textContent='Accedi al Game Center';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ const button=document.createElement('button');button.type='button';button.textContent='Accedi con il servizio di identità';
+ const configured=typeof acquireProof==='function';button.disabled=!configured||!!signal?.aborted;
+ status.textContent=configured?'Autenticazione tramite il servizio di identità autorizzato.':'Servizio di identità non ancora configurato.';
+ section.append(heading,status,button);root.append(section);
+ let busy=false;
+ signal?.addEventListener('abort',()=>{button.disabled=true},{once:true});
+ button.addEventListener('click',async()=>{
+ if(busy||button.disabled||signal?.aborted||!section.isConnected)return;
+ busy=true;button.disabled=true;status.textContent='Autenticazione in corso…';
+ try{
+ const proof=await acquireProof({signal});
+ if(signal?.aborted||!section.isConnected)return;
+ await client.login(proof);
+ if(signal?.aborted||!section.isConnected)return;
+ const session=await client.status(signal);
+ if(signal?.aborted||!section.isConnected)return;
+ if(!session)throw Error('Sessione non confermata');
+ status.textContent='Accesso confermato.';
+ await onAuthenticated(session);
+ }catch{if(!signal?.aborted&&section.isConnected)status.textContent='Accesso non confermato. Verifica la sessione prima di riprovare.'}
+ finally{busy=false;if(!signal?.aborted&&section.isConnected)button.disabled=!configured}
+ });
+ return section;
+}
