@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {playAdvanced,releaseReserve} from './strategy.mjs';
+const state=()=>({cards:{d:{ownerId:'u',definitionId:'double_action',status:'held'},e:{ownerId:'u',definitionId:'extension',status:'held'},r:{ownerId:'u',definitionId:'reserve',status:'held'},s:{ownerId:'u',definitionId:'quick_sub',status:'held'},c:{ownerId:'u',definitionId:'change_captain',status:'held'},a:{ownerId:'u',status:'armed',points:8,armedAt:0,expiresAt:60000},h:{ownerId:'u',status:'held'}},rosters:{u:{active:['p','q'],bench:['b'],eligible:['p','q','b'],captainId:'p'}}});
+const play=(s,instanceId,targetId,replacementId,now=1)=>playAdvanced(s,{instanceId,actorId:'u',targetId,replacementId,now});
+test('double action and expiry',()=>{assert.equal(play(state(),'d','a').cards.a.points,16);assert.throws(()=>play(state(),'d','a',null,60000))});
+test('extension adds 30 seconds',()=>assert.equal(play(state(),'e','a').cards.a.expiresAt,90000));
+test('reserve and release',()=>{const s=play(state(),'r','h');assert.equal(s.cards.h.status,'reserved');assert.equal(releaseReserve(s,'u').cards.h.status,'held')});
+test('substitution preserves roster',()=>{const s=play(state(),'s','q','b');assert.deepEqual(s.rosters.u.active,['p','b']);assert.deepEqual(s.rosters.u.bench,['q']);assert.throws(()=>play(state(),'s','p','b'))});
+test('captain must be active',()=>{assert.equal(play(state(),'c','q').rosters.u.captainId,'q');assert.throws(()=>play(state(),'c','b'))});
