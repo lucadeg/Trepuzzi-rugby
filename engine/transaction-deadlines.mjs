@@ -1,5 +1,5 @@
-export function createDeadlineDatabase(pool,{statementMs=5000,lockMs=2000,acquireMs=3000}={}){
- if(typeof pool?.connect!=='function'||!Number.isInteger(acquireMs)||acquireMs<1||acquireMs>60000||!Number.isInteger(statementMs)||statementMs<1||statementMs>60000||!Number.isInteger(lockMs)||lockMs<1||lockMs>statementMs)throw new TypeError('INVALID_DEADLINE_CONFIG');
+export function createDeadlineDatabase(pool,{statementMs=5000,lockMs=2000,acquireMs=3000,acquireMs=3000}={}){
+ if(typeof pool?.connect!=='function'||!Number.isInteger(acquireMs)||acquireMs<1||acquireMs>60000||!Number.isInteger(statementMs)||statementMs<1||statementMs>60000||!Number.isInteger(lockMs)||lockMs<1||lockMs>statementMs||!Number.isInteger(acquireMs)||acquireMs<1||acquireMs>60000)throw new TypeError('INVALID_DEADLINE_CONFIG');
  return Object.freeze({async query(sql,params=[]){
  let timer,expired=false;
  const pending=Promise.resolve().then(()=>pool.connect()).then(client=>{if(expired){client.release();return null;}return client;});
