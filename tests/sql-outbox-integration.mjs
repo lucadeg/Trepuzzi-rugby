@@ -163,7 +163,7 @@ if(events.length!==1||events[0].event_type!=='fantasy.lineup.submitted'||events[
 console.log('PASS outbox exactly one event across replay and conflict');
 if(Number((await db.query("select count(*) as n from public.platform_event_deliveries where consumer='fantasy_projection' and status='pending'")).rows[0].n)!==1)throw Error('OUTBOX_DELIVERY');
 console.log('PASS outbox pending delivery');
-await db.exec("create function public.reject_fixture_event() returns trigger language plpgsql as $begin raise exception 'FIXTURE_OUTBOX_FAILURE';end;$;create trigger reject_fixture_event before insert on public.platform_events for each row execute function public.reject_fixture_event()");
+await db.exec("create function public.reject_fixture_event() returns trigger language plpgsql as $fixture$begin raise exception 'FIXTURE_OUTBOX_FAILURE';end;$fixture$;create trigger reject_fixture_event before insert on public.platform_events for each row execute function public.reject_fixture_event()");
 await db.exec('set role service_role');
 const failed=await call({...payload,eventKey:'outbox-failure'});if(failed.status!==500)throw Error('OUTBOX_FAILURE_STATUS');
 await db.exec('reset role');
