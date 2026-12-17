@@ -6,6 +6,10 @@ import {randomUUID} from 'node:crypto';
 import {createFantasyHandler} from './fantasy-api.mjs';
 import {createPostgresExecutor} from './fantasy-postgres.mjs';
 import {createReadExecutor} from './fantasy-read.mjs';
+import {createSessionStore} from './fantasy-session-store.mjs';
+import {createSessionSecurity} from './fantasy-session.mjs';
+import {createSessionContext} from './fantasy-session-context.mjs';
+import {createAuthHandler} from './fantasy-auth.mjs';
 const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order','scoring_lock_order','auth_correlation'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
@@ -187,6 +191,37 @@ test('persisted round robin and enrollment fence on disposable database',async t
  assert.equal(a.teams,1);assert.equal(a.roundId,round);
  assert.deepEqual((await q('select fantasy.recalculate_round($1) as receipt',[round]))[0].receipt,a);
  assert.deepEqual(await q('select team_id,points::int as points from fantasy.team_scores where round_id=$1',[round]),[{team_id:team,points:0}]);
+ });
+ await t.test('authentication correlation persisted under restricted role',async()=>{
+ const origin='https://qa.test',attempt=randomUUID(),other=randomUUID(),query=(sql,args)=>db.query(sql,args);
+ const store=createSessionStore({query,verifyIdentity:async proof=>proof==='qa-a'?users[0]:proof==='qa-b'?users[1]:null});
+ const security=createSessionSecurity({lookupSession:store.lookupSession});
+ const sessionContext=createSessionContext({secret:Buffer.alloc(32,7),verifyCsrf:security.verifyCsrf});
+ const api=createFantasyHandler({origin,authenticate:security.authenticate,verifyCsrf:security.verifyCsrf,rateLimit:store.rateLimit,sessionContext,execute:async()=>{throw Error('Unexpected mutation')},read:createReadExecutor({query,resolveTeam:async()=>null})});
+ const handler=createAuthHandler({origin,store,security,allowLogin:async()=>true,handle:api});
+ const login=(proof,loginAttemptId)=>handler(new Request(origin+'/api/fantasy/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify(loginAttemptId===undefined?{proof}:{proof,loginAttemptId})}));
+ const cookies=response=>response.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');
+ const status=cookie=>handler(new Request(origin+'/api/fantasy/teams',{headers:{cookie}}));
+ await db.exec('set role fantasy_api');
+ try{
+ const rejected=await login('invalid',other);assert.equal(rejected.status,401);
+ assert.equal((await q('select count(*)::int as n from fantasy.sessions where login_attempt_id=$1',[other]))[0].n,0);
+ const a=await login('qa-a',attempt);assert.equal(a.status,200);
+ const cookieA=cookies(a),responseA=await status(cookieA);assert.equal(responseA.status,200);
+ const stateA=await responseA.json();assert.equal(stateA.loginAttemptId,attempt);
+ assert.equal((await q('select user_id from fantasy.sessions where login_attempt_id=$1',[attempt]))[0].user_id,users[0]);
+ assert.equal((await login('qa-b',attempt)).status,503);
+ assert.equal((await q('select count(*)::int as n from fantasy.sessions where login_attempt_id=$1',[attempt]))[0].n,1);
+ const b=await login('qa-b',other);assert.equal(b.status,200);const cookieB=cookies(b);
+ const stateB=await (await status(cookieB)).json();assert.equal(stateB.loginAttemptId,other);assert.notEqual(stateB.sessionScope,stateA.sessionScope);
+ const legacyA=await login('qa-a'),legacyB=await login('qa-b');assert.equal(legacyA.status,200);assert.equal(legacyB.status,200);
+ assert.equal((await (await status(cookies(legacyA))).json()).loginAttemptId,null);
+ assert.equal((await q('select count(*)::int as n from fantasy.sessions where login_attempt_id is null'))[0].n,2);
+ const logout=await handler(new Request(origin+'/api/fantasy/auth/logout',{method:'POST',headers:{origin,cookie:cookieA,'x-csrf-token':stateA.csrf}}));assert.equal(logout.status,200);
+ assert.equal((await status(cookieA)).status,401);assert.equal((await status(cookieB)).status,200);
+ }finally{await db.exec('reset role')}
+ await db.exec('set role authenticated');
+ try{await assert.rejects(q('select login_attempt_id from fantasy.sessions'),/permission denied/)}finally{await db.exec('reset role')}
  });
  await t.test('draft API persisted snapshot and replay',async()=>{
  const league=randomUUID(),champ=randomUUID(),teams=[randomUUID(),randomUUID()],players=[randomUUID(),randomUUID()],origin='https://qa.test';
