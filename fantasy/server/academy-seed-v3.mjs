@@ -19,8 +19,8 @@ INSERT INTO expected_questions VALUES
 ${rows};
 -- Serialise seed operations and prevent concurrent activation during the comparison.
 LOCK TABLE public.academy_modules,public.academy_questions IN SHARE ROW EXCLUSIVE MODE;
-INSERT INTO public.academy_modules(id,title,rules_version,source_url,active) SELECT * FROM expected_modules ON CONFLICT(id) DO NOTHING;
-INSERT INTO public.academy_questions(id,module_id,prompt,options,correct_index,explanation,source_url) SELECT * FROM expected_questions ON CONFLICT(id) DO NOTHING;
+INSERT INTO public.academy_modules(id,title,rules_version,source_url,active) SELECT * FROM expected_modules WHERE true ON CONFLICT(id) DO NOTHING;
+INSERT INTO public.academy_questions(id,module_id,prompt,options,correct_index,explanation,source_url) SELECT * FROM expected_questions WHERE true ON CONFLICT(id) DO NOTHING;
 DO $verify$
 BEGIN
  IF EXISTS(SELECT * FROM expected_modules EXCEPT SELECT id,title,rules_version,source_url,active FROM public.academy_modules)
