@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateTransfer,validateLineup} from '../engine/fantasy-validation.mjs';
+const transfer={balance:250,cost:40,rosterSize:14,maxRosterSize:15,owned:false,marketOpen:true};
+const picks=Array.from({length:15},(_,i)=>({playerId:'p'+i,slot:i+1,captain:i===0}));
+const lineup={picks,ownedIds:picks.map(p=>p.playerId),now:100,locksAt:200};
+test('transfer debit',()=>assert.deepEqual(validateTransfer(transfer),{debit:-40,remaining:210}));
+for(const [name,patch,code] of [['budget',{balance:39},'INSUFFICIENT_CREDITS'],['closed',{marketOpen:false},'MARKET_CLOSED'],['owned',{owned:true},'PLAYER_ALREADY_OWNED_OR_UNKNOWN'],['unknown ownership',{owned:undefined},'PLAYER_ALREADY_OWNED_OR_UNKNOWN'],['full',{rosterSize:15},'ROSTER_FULL'],['fractional',{cost:1.5},'INVALID_INTEGER'],['negative',{cost:-1},'INVALID_INTEGER'],['free',{cost:0},'INVALID_LIMIT']])test(name,()=>assert.throws(()=>validateTransfer({...transfer,...patch}),{code}));
+test('valid XV',()=>assert.deepEqual(validateLineup(lineup),{valid:true,players:15}));
+for(const [name,patch,code] of [['deadline',{now:200},'LINEUP_LOCKED'],['short',{picks:picks.slice(1)},'INVALID_LINEUP_SIZE'],['duplicate player',{picks:picks.map((p,i)=>i===1?{...p,playerId:'p0'}:p)},'DUPLICATE_PICK'],['duplicate slot',{picks:picks.map((p,i)=>i===1?{...p,slot:1}:p)},'DUPLICATE_PICK'],['unowned',{ownedIds:lineup.ownedIds.slice(1)},'PLAYER_NOT_OWNED'],['no captain',{picks:picks.map(p=>({...p,captain:false}))},'INVALID_CAPTAIN_COUNT'],['two captains',{picks:picks.map((p,i)=>({...p,captain:i<2}))},'INVALID_CAPTAIN_COUNT'],['invalid slot',{picks:picks.map((p,i)=>i===1?{...p,slot:0}:p)},'INVALID_PICK'],['invalid timestamp',{now:NaN},'INVALID_INPUT']])test(name,()=>assert.throws(()=>validateLineup({...lineup,...patch}),{code}));
