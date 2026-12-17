@@ -1,0 +1,13 @@
+begin;
+create table public.fantasy_card_definitions(id text primary key,version integer not null check(version>0),label text not null,action_ids text[] not null check(cardinality(action_ids)>0),multiplier numeric(5,2) not null check(multiplier between 0 and 5),duration_seconds integer not null check(duration_seconds between 1 and 4800),active boolean not null default false);
+create table public.fantasy_card_inventory(id uuid primary key default gen_random_uuid(),tournament_id uuid not null,user_id uuid not null,card_id text not null references public.fantasy_card_definitions(id),acquired_at timestamptz not null default now(),foreign key(tournament_id,user_id) references public.fantasy_tournament_members(tournament_id,user_id));
+create table public.fantasy_card_activations(id uuid primary key default gen_random_uuid(),inventory_id uuid not null unique references public.fantasy_card_inventory(id),entry_id uuid not null references public.fantasy_entries(id),player_id uuid not null references public.fantasy_eligible_players(id),activated_at timestamptz not null default now(),starts_game_second integer not null check(starts_game_second>=0),ends_game_second integer not null check(ends_game_second>starts_game_second),event_key text not null unique,foreign key(entry_id,player_id) references public.fantasy_picks(entry_id,player_id));
+alter table public.fantasy_card_definitions enable row level security;
+alter table public.fantasy_card_inventory enable row level security;
+alter table public.fantasy_card_activations enable row level security;
+revoke all on public.fantasy_card_definitions,public.fantasy_card_inventory,public.fantasy_card_activations from public,anon,authenticated;
+grant select on public.fantasy_card_definitions,public.fantasy_card_inventory,public.fantasy_card_activations to authenticated;
+create policy active_card_definitions on public.fantasy_card_definitions for select to authenticated using(active);
+create policy own_card_inventory on public.fantasy_card_inventory for select to authenticated using(user_id=auth.uid());
+create policy own_card_activations on public.fantasy_card_activations for select to authenticated using(exists(select 1 from public.fantasy_card_inventory i where i.id=inventory_id and i.user_id=auth.uid()));
+commit;
