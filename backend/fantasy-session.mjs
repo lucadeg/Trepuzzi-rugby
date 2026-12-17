@@ -12,7 +12,7 @@ export function createSessionSecurity({lookupSession,clock=Date.now}){
  if(!tokenPattern.test(token))return null;
  const row=await lookupSession(digest(token));
  if(!row||typeof row.userId!=='string'||!uuid.test(row.userId)||row.revoked!==false||!Number.isFinite(row.expiresAt)||row.expiresAt<=clock()||typeof row.csrfHash!=='string'||!/^[0-9a-f]{64}$/.test(row.csrfHash))return null;
- return Object.freeze({userId:row.userId,csrfHash:row.csrfHash});
+ return Object.freeze({userId:row.userId,csrfHash:row.csrfHash,...(typeof row.loginAttemptId==='string'&&uuid.test(row.loginAttemptId)?{loginAttemptId:row.loginAttemptId}:{})});
  },
  verifyCsrf(session,token){
  if(!session||typeof token!=='string'||!tokenPattern.test(token)||typeof session.csrfHash!=='string'||!/^[0-9a-f]{64}$/.test(session.csrfHash))return false;
