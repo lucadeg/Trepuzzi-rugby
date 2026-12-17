@@ -30,3 +30,18 @@ test('occupied authentication lock prevents provider calls',async({page})=>{awai
 test('uncertain login recovers only matching attempt',async({page})=>{await setup(page,'matched');await page.getByRole('button').click();await expect(page.getByRole('status')).toHaveText('Accesso recuperato e verificato.');expect(await page.evaluate(()=>window.calls.confirmed)).toBe(1)});
 test('successful login confirms matching attempt',async({page})=>{await setup(page,'success');await page.getByRole('button').click();await expect(page.getByRole('status')).toHaveText('Accesso confermato.');expect(await page.evaluate(()=>window.calls.confirmed)).toBe(1)});
 test('successful login rejects mismatched attempt',async({page})=>{await setup(page,'mismatch');await page.getByRole('button').click();await expect(page.getByRole('status')).toContainText('Accesso non confermato');expect(await page.evaluate(()=>window.calls.confirmed)).toBe(0)});
+
+test('real Web Locks serialize login between two tabs',async({context,page})=>{
+ await setup(page,'cancel');const second=await context.newPage();await setup(second,'existing');
+ await page.getByRole('button').click();
+ await expect.poll(()=>page.evaluate(()=>typeof window.finishProof)).toBe('function');
+ await second.getByRole('button').click();
+ await expect(second.getByRole('status')).toContainText('Accesso non confermato');
+ expect(await second.evaluate(()=>window.calls)).toEqual({status:0,proof:0,login:0,confirmed:0});
+ await page.evaluate(()=>{window.controller.abort();window.finishProof('fixture')});
+ await expect.poll(()=>page.evaluate(async()=>{const state=await navigator.locks.query();return state.held.some(lock=>lock.name==='trepuzzi-fantasy-auth-v1')})).toBe(false);
+ await second.getByRole('button').click();
+ await expect(second.getByRole('status')).toHaveText('Sessione già attiva.');
+ expect(await second.evaluate(()=>window.calls)).toEqual({status:1,proof:0,login:0,confirmed:1});
+ expect(await page.evaluate(()=>window.calls.login)).toBe(0);
+});
