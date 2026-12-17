@@ -1,0 +1,7 @@
+# Fantasy Rugby lineup builder
+
+V11.138: authenticated reads and ephemeral local XV draft. The existing member-round and own-lineup/pick RLS policies govern the reads. The browser only selects players from the authenticated market snapshot. It requires exactly 15 unique players, slots 1 through 15, one captain, and an eligible tournament status. Position labels are display guidance only; the registry does not currently enforce positional eligibility. Latest saved revision is read separately; edits are not persisted. Local clock is indicative, not authoritative. Logout and tournament selection clear pending reads and draft state.
+
+Write operations remain disabled until a deployed authenticated gateway is verified. Purchase currently accepts tournamentId, playerId, eventKey but no expected price; an atomic price precondition must be enforced inside the locked purchase transaction before enabling browser purchases. Preserve request receipts and replay semantics; never substitute a client-side price check. Lineup writes must preserve idempotency, server deadline checks, and readback after submission.
+
+Verification: Playwright tests/fantasy-dashboard.spec.cjs, tests/sql-lineup-functional.mjs (PGlite), and Node tests/api-lineup.test.mjs tests/api-gateway.test.mjs tests/fantasy-validation.test.mjs. Browser fixtures do not certify hosted API availability. No production migration or deployment.
