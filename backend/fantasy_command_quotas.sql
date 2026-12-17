@@ -24,4 +24,6 @@ begin
 end;$$;
 revoke all on function fantasy_private.consume_command_quota(uuid,text) from public,anon,authenticated;
 grant execute on function fantasy_private.consume_command_quota(uuid,text) to service_role;
+revoke execute on function fantasy_private.consume_command_quota(uuid) from service_role;
+revoke insert,update on fantasy_private.command_quota from service_role;
 commit;
