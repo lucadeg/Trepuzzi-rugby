@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {activate,applyEvent} from './engine.mjs';
+const initial=()=>({cards:{c:{ownerId:'a',definitionId:'action_turnover',status:'held'}},targets:{pa:{ownerId:'a',kind:'player',providerPlayerId:'real',teamId:'ta'},pb:{ownerId:'b',kind:'player',providerPlayerId:'real',teamId:'tb'},ta:{ownerId:'a',kind:'team'},tb:{ownerId:'b',kind:'team'}},rosters:{a:{active:['pa']},b:{active:['pb']}},effects:[],eventIds:[],ledger:[]});
+const event={id:'e',playerId:'real',type:'turnover',quantity:1,timestamp:1000};
+test('card bonus isolated by participant',()=>{const s=activate(initial(),{instanceId:'c',actorId:'a',targetId:'pa',now:0});const n=applyEvent(s,event);assert.deepEqual(n.ledger.map(x=>[x.participantId,x.total]),[['a',13],['b',5]]);assert.equal(n.cards.c.status,'consumed');assert.equal(applyEvent(n,event),n)});
+test('opponent target rejected',()=>assert.throws(()=>activate(initial(),{instanceId:'c',actorId:'a',targetId:'pb',now:0})));
+test('bench excluded',()=>{const s=initial();s.rosters.b.active=[];assert.equal(applyEvent(s,event).ledger.length,1)});
+test('invalid roster ownership rejected',()=>{const s=initial();s.targets.pa.ownerId='b';assert.throws(()=>applyEvent(s,event))});
+test('malus isolated',()=>{const s=initial();s.effects=[{targetId:'pa',targetOwnerId:'a',kind:'malus',scope:'player',factor:.5,startsAt:0,expiresAt:2000}];assert.deepEqual(applyEvent(s,event).ledger.map(x=>x.total),[2.5,5])});
+test('zero quantity cannot trigger card',()=>assert.throws(()=>applyEvent(initial(),{...event,quantity:0})));
