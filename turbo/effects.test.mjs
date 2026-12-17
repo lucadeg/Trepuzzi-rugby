@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {activateModifier,activeEffects,scoreWithEffects} from './effects.mjs';
+const state=()=>({cards:{a:{ownerId:'u',definitionId:'fury',status:'held'},b:{ownerId:'v',definitionId:'fatigue',status:'held'},c:{ownerId:'v',definitionId:'marking',status:'held'},d:{ownerId:'u',definitionId:'sabotage',status:'held'}},targets:{p:{ownerId:'u',kind:'player'}},effects:[]});
+const activate=(s,instanceId,actorId,now=0)=>activateModifier(s,{instanceId,actorId,targetId:'p',now});
+test('ownership and single consumption',()=>{assert.throws(()=>activate(state(),'a','v'));const s=activate(state(),'a','u');assert.throws(()=>activate(s,'a','u'));assert.equal(s.cards.a.status,'consumed')});
+test('expiry boundary',()=>{const s=activate(state(),'a','u');assert.equal(activeEffects(s.effects,59999).length,1);assert.equal(activeEffects(s.effects,60000).length,0)});
+test('combined scoring',()=>{const s=activate(activate(state(),'a','u'),'b','v');assert.equal(scoreWithEffects(15,{playerId:'p',metric:'try',timestamp:1},s.effects),22.5);assert.equal(scoreWithEffects(15,{playerId:'p',metric:'try',timestamp:60000},s.effects),15)});
+test('cooldown and target owner',()=>{const s=activate(state(),'b','v');assert.throws(()=>activate(s,'c','v',14999));assert.doesNotThrow(()=>activate(s,'c','v',15000));assert.throws(()=>activate(state(),'a','v'))});
+test('special cards fail closed',()=>assert.throws(()=>activate(state(),'d','u')));
