@@ -2,7 +2,7 @@ export function createReadExecutor({query,resolveTeam}){
  if(typeof query!=='function'||typeof resolveTeam!=='function')throw Error('Missing read adapters');
  const rows=async(sql,args)=> (await query(sql,args)).rows;
  const num=x=>{const n=Number(x);if(!Number.isSafeInteger(n))throw Error('Unsafe integer');return n};
- return async function read(path,userId){
+ return async function read(path,userId,selection={}){
  switch(path){
  case 'teams':return {items:await rows('select id,name,balance from fantasy.teams where owner_id=$1 order by name',[userId])};
  case 'leagues':return {version:0,championships:await rows('select id,name,season from fantasy.championships order by name,season',[]),items:await rows("select l.id,l.name,l.mode from fantasy.leagues l where l.mode<>'private' or l.owner_id=$1 or exists(select 1 from fantasy.teams t where t.league_id=l.id and t.owner_id=$1) order by l.name",[userId])};
@@ -12,12 +12,14 @@ export function createReadExecutor({query,resolveTeam}){
  return {version:num(profile.social_version),items:await rows('select p.user_id as id,p.display_name as name,p.role,exists(select 1 from fantasy.follows f where f.actor_id=$1 and f.target_id=p.user_id) as following,exists(select 1 from fantasy.blocks b where b.actor_id=$1 and b.target_id=p.user_id) as blocked from fantasy.profiles p where p.user_id<>$1 and not exists(select 1 from fantasy.blocks b where b.actor_id=p.user_id and b.target_id=$1) order by p.display_name,p.user_id limit 200',[userId])};
  }
  case 'players':case 'lineups':case 'standings':{
- const teamId=await resolveTeam(userId);
+ const teams=await rows('select id,name from fantasy.teams where owner_id=$1 order by name,id',[userId]);
+ const teamId=selection.teamId??await resolveTeam(userId)??teams[0]?.id;
+ if(!teamId)return {teams,team:null,items:[]};
  const [t]=await rows('select t.id,t.name,t.balance,t.version,t.league_id,l.budget,l.max_roster,l.lineup_size from fantasy.teams t join fantasy.leagues l on l.id=t.league_id where t.id=$1 and t.owner_id=$2',[teamId,userId]);if(!t)throw Error('Team unavailable');
- if(path==='standings')return {items:await rows('select s.team_id as id,t.name,s.points,s.rank from fantasy.league_standings($1) s join fantasy.teams t on t.id=s.team_id order by s.rank,t.id',[t.league_id])};
+ if(path==='standings')return {teams,team:{id:t.id,name:t.name},items:await rows('select s.team_id as id,t.name,s.points,s.rank from fantasy.league_standings($1) s join fantasy.teams t on t.id=s.team_id order by s.rank,t.id',[t.league_id])};
  const roster=await rows('select p.id,p.display_name as name,r.purchase_price as price from fantasy.roster r join fantasy.players p on p.id=r.player_id where r.team_id=$1 order by p.display_name',[t.id]);
- const data={version:num(t.version),team:{id:t.id,name:t.name,balance:num(t.balance),roster:roster.map(p=>({...p,price:num(p.price)}))},rules:{budget:num(t.budget),maxRoster:num(t.max_roster),lineupSize:num(t.lineup_size)},names:Object.fromEntries(roster.map(p=>[p.id,p.name]))};
- if(path==='lineups'){const [round]=await rows('select id from fantasy.rounds where league_id=$1 and locks_at>clock_timestamp() order by locks_at,number limit 1',[t.league_id]);data.team.roundId=round?.id??null;}
+ const data={teams,version:num(t.version),team:{id:t.id,name:t.name,balance:num(t.balance),roster:roster.map(p=>({...p,price:num(p.price)}))},rules:{budget:num(t.budget),maxRoster:num(t.max_roster),lineupSize:num(t.lineup_size)},names:Object.fromEntries(roster.map(p=>[p.id,p.name]))};
+ if(path==='lineups'){data.rounds=await rows('select id,number,locks_at as "locksAt",locks_at>clock_timestamp() as open from fantasy.rounds where league_id=$1 order by number,id',[t.league_id]);const round=selection.roundId?data.rounds.find(r=>r.id===selection.roundId):data.rounds.find(r=>r.open)??data.rounds.at(-1);if(selection.roundId&&!round)throw Error('Round unavailable');data.team.roundId=round?.id??null;data.roundOpen=round?.open===true;data.lineup=null;if(round){const members=await rows('select m.player_id as id,m.starter,m.captain from fantasy.lineups l join fantasy.lineup_members m on m.lineup_id=l.id where l.team_id=$1 and l.round_id=$2 order by m.player_id',[t.id,round.id]);if(members.length)data.lineup={starters:members.filter(m=>m.starter).map(m=>m.id),reserves:members.filter(m=>!m.starter).map(m=>m.id),captain:members.find(m=>m.captain)?.id??null}}}
  if(path==='players')data.players=(await rows('select p.id,p.display_name as name,p.price from fantasy.players p where (p.active and exists(select 1 from fantasy.league_championships c where c.league_id=$1 and c.championship_id=p.championship_id)) or exists(select 1 from fantasy.roster r where r.team_id=$2 and r.player_id=p.id) order by p.display_name,p.id',[t.league_id,t.id])).map(p=>({...p,price:num(p.price)}));
  return data;
  }
