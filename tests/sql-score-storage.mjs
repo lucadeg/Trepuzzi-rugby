@@ -20,6 +20,17 @@ await db.exec('set role service_role');await assert.rejects(()=>input(r),/RULES_
 await db.exec('reset role');await db.query(rule,['test','[{"id":"tackle","points":0.5}]',u]);
 await db.exec('set role service_role');const data=(await input(r)).rows[0].data;assert.equal(data.roundId,r);assert.equal(data.rulesVersion,'test');assert.equal(data.lineups.length,1);assert.equal(data.lineups[0].id,lineup);assert.equal(data.lineups[0].picks[0].playerId,p);assert.ok(data.events.length>50);assert.ok(data.events.every(e=>!('source_uri' in e)));pass('complete input and latest lineup');
 await db.exec('reset role');for(const role of ['anon','authenticated']){await db.exec('set role '+role);await assert.rejects(()=>input(r),e=>e.code==='42501');await db.exec('reset role');pass(role+' projection input denied');}
+await apply('fantasy_score_publish');pass('publish migration');
+const publish=(i,digest,results)=>db.query('select fantasy_private.store_round_projection($1,$2::jsonb,$3,$4::jsonb)::text as revision',[r,JSON.stringify(i),digest,JSON.stringify(results)]);
+const results=[{userId:u,lineupId:lineup,total:5,players:[]}];
+await db.exec('set role service_role');
+const first=(await publish(data,'c'.repeat(64),results)).rows[0].revision;assert.equal(first,'2');pass('snapshot revision increment');
+assert.equal((await publish(data,'c'.repeat(64),results)).rows[0].revision,first);pass('idempotent replay');
+await assert.rejects(()=>publish(data,'c'.repeat(64),[{...results[0],total:6}]),/PROJECTION_CONFLICT/);pass('conflicting replay denied');
+await assert.rejects(()=>publish(data,'d'.repeat(64),[]),/INVALID_RESULTS/);pass('missing lineup denied');
+await assert.rejects(()=>publish({...data,events:[]},'d'.repeat(64),results),/STALE_PROJECTION/);pass('stale input denied');
+await db.exec('reset role');for(const role of ['anon','authenticated']){await db.exec('set role '+role);await assert.rejects(()=>publish(data,'d'.repeat(64),results),e=>e.code==='42501');await db.exec('reset role');pass(role+' publish denied');}
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
