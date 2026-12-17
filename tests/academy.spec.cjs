@@ -102,7 +102,7 @@ test('weekly challenge and topic statistics',async({page})=>{
  await page.getByRole('button',{name:'Abbandona allenamento'}).click();
  await page.getByRole('button',{name:'Statistiche per argomento'}).click();
  await expect(page.getByRole('heading',{name:'Statistiche di allenamento'})).toBeVisible();
- await expect(page.getByText('0/40 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
+ await expect(page.getByText('0/60 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
 });
 
 test('visual lessons support step navigation and accessible diagrams',async({page})=>{
