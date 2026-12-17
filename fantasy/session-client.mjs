@@ -4,7 +4,7 @@ export function createSessionClient({base,origin,fetcher=fetch}){
  const root=new URL(base,origin);
  if(root.origin!==origin||root.search||root.hash||root.username||root.password||root.pathname.replace(/\/$/,'')!=='/api/fantasy')throw Error('Endpoint sessione non autorizzato');
  const request=async(path,options={})=>{
- const response=await fetcher(new URL(root.href.replace(/\/$/,'')+'/'+path),{credentials:'same-origin',redirect:'error',cache:'no-store',...options,signal:options.signal??AbortSignal.timeout(15000)});
+ const response=await fetcher(new URL(root.href.replace(/\/$/,'')+'/'+path),{credentials:'same-origin',redirect:'error',cache:'no-store',...options,signal:options.signal?AbortSignal.any([options.signal,AbortSignal.timeout(15000)]):AbortSignal.timeout(15000)});
  if(response.status===401)return {status:'unauthenticated'};
  if(!response.ok)throw Error('Servizio sessione non disponibile ('+response.status+').');
  const data=await response.json();return {status:'ok',data};
