@@ -1,4 +1,4 @@
-export const VERSION='wr-xv-2026-12-17-v1';
+export const VERSION='wr-xv-2026-12-17-v2';
 export const SOURCE='https://passport.world.rugby/laws-of-the-game/laws-by-number/';
 export const UPDATES='https://passport.world.rugby/laws-of-the-game/whats-new/';
 export const LEVELS=Object.freeze(["Fondamenti","Regole essenziali","Fasi di gioco","Decisioni arbitrali","Esperto e aggiornamenti"]);
@@ -15,7 +15,8 @@ export const QUESTIONS=Object.freeze([
       "16"
     ],
     "correct": 0,
-    "explanation": "Il limite ordinario è quindici per squadra."
+    "explanation": "Il limite ordinario è quindici per squadra.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/"
   },
   {
     "id": "WR1-02",
@@ -29,7 +30,8 @@ export const QUESTIONS=Object.freeze([
       "7"
     ],
     "correct": 0,
-    "explanation": "La meta assegna cinque punti."
+    "explanation": "La meta assegna cinque punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR1-03",
@@ -43,7 +45,8 @@ export const QUESTIONS=Object.freeze([
       "5"
     ],
     "correct": 0,
-    "explanation": "La trasformazione aggiunge due punti."
+    "explanation": "La trasformazione aggiunge due punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR1-04",
@@ -57,7 +60,8 @@ export const QUESTIONS=Object.freeze([
       "1"
     ],
     "correct": 0,
-    "explanation": "Il calcio piazzato di punizione vale tre punti."
+    "explanation": "Il calcio piazzato di punizione vale tre punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR1-05",
@@ -71,7 +75,8 @@ export const QUESTIONS=Object.freeze([
       "5"
     ],
     "correct": 0,
-    "explanation": "Il drop in porta assegna tre punti."
+    "explanation": "Il drop in porta assegna tre punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR1-06",
@@ -85,7 +90,8 @@ export const QUESTIONS=Object.freeze([
       "90 minuti"
     ],
     "correct": 0,
-    "explanation": "La durata ordinaria è due tempi da quaranta minuti."
+    "explanation": "La durata ordinaria è due tempi da quaranta minuti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR1-07",
@@ -99,7 +105,8 @@ export const QUESTIONS=Object.freeze([
       "Verso un compagno arretrato"
     ],
     "correct": 0,
-    "explanation": "Il lancio in avanti è vietato."
+    "explanation": "Il lancio in avanti è vietato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR1-08",
@@ -113,7 +120,8 @@ export const QUESTIONS=Object.freeze([
       "Cubica"
     ],
     "correct": 0,
-    "explanation": "Il pallone da rugby ha forma ovale."
+    "explanation": "Il pallone da rugby ha forma ovale.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR1-09",
@@ -127,7 +135,8 @@ export const QUESTIONS=Object.freeze([
       "Alla zona dei 22 metri"
     ],
     "correct": 0,
-    "explanation": "La linea laterale è fuori dal campo di gioco."
+    "explanation": "La linea laterale è fuori dal campo di gioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR1-10",
@@ -141,7 +150,8 @@ export const QUESTIONS=Object.freeze([
       "Chiunque abbia appena calciato"
     ],
     "correct": 0,
-    "explanation": "Il placcaggio riguarda chi possiede il pallone."
+    "explanation": "Il placcaggio riguarda chi possiede il pallone.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/14-tackle/"
   },
   {
     "id": "WR1-11",
@@ -155,7 +165,8 @@ export const QUESTIONS=Object.freeze([
       "Il medico"
     ],
     "correct": 0,
-    "explanation": "L'arbitro applica le regole e dirige l'incontro."
+    "explanation": "L'arbitro applica le regole e dirige l'incontro.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR1-12",
@@ -169,7 +180,8 @@ export const QUESTIONS=Object.freeze([
       "Calcio di rinvio dalla meta"
     ],
     "correct": 0,
-    "explanation": "Il calcio d'inizio si esegue con un drop."
+    "explanation": "Il calcio d'inizio si esegue con un drop.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/12-kick-off-and-restart-kicks/"
   },
   {
     "id": "WR1-13",
@@ -183,7 +195,8 @@ export const QUESTIONS=Object.freeze([
       "Toccando un palo della porta"
     ],
     "correct": 0,
-    "explanation": "Serve un appoggio valido nell'area di meta."
+    "explanation": "Serve un appoggio valido nell'area di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR1-14",
@@ -197,7 +210,8 @@ export const QUESTIONS=Object.freeze([
       "Bianco"
     ],
     "correct": 0,
-    "explanation": "Il rosso comporta l'esclusione del giocatore."
+    "explanation": "Il rosso comporta l'esclusione del giocatore.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR1-15",
@@ -211,7 +225,8 @@ export const QUESTIONS=Object.freeze([
       "Blu"
     ],
     "correct": 0,
-    "explanation": "Il giallo indica sospensione temporanea."
+    "explanation": "Il giallo indica sospensione temporanea.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR1-16",
@@ -225,7 +240,8 @@ export const QUESTIONS=Object.freeze([
       "Sempre nelle mani dell'arbitro"
     ],
     "correct": 0,
-    "explanation": "La ruck nasce da una contesa sopra il pallone a terra."
+    "explanation": "La ruck nasce da una contesa sopra il pallone a terra.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/15-ruck/"
   },
   {
     "id": "WR1-17",
@@ -239,7 +255,8 @@ export const QUESTIONS=Object.freeze([
       "Sotto i pali senza giocatori"
     ],
     "correct": 0,
-    "explanation": "La maul coinvolge un portatore ancora in piedi."
+    "explanation": "La maul coinvolge un portatore ancora in piedi.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR1-18",
@@ -253,7 +270,8 @@ export const QUESTIONS=Object.freeze([
       "Mark"
     ],
     "correct": 0,
-    "explanation": "La rimessa laterale contende la palla proveniente dalla touche."
+    "explanation": "La rimessa laterale contende la palla proveniente dalla touche.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR1-19",
@@ -267,7 +285,8 @@ export const QUESTIONS=Object.freeze([
       "Drop"
     ],
     "correct": 0,
-    "explanation": "La mischia ordinata è una ripresa strutturata del gioco."
+    "explanation": "La mischia ordinata è una ripresa strutturata del gioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR1-20",
@@ -281,7 +300,8 @@ export const QUESTIONS=Object.freeze([
       "Per interrompere il cronometro"
     ],
     "correct": 0,
-    "explanation": "Il vantaggio può consentire alla squadra non colpevole di beneficiare del gioco."
+    "explanation": "Il vantaggio può consentire alla squadra non colpevole di beneficiare del gioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-01",
@@ -295,7 +315,8 @@ export const QUESTIONS=Object.freeze([
       "16"
     ],
     "correct": 0,
-    "explanation": "Due mete valgono dieci punti e due trasformazioni quattro."
+    "explanation": "Due mete valgono dieci punti e due trasformazioni quattro.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR2-02",
@@ -309,7 +330,8 @@ export const QUESTIONS=Object.freeze([
       "2"
     ],
     "correct": 0,
-    "explanation": "La meta tecnica assegna direttamente sette punti."
+    "explanation": "La meta tecnica assegna direttamente sette punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR2-03",
@@ -323,7 +345,8 @@ export const QUESTIONS=Object.freeze([
       "Solo se la meta è centrale"
     ],
     "correct": 0,
-    "explanation": "I sette punti comprendono già il valore complessivo."
+    "explanation": "I sette punti comprendono già il valore complessivo.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR2-04",
@@ -337,7 +360,8 @@ export const QUESTIONS=Object.freeze([
       "Bloccare il sostegno"
     ],
     "correct": 0,
-    "explanation": "Deve consentire la continuazione legale del gioco."
+    "explanation": "Deve consentire la continuazione legale del gioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/14-tackle/"
   },
   {
     "id": "WR2-05",
@@ -351,7 +375,8 @@ export const QUESTIONS=Object.freeze([
       "Alzarsi trattenendo il placcatore"
     ],
     "correct": 0,
-    "explanation": "Il placcato deve liberare o giocare tempestivamente la palla."
+    "explanation": "Il placcato deve liberare o giocare tempestivamente la palla.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/14-tackle/"
   },
   {
     "id": "WR2-06",
@@ -365,7 +390,8 @@ export const QUESTIONS=Object.freeze([
       "Scavalcando giocatori a terra"
     ],
     "correct": 0,
-    "explanation": "L'ingresso deve rispettare la propria linea di fuorigioco."
+    "explanation": "L'ingresso deve rispettare la propria linea di fuorigioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/15-ruck/"
   },
   {
     "id": "WR2-07",
@@ -379,7 +405,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, dopo un calcio"
     ],
     "correct": 0,
-    "explanation": "Il contatto ostruzionistico sul non portatore è vietato."
+    "explanation": "Il contatto ostruzionistico sul non portatore è vietato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR2-08",
@@ -393,7 +420,8 @@ export const QUESTIONS=Object.freeze([
       "Rimessa laterale sempre"
     ],
     "correct": 0,
-    "explanation": "La ripresa ordinaria è una mischia per gli avversari."
+    "explanation": "La ripresa ordinaria è una mischia per gli avversari.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-09",
@@ -407,7 +435,8 @@ export const QUESTIONS=Object.freeze([
       "In area di meta"
     ],
     "correct": 0,
-    "explanation": "In gioco aperto la posizione davanti al compagno portatore è di fuorigioco."
+    "explanation": "In gioco aperto la posizione davanti al compagno portatore è di fuorigioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-10",
@@ -421,7 +450,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, dentro i 22"
     ],
     "correct": 0,
-    "explanation": "Un giocatore a terra non deve interferire illegalmente."
+    "explanation": "Un giocatore a terra non deve interferire illegalmente.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-11",
@@ -435,7 +465,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, cinque punti"
     ],
     "correct": 0,
-    "explanation": "Il calcio libero non consente un gol diretto."
+    "explanation": "Il calcio libero non consente un gol diretto.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-12",
@@ -449,7 +480,8 @@ export const QUESTIONS=Object.freeze([
       "22 metri"
     ],
     "correct": 0,
-    "explanation": "La distanza ordinaria è dieci metri, salvo la propria linea di meta più vicina."
+    "explanation": "La distanza ordinaria è dieci metri, salvo la propria linea di meta più vicina.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-13",
@@ -463,7 +495,8 @@ export const QUESTIONS=Object.freeze([
       "Solo dalla squadra avversaria"
     ],
     "correct": 0,
-    "explanation": "Salto e sollevamento devono rispettare il momento del lancio."
+    "explanation": "Salto e sollevamento devono rispettare il momento del lancio.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR2-14",
@@ -477,7 +510,8 @@ export const QUESTIONS=Object.freeze([
       "9"
     ],
     "correct": 0,
-    "explanation": "La formazione completa ordinaria comprende otto giocatori."
+    "explanation": "La formazione completa ordinaria comprende otto giocatori.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR2-15",
@@ -491,7 +525,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se lo approva il capitano"
     ],
     "correct": 0,
-    "explanation": "L'arbitro può imporne la rimozione."
+    "explanation": "L'arbitro può imporne la rimozione.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-16",
@@ -505,7 +540,8 @@ export const QUESTIONS=Object.freeze([
       "Il capitano senza decisione arbitrale"
     ],
     "correct": 0,
-    "explanation": "L'interruzione è sotto il controllo dell'arbitro."
+    "explanation": "L'interruzione è sotto il controllo dell'arbitro.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-17",
@@ -519,7 +555,8 @@ export const QUESTIONS=Object.freeze([
       "Della metà campo"
     ],
     "correct": 0,
-    "explanation": "La linea di meta appartiene all'area di meta."
+    "explanation": "La linea di meta appartiene all'area di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR2-18",
@@ -533,7 +570,8 @@ export const QUESTIONS=Object.freeze([
       "22 metri"
     ],
     "correct": 0,
-    "explanation": "La soglia ordinaria del calcio iniziale è dieci metri."
+    "explanation": "La soglia ordinaria del calcio iniziale è dieci metri.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/12-kick-off-and-restart-kicks/"
   },
   {
     "id": "WR2-19",
@@ -547,7 +585,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se non cade"
     ],
     "correct": 0,
-    "explanation": "Il contatto pericoloso con chi è in aria è vietato."
+    "explanation": "Il contatto pericoloso con chi è in aria è vietato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR2-20",
@@ -561,7 +600,8 @@ export const QUESTIONS=Object.freeze([
       "13"
     ],
     "correct": 0,
-    "explanation": "Cinque più due volte tre equivale a undici."
+    "explanation": "Cinque più due volte tre equivale a undici.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR3-01",
@@ -575,7 +615,8 @@ export const QUESTIONS=Object.freeze([
       "In touche"
     ],
     "correct": 0,
-    "explanation": "Il mark è previsto nella zona difensiva indicata dalla legge 17."
+    "explanation": "Il mark è previsto nella zona difensiva indicata dalla legge 17.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/17-mark/"
   },
   {
     "id": "WR3-02",
@@ -589,7 +630,8 @@ export const QUESTIONS=Object.freeze([
       "Calcio d'inizio"
     ],
     "correct": 0,
-    "explanation": "Il mark dà luogo a un calcio libero."
+    "explanation": "Il mark dà luogo a un calcio libero.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/17-mark/"
   },
   {
     "id": "WR3-03",
@@ -603,7 +645,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è il primo della sua squadra"
     ],
     "correct": 0,
-    "explanation": "Le mani non possono iniziare a giocare la palla in una ruck già formata."
+    "explanation": "Le mani non possono iniziare a giocare la palla in una ruck già formata.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/15-ruck/"
   },
   {
     "id": "WR3-04",
@@ -617,7 +660,8 @@ export const QUESTIONS=Object.freeze([
       "La palla sempre"
     ],
     "correct": 0,
-    "explanation": "La linea è parallela alla linea di meta e passa per il punto più arretrato."
+    "explanation": "La linea è parallela alla linea di meta e passa per il punto più arretrato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/15-ruck/"
   },
   {
     "id": "WR3-05",
@@ -631,7 +675,8 @@ export const QUESTIONS=Object.freeze([
       "Otto"
     ],
     "correct": 0,
-    "explanation": "Occorrono portatore, compagno e avversario legati e in piedi."
+    "explanation": "Occorrono portatore, compagno e avversario legati e in piedi.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR3-06",
@@ -645,12 +690,13 @@ export const QUESTIONS=Object.freeze([
       "Sì, se non tocca la palla"
     ],
     "correct": 0,
-    "explanation": "Estrarre un avversario dalla maul è vietato."
+    "explanation": "Estrarre un avversario dalla maul è vietato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR3-07",
     "level": 3,
-    "law": 19,
+    "law": 3,
     "question": "Quale requisito deve rispettare un giocatore di prima linea in una mischia contestata?",
     "options": [
       "Essere adeguatamente formato ed esperto",
@@ -659,7 +705,8 @@ export const QUESTIONS=Object.freeze([
       "Avere segnato una meta"
     ],
     "correct": 0,
-    "explanation": "La competenza in prima linea è un requisito di sicurezza."
+    "explanation": "La legge 3.12 richiede che le prime linee siano adeguatamente preparate ed esperte; la mischia contestata dipende da tale requisito.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/"
   },
   {
     "id": "WR3-08",
@@ -673,7 +720,8 @@ export const QUESTIONS=Object.freeze([
       "Solo quando esce dalla mischia"
     ],
     "correct": 0,
-    "explanation": "Il tallonaggio deve avvenire dopo il contatto con il terreno nel tunnel."
+    "explanation": "Il tallonaggio deve avvenire dopo il contatto con il terreno nel tunnel.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR3-09",
@@ -687,7 +735,8 @@ export const QUESTIONS=Object.freeze([
       "15 metri"
     ],
     "correct": 0,
-    "explanation": "La palla deve percorrere almeno cinque metri."
+    "explanation": "La palla deve percorrere almeno cinque metri.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR3-10",
@@ -701,7 +750,8 @@ export const QUESTIONS=Object.freeze([
       "5 metri"
     ],
     "correct": 0,
-    "explanation": "La rimessa si organizza tra le linee dei cinque e dei quindici metri."
+    "explanation": "La rimessa si organizza tra le linee dei cinque e dei quindici metri.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR3-11",
@@ -715,7 +765,8 @@ export const QUESTIONS=Object.freeze([
       "2 metri"
     ],
     "correct": 0,
-    "explanation": "I non partecipanti arretrano di dieci metri o fino alla propria linea di meta se più vicina."
+    "explanation": "I non partecipanti arretrano di dieci metri o fino alla propria linea di meta se più vicina.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR3-12",
@@ -729,7 +780,8 @@ export const QUESTIONS=Object.freeze([
       "Cinque metri avanti al punto"
     ],
     "correct": 0,
-    "explanation": "Il punto di battuta deve rispettare il segno e la linea parallela alla touche."
+    "explanation": "Il punto di battuta deve rispettare il segno e la linea parallela alla touche.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR3-13",
@@ -743,7 +795,8 @@ export const QUESTIONS=Object.freeze([
       "Passandola sopra la traversa"
     ],
     "correct": 0,
-    "explanation": "La legge 21 definisce le modalità di appoggio."
+    "explanation": "La legge 21 definisce le modalità di appoggio.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/21-in-goal/"
   },
   {
     "id": "WR3-14",
@@ -757,7 +810,8 @@ export const QUESTIONS=Object.freeze([
       "Sempre sotto i pali"
     ],
     "correct": 0,
-    "explanation": "Il punto del calcio deve essere allineato al punto della meta."
+    "explanation": "Il punto del calcio deve essere allineato al punto della meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR3-15",
@@ -771,7 +825,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è vicino alla touche"
     ],
     "correct": 0,
-    "explanation": "Il giocatore deve rispettare le condizioni di rimessa in gioco."
+    "explanation": "Il giocatore deve rispettare le condizioni di rimessa in gioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR3-16",
@@ -785,7 +840,8 @@ export const QUESTIONS=Object.freeze([
       "Concede sempre una touche"
     ],
     "correct": 0,
-    "explanation": "Il vantaggio non realizzato può essere richiamato."
+    "explanation": "Il vantaggio non realizzato può essere richiamato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR3-17",
@@ -799,7 +855,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se usa una sola spalla"
     ],
     "correct": 0,
-    "explanation": "La carica senza legatura è vietata."
+    "explanation": "La carica senza legatura è vietata.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR3-18",
@@ -813,7 +870,8 @@ export const QUESTIONS=Object.freeze([
       "Solo se è capitano"
     ],
     "correct": 0,
-    "explanation": "Chi arriva per giocare il pallone deve sostenere il proprio peso."
+    "explanation": "Chi arriva per giocare il pallone deve sostenere il proprio peso.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/14-tackle/"
   },
   {
     "id": "WR3-19",
@@ -827,7 +885,8 @@ export const QUESTIONS=Object.freeze([
       "Bloccare gli avversari da terra"
     ],
     "correct": 0,
-    "explanation": "La legge impone di consentire la prosecuzione."
+    "explanation": "La legge impone di consentire la prosecuzione.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR3-20",
@@ -841,12 +900,13 @@ export const QUESTIONS=Object.freeze([
       "Quello scelto dall'avversario"
     ],
     "correct": 0,
-    "explanation": "La rimessa rapida richiede il pallone originale."
+    "explanation": "La rimessa rapida richiede il pallone originale.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR4-01",
     "level": 4,
-    "law": 9,
+    "law": 8,
     "question": "Un difensore impedisce con fallo una meta che sarebbe stata probabilmente segnata. Quale decisione di punteggio è prevista?",
     "options": [
       "Meta tecnica",
@@ -855,7 +915,8 @@ export const QUESTIONS=Object.freeze([
       "Mischia senza punteggio"
     ],
     "correct": 0,
-    "explanation": "La meta tecnica sanziona il fallo che impedisce la probabile meta."
+    "explanation": "La legge 8.3 prevede una meta tecnica quando il gioco sleale impedisce una meta probabile o una meta in posizione più favorevole.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR4-02",
@@ -869,7 +930,8 @@ export const QUESTIONS=Object.freeze([
       "Rimessa rapida"
     ],
     "correct": 0,
-    "explanation": "L'in-avanti deliberato comporta una punizione, con eventuali ulteriori sanzioni."
+    "explanation": "L'in-avanti deliberato comporta una punizione, con eventuali ulteriori sanzioni.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR4-03",
@@ -883,7 +945,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se rimbalza"
     ],
     "correct": 0,
-    "explanation": "Il charge-down è un'eccezione alla regola dell'in-avanti."
+    "explanation": "Il charge-down è un'eccezione alla regola dell'in-avanti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR4-04",
@@ -897,7 +960,8 @@ export const QUESTIONS=Object.freeze([
       "Trasformazione"
     ],
     "correct": 0,
-    "explanation": "Interferire da posizione irregolare costituisce infrazione."
+    "explanation": "Interferire da posizione irregolare costituisce infrazione.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR4-05",
@@ -911,7 +975,8 @@ export const QUESTIONS=Object.freeze([
       "30 secondi"
     ],
     "correct": 0,
-    "explanation": "La palla deve essere giocata entro cinque secondi."
+    "explanation": "La palla deve essere giocata entro cinque secondi.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/15-ruck/"
   },
   {
     "id": "WR4-06",
@@ -925,7 +990,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se usa il braccio"
     ],
     "correct": 0,
-    "explanation": "È vietato scaricare peso o mirare agli arti inferiori nel breakdown."
+    "explanation": "È vietato scaricare peso o mirare agli arti inferiori nel breakdown.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR4-07",
@@ -939,7 +1005,8 @@ export const QUESTIONS=Object.freeze([
       "Si trasforma automaticamente in rimessa"
     ],
     "correct": 0,
-    "explanation": "La maul termina al raggiungimento della linea di meta."
+    "explanation": "La maul termina al raggiungimento della linea di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR4-08",
@@ -953,7 +1020,8 @@ export const QUESTIONS=Object.freeze([
       "Play, bind, stop"
     ],
     "correct": 0,
-    "explanation": "I comandi organizzano l'ingaggio sicuro e controllato."
+    "explanation": "I comandi organizzano l'ingaggio sicuro e controllato.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR4-09",
@@ -967,7 +1035,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, vicino alla meta"
     ],
     "correct": 0,
-    "explanation": "Il crollo deliberato costituisce gioco pericoloso."
+    "explanation": "Il crollo deliberato costituisce gioco pericoloso.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR4-10",
@@ -981,7 +1050,8 @@ export const QUESTIONS=Object.freeze([
       "Solo se la punizione è nei 22"
     ],
     "correct": 0,
-    "explanation": "Deve continuare ad arretrare e non interferire finché non è in gioco; il solo mancato arretramento immediato non basta."
+    "explanation": "Deve continuare ad arretrare e non interferire finché non è in gioco; il solo mancato arretramento immediato non basta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR4-11",
@@ -995,7 +1065,8 @@ export const QUESTIONS=Object.freeze([
       "A chi ha toccato per ultimo in ogni caso"
     ],
     "correct": 0,
-    "explanation": "Il calcio di punizione in touche conserva il diritto di rimessa."
+    "explanation": "Il calcio di punizione in touche conserva il diritto di rimessa.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR4-12",
@@ -1009,7 +1080,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se il lancio è diritto"
     ],
     "correct": 0,
-    "explanation": "La formazione della rimessa impedisce quella rapida."
+    "explanation": "La formazione della rimessa impedisce quella rapida.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR4-13",
@@ -1023,7 +1095,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è capitano"
     ],
     "correct": 0,
-    "explanation": "I calci d'inizio e i calci di ripresa dopo segnatura non danno diritto al mark."
+    "explanation": "I calci d'inizio e i calci di ripresa dopo segnatura non danno diritto al mark.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/17-mark/"
   },
   {
     "id": "WR4-14",
@@ -1037,7 +1110,8 @@ export const QUESTIONS=Object.freeze([
       "Solo se è il mediano"
     ],
     "correct": 0,
-    "explanation": "La posizione in touche non preclude questo appoggio se il giocatore non detiene la palla."
+    "explanation": "La posizione in touche non preclude questo appoggio se il giocatore non detiene la palla.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/21-in-goal/"
   },
   {
     "id": "WR4-15",
@@ -1051,7 +1125,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è un calcio"
     ],
     "correct": 0,
-    "explanation": "Serve un appoggio valido a terra nell'area di meta."
+    "explanation": "Serve un appoggio valido a terra nell'area di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/21-in-goal/"
   },
   {
     "id": "WR4-16",
@@ -1065,7 +1140,8 @@ export const QUESTIONS=Object.freeze([
       "Quella scelta dal capitano avversario"
     ],
     "correct": 0,
-    "explanation": "La ripresa spetta alla squadra che ha subito i punti."
+    "explanation": "La ripresa spetta alla squadra che ha subito i punti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/12-kick-off-and-restart-kicks/"
   },
   {
     "id": "WR4-17",
@@ -1079,7 +1155,8 @@ export const QUESTIONS=Object.freeze([
       "La richiesta degli spettatori"
     ],
     "correct": 0,
-    "explanation": "Il vantaggio non deve compromettere la sicurezza."
+    "explanation": "Il vantaggio non deve compromettere la sicurezza.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR4-18",
@@ -1093,7 +1170,8 @@ export const QUESTIONS=Object.freeze([
       "Rimessa non valida"
     ],
     "correct": 0,
-    "explanation": "L'ostruzione impedisce illegalmente l'accesso al portatore."
+    "explanation": "L'ostruzione impedisce illegalmente l'accesso al portatore.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR4-19",
@@ -1107,7 +1185,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, in difesa"
     ],
     "correct": 0,
-    "explanation": "Il limite di giocatori in campo resta quindici."
+    "explanation": "Il limite di giocatori in campo resta quindici.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/"
   },
   {
     "id": "WR4-20",
@@ -1121,7 +1200,8 @@ export const QUESTIONS=Object.freeze([
       "Dalla volontà del capitano"
     ],
     "correct": 0,
-    "explanation": "Le disposizioni per la sostituzione dopo rosso variano, e non sono una regola universale del rugby di base."
+    "explanation": "Dal 1 luglio 2026 la sostituzione dopo 20 minuti di un rosso qualificante è prevista per il rugby élite. Verificare il regime applicabile alla competizione.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-07-law-updates"
   },
   {
     "id": "WR5-01",
@@ -1135,7 +1215,8 @@ export const QUESTIONS=Object.freeze([
       "Normale contesa in mischia"
     ],
     "correct": 0,
-    "explanation": "La modifica della legge 9.13 include esplicitamente l'hip-drop tra i placcaggi pericolosi."
+    "explanation": "La modifica della legge 9.13 include esplicitamente l'hip-drop tra i placcaggi pericolosi.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-11-law-change-hip-drop-tackles/"
   },
   {
     "id": "WR5-02",
@@ -1149,7 +1230,8 @@ export const QUESTIONS=Object.freeze([
       "Il minuto di gioco da solo"
     ],
     "correct": 0,
-    "explanation": "La gravità del contatto e le circostanze determinano il livello disciplinare."
+    "explanation": "La gravità del contatto e le circostanze determinano il livello disciplinare.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-11-law-change-hip-drop-tackles/"
   },
   {
     "id": "WR5-03",
@@ -1163,7 +1245,8 @@ export const QUESTIONS=Object.freeze([
       "Regola della squadra ospite"
     ],
     "correct": 0,
-    "explanation": "Le disposizioni comunitarie possono avere specifici limiti di altezza."
+    "explanation": "Le disposizioni comunitarie possono avere specifici limiti di altezza.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-06-community-tackle-height-law-wordings-approved/"
   },
   {
     "id": "WR5-04",
@@ -1177,7 +1260,8 @@ export const QUESTIONS=Object.freeze([
       "Sostituire il legame delle braccia"
     ],
     "correct": 0,
-    "explanation": "La posizione del piede contribuisce a prevenire instabilità prima dell'ingaggio."
+    "explanation": "La posizione del piede contribuisce a prevenire instabilità prima dell'ingaggio.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR5-05",
@@ -1191,7 +1275,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se entrambe le squadre lo chiedono"
     ],
     "correct": 0,
-    "explanation": "La disponibilità e il protocollo TMO dipendono dalla competizione."
+    "explanation": "La disponibilità e il protocollo TMO dipendono dalla competizione.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR5-06",
@@ -1205,7 +1290,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è il mediano"
     ],
     "correct": 0,
-    "explanation": "La guida 2026 ribadisce che i partecipanti devono essere legati o intrappolati nella maul."
+    "explanation": "La guida 2026 ribadisce che i partecipanti devono essere legati o intrappolati nella maul.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR5-07",
@@ -1219,13 +1305,14 @@ export const QUESTIONS=Object.freeze([
       "Attraversare la maul senza legarsi"
     ],
     "correct": 0,
-    "explanation": "Chi non partecipa più deve rispettare la linea di fuorigioco."
+    "explanation": "Chi non partecipa più deve rispettare la linea di fuorigioco.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/16-maul/"
   },
   {
     "id": "WR5-08",
     "level": 5,
     "law": 12,
-    "question": "Nelle competizioni che applicano le modifiche dal luglio 2026, un charge-down dal campo di gioco finisce direttamente morto in area di meta avversaria. Quale ripresa è prevista nello scenario descritto dall'aggiornamento World Rugby?",
+    "question": "Un attaccante stoppa un calcio avversario nel campo di gioco (charge-down); la palla finisce direttamente morta nell’area di meta avversaria. Secondo l’aggiornamento di luglio 2026, quale ripresa è prevista?",
     "options": [
       "Drop-out dalla linea di meta",
       "Drop-out dai 22",
@@ -1233,7 +1320,8 @@ export const QUESTIONS=Object.freeze([
       "Rimessa sulla metà campo"
     ],
     "correct": 0,
-    "explanation": "L'aggiornamento 2026 modifica questo scenario in rinvio dalla linea di meta."
+    "explanation": "Nello scenario esplicitato dall’aggiornamento del 1 luglio 2026 si riprende dalla linea di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-07-law-updates"
   },
   {
     "id": "WR5-09",
@@ -1247,7 +1335,8 @@ export const QUESTIONS=Object.freeze([
       "Calcio di inizio dalla metà campo"
     ],
     "correct": 0,
-    "explanation": "La nuova formulazione prevede il rinvio dalla linea di meta."
+    "explanation": "La nuova formulazione prevede il rinvio dalla linea di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/whats-new/2026-07-law-updates"
   },
   {
     "id": "WR5-10",
@@ -1261,7 +1350,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se arbitra un adulto"
     ],
     "correct": 0,
-    "explanation": "Le variazioni under 19 prevedono specifiche misure di sicurezza."
+    "explanation": "Le variazioni under 19 prevedono specifiche misure di sicurezza.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/"
   },
   {
     "id": "WR5-11",
@@ -1275,7 +1365,8 @@ export const QUESTIONS=Object.freeze([
       "10 metri"
     ],
     "correct": 0,
-    "explanation": "La variazione under 19 limita l'avanzamento della mischia a un metro e mezzo."
+    "explanation": "La variazione under 19 limita l'avanzamento della mischia a un metro e mezzo.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/19-scrum/"
   },
   {
     "id": "WR5-12",
@@ -1289,7 +1380,8 @@ export const QUESTIONS=Object.freeze([
       "Sulla linea di touche"
     ],
     "correct": 0,
-    "explanation": "La meta tecnica è attribuita tra i pali."
+    "explanation": "La meta tecnica è attribuita tra i pali.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR5-13",
@@ -1303,7 +1395,8 @@ export const QUESTIONS=Object.freeze([
       "Rimessa a 15 metri"
     ],
     "correct": 0,
-    "explanation": "Rendere morta una palla portata nella propria area di meta comporta la mischia a favore degli attaccanti."
+    "explanation": "Rendere morta una palla portata nella propria area di meta comporta la mischia a favore degli attaccanti.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/21-in-goal/"
   },
   {
     "id": "WR5-14",
@@ -1317,7 +1410,8 @@ export const QUESTIONS=Object.freeze([
       "Sì, se è eseguita nei propri 22"
     ],
     "correct": 0,
-    "explanation": "La rimessa rapida può essere diretta verso la propria linea di meta."
+    "explanation": "La rimessa rapida può essere diretta verso la propria linea di meta.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/18-touch-quick-throw-and-lineout/"
   },
   {
     "id": "WR5-15",
@@ -1331,7 +1425,8 @@ export const QUESTIONS=Object.freeze([
       "Legge 5, tempo"
     ],
     "correct": 0,
-    "explanation": "La legge 3 disciplina numero dei giocatori e relative contestazioni."
+    "explanation": "La legge 3 disciplina numero dei giocatori e relative contestazioni.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring/"
   },
   {
     "id": "WR5-16",
@@ -1345,7 +1440,8 @@ export const QUESTIONS=Object.freeze([
       "Chiedere una rimessa laterale"
     ],
     "correct": 0,
-    "explanation": "La regola dei dieci metri impone specifici obblighi di arretramento."
+    "explanation": "La regola dei dieci metri impone specifici obblighi di arretramento.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR5-17",
@@ -1359,7 +1455,8 @@ export const QUESTIONS=Object.freeze([
       "Qualunque cambio di direzione"
     ],
     "correct": 0,
-    "explanation": "La tutela del giocatore in aria prevale sulla contesa non realistica."
+    "explanation": "La tutela del giocatore in aria prevale sulla contesa non realistica.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/9-foul-play"
   },
   {
     "id": "WR5-18",
@@ -1373,7 +1470,8 @@ export const QUESTIONS=Object.freeze([
       "Appoggiarsi sul placcato per sostenersi"
     ],
     "correct": 0,
-    "explanation": "La partecipazione successiva richiede ingresso regolare e sostegno del proprio peso."
+    "explanation": "La partecipazione successiva richiede ingresso regolare e sostegno del proprio peso.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/14-tackle/"
   },
   {
     "id": "WR5-19",
@@ -1387,20 +1485,22 @@ export const QUESTIONS=Object.freeze([
       "Chiedere che il calcio libero valga tre punti"
     ],
     "correct": 0,
-    "explanation": "Il calcio libero non attribuisce il diritto al gol diretto."
+    "explanation": "Il calcio libero non attribuisce il diritto al gol diretto.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/"
   },
   {
     "id": "WR5-20",
     "level": 5,
-    "law": 9,
+    "law": 3,
     "question": "Un giocatore con sospetta commozione cerebrale in una partita comunitaria vuole rientrare subito: qual è il comportamento prudente previsto dal principio Recognise and Remove?",
     "options": [
-      "Rimuoverlo dal gioco e seguire il protocollo medico applicabile",
+      "Rimuoverlo subito e definitivamente dalla partita, con gestione medica",
       "Rimetterlo in campo se dice di stare bene",
       "Attendere il prossimo fallo prima di valutarlo",
       "Far decidere ai compagni"
     ],
     "correct": 0,
-    "explanation": "La sospetta commozione richiede rimozione e gestione secondo il protocollo sanitario."
+    "explanation": "La legge 3.24 richiede la rimozione immediata e definitiva dalla partita in caso di commozione sospetta o accertata; si applica il protocollo medico.",
+    "source": "https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/"
   }
 ].map(q=>Object.freeze({...q,options:Object.freeze(q.options)})));
