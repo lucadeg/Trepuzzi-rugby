@@ -64,6 +64,18 @@ const c2=(await claim()).rows[0];assert.notEqual(c2.token,c.token);assert.equal(
 await store(c2,latest,'f'.repeat(64));assert.equal((await finish(c2,'f'.repeat(64))).rows[0].ok,true);pass('leased publication acknowledged');
 await db.exec('reset role');
 
+await apply('fantasy_round_ranking');await apply('fantasy_tournament_ranking');pass('ranking migrations');
+const ranking=()=>db.query('select public.fantasy_round_ranking($1,0) as data',[r]);
+const tournamentRanking=()=>db.query('select public.fantasy_tournament_ranking($1,0) as data',[t]);
+await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);
+const rr=(await ranking()).rows[0].data;assert.equal(rr.status,'provisional');assert.equal(rr.rows[0].points,5);assert.equal(rr.rows[0].is_self,true);assert.equal(rr.rows[0].rank,1);pass('member round ranking');
+const tr=(await tournamentRanking()).rows[0].data;assert.equal(tr.rows[0].points,5);assert.equal(tr.rows[0].is_self,true);assert.equal(tr.rounds_scored,1);pass('member cumulative ranking');
+assert.equal((await db.query('select public.fantasy_round_ranking($1,25) as data',[r])).rows[0].data.rows.length,0);pass('ranking pagination');
+await assert.rejects(()=>db.query('select public.fantasy_round_ranking($1,-1)',[r]),e=>e.code==='22023');pass('invalid offset denied');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",['00000000-0000-4000-8000-000000000099']);await assert.rejects(()=>ranking(),e=>e.code==='42501');await assert.rejects(()=>tournamentRanking(),e=>e.code==='42501');pass('foreign ranking denied');
+await db.exec('reset role');await db.exec('set role anon');await assert.rejects(()=>ranking(),e=>e.code==='42501');await db.exec('reset role');pass('anonymous ranking denied');
+await db.query(action,[match,p,4,'verified']);await db.exec('set role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[u]);assert.equal((await ranking()).rows[0].data.status,'stale');assert.equal((await tournamentRanking()).rows[0].data.status,'unavailable');await db.exec('reset role');pass('dirty snapshot excluded from cumulative ranking');
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
