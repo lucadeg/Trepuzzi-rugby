@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFantasyHandler} from './fantasy-api.mjs';
+import {createPostgresExecutor} from './fantasy-postgres.mjs';
+import {validPayload} from './fantasy-validation.mjs';
+const id=n=>'12345678-1234-1234-1234-'+String(n).padStart(12,'0'),origin='https://example.test';
+const setup={leagueId:id(2),teams:[id(3),id(4)],rounds:15,seconds:30},pick={leagueId:id(2),teamId:id(3),playerId:id(5)};
+const handler=o=>createFantasyHandler({origin,authenticate:async()=>({userId:id(1)}),verifyCsrf:async()=>true,rateLimit:async()=>true,sessionContext:async()=>({csrf:'x',sessionScope:'y'}),read:async()=>({}),execute:async()=>({ok:true,version:1}),...o});
+const post=(path,p)=>new Request(origin+'/api/fantasy/draft/'+path,{method:'POST',headers:{origin,'content-type':'application/json','idempotency-key':id(6),'if-match':'"0"'},body:JSON.stringify(p)});
+test('configuration validation',()=>{assert.ok(validPayload('draft.configure',setup));for(const p of [{...setup,seconds:10},{...setup,teams:[id(3),id(3)]},{...setup,rounds:0},{...setup,userId:id(1)}])assert.equal(validPayload('draft.configure',p),false)});
+test('pick validation',()=>{assert.ok(validPayload('draft.pick',pick));assert.equal(validPayload('draft.pick',{...pick,playerId:'bad'}),false)});
+for(const [path,p,fn,args] of [['configure',setup,'configure_draft',[id(1),id(2),setup.teams,15,30,0,id(6)]],['pick',pick,'draft_pick',[id(1),id(2),id(3),id(5),0,id(6)]]])test('HTTP to SQL '+path,async()=>{let calls=0;const execute=createPostgresExecutor({resolveTeam:()=>assert.fail(),resolveRound:()=>assert.fail(),query:async(sql,a)=>{calls++;assert.ok(sql.startsWith('select fantasy.'+fn+'('));assert.deepEqual(a.slice(0,-1),args);assert.match(a.at(-1),/^[a-f0-9]{64}$/);return {rows:[{receipt:{ok:true,version:1}}]}}});assert.equal((await handler({execute})(post(path,p))).status,200);assert.equal(calls,1)});
+test('draft GET scoped selection',async()=>{const h=handler({read:async(path,user,s)=>{assert.equal(path,'draft');assert.equal(user,id(1));assert.deepEqual(s,{leagueId:id(2)});return {configured:false}}});assert.equal((await h(new Request(origin+'/api/fantasy/draft?leagueId='+id(2)))).status,200)});
+test('draft GET invalid selection',async()=>{const h=handler({read:()=>assert.fail()});for(const s of ['', '?leagueId=bad','?leagueId='+id(2)+'&leagueId='+id(2),'?teamId='+id(3)])assert.equal((await h(new Request(origin+'/api/fantasy/draft'+s))).status,400)});
+test('draft GET foreign league',async()=>assert.equal((await handler({read:()=>{throw Error('League unavailable')}})(new Request(origin+'/api/fantasy/draft?leagueId='+id(2)))).status,404));
+test('draft CSRF denial',async()=>assert.equal((await handler({verifyCsrf:async()=>false,execute:()=>assert.fail()})(post('pick',pick))).status,403));

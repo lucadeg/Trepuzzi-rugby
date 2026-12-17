@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildKnockout} from './fantasy-knockout.mjs';
+const teams=n=>Array.from({length:n},(_,i)=>({id:'t'+(i+1),name:'QA '+(i+1),seed:i+1}));
+const rounds=n=>Array.from({length:Math.ceil(Math.log2(n))},(_,i)=>({id:'r'+i,number:i+1}));
+for(let n=2;n<=64;n++)test('bracket '+n,()=>{const t=teams(n),r=rounds(n),b=buildKnockout(t,r,[]);const first=b.stages[0].matches;assert.equal(first.filter(m=>m.status==='bye').length,b.size-n);assert.equal(new Set(first.flatMap(m=>[m.home,m.away]).filter(Boolean).map(t=>t.id)).size,n);assert.equal(b.stages.flatMap(s=>s.matches).length,b.size-1);assert.equal(b.champion,null);assert.deepEqual(b,buildKnockout([...t].reverse(),r,[]))});
+test('advance winners to final',()=>{const t=teams(4),r=rounds(4),scores=[['t1','r0',10],['t4','r0',2],['t2','r0',4],['t3','r0',7],['t1','r1',0],['t3','r1',-1]].map(([teamId,roundId,points])=>({teamId,roundId,points}));assert.equal(buildKnockout(t,r,scores).champion.id,'t1')});
+test('tie unresolved unless explicit seed rule',()=>{const t=teams(2),r=rounds(2),s=t.map(x=>({teamId:x.id,roundId:r[0].id,points:0}));assert.equal(buildKnockout(t,r,s).stages[0].matches[0].status,'tie-unresolved');assert.equal(buildKnockout(t,r,s,{tieBreak:'higher-seed'}).champion.id,'t1')});
+test('missing scores never advance',()=>{assert.equal(buildKnockout(teams(2),rounds(2),[{teamId:'t1',roundId:'r0',points:10}]).champion,null)});
+test('reject invalid inputs',()=>{assert.throws(()=>buildKnockout(teams(2),[],[]));assert.throws(()=>buildKnockout(teams(2),rounds(2),[{teamId:'x',roundId:'r0',points:1}]));assert.throws(()=>buildKnockout(teams(2),rounds(2),[],{tieBreak:'random'}))});

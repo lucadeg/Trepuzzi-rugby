@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildStandings} from './fantasy-standings.mjs';
+const teams=[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],rounds=[{id:'r1',number:1},{id:'r2',number:2}];
+const s=(teamId,roundId,points)=>({teamId,roundId,points});
+test('unscored rounds remain unknown',()=>{const r=buildStandings(teams,rounds,[],'a');assert.equal(r.personal.points,null);assert.equal(r.personal.rank,null);assert.equal(r.scoredRounds,0)});
+test('zero is scored and negative points rank below zero',()=>{const r=buildStandings(teams,rounds,[s('a','r1',0),s('b','r1',-3)],'a');assert.deepEqual(r.items.map(t=>[t.id,t.points,t.rank]),[['a',0,1],['b',-3,2],['c',null,null]])});
+test('ties use competition ranking',()=>{const r=buildStandings(teams,rounds,[s('a','r1',5),s('b','r1',5),s('c','r1',2)],'a');assert.deepEqual(r.items.map(t=>t.rank),[1,1,3])});
+test('personal aggregate and history',()=>{const r=buildStandings(teams,rounds,[s('a','r1','5'),s('a','r2',-2),s('b','r1',6)],'a');assert.equal(r.personal.points,3);assert.equal(r.personal.average,1.5);assert.equal(r.personal.best,5);assert.equal(r.personal.scoredRounds,2);assert.deepEqual(r.history.map(x=>[x.points,x.rank,x.cumulative]),[[5,2,5],[-2,1,3]])});
+test('missing scores excluded from average',()=>{const r=buildStandings(teams,rounds,[s('a','r1',6)],'a');assert.equal(r.personal.average,6);assert.equal(r.history[1].cumulative,null)});
+test('duplicate and foreign scores rejected',()=>{assert.throws(()=>buildStandings(teams,rounds,[s('a','r1',1),s('a','r1',2)],'a'),/Duplicate/);assert.throws(()=>buildStandings(teams,rounds,[s('x','r1',1)],'a'),/scope/);assert.throws(()=>buildStandings(teams,rounds,[s('a','x',1)],'a'),/scope/)});
+test('unsafe values and aggregate overflow rejected',()=>{for(const x of [null,'','1.5',Infinity,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>buildStandings(teams,rounds,[s('a','r1',x)],'a'));assert.throws(()=>buildStandings(teams,rounds,[s('a','r1',Number.MAX_SAFE_INTEGER),s('a','r2',1)],'a'),/Unsafe/)});

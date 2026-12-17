@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createJournal,requestDigest} from './journal.mjs';
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+const x={key:'12345678-1234-1234-1234-000000000001',digest:'a'.repeat(64),version:1};
+test('reload restores receipt',()=>{const s=storage();createJournal(s,'a').save(x);assert.deepEqual(createJournal(s,'a').read(),x)});
+test('scope isolation',()=>{const s=storage();createJournal(s,'a').save(x);assert.equal(createJournal(s,'b').read(),null)});
+test('conflicting request blocked',()=>{const j=createJournal(storage(),'a');j.save(x);assert.throws(()=>j.save({...x,digest:'b'.repeat(64)}))});
+test('wrong clear key denied',()=>{const j=createJournal(storage(),'a');j.save(x);assert.throws(()=>j.clear('wrong'));assert.deepEqual(j.read(),x)});
+test('definitive clear',()=>{const j=createJournal(storage(),'a');j.save(x);j.clear(x.key);assert.equal(j.read(),null)});
+test('corruption fails closed',()=>{const s=storage();s.setItem('fantasy.pending.v1:a','{}');assert.throws(()=>createJournal(s,'a').read())});
+test('storage failure fails closed',()=>{const s=storage();s.setItem=()=>{};assert.throws(()=>createJournal(s,'a').save(x))});
+test('digest stable and distinct',async()=>{assert.equal(await requestDigest('abc'),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');assert.notEqual(await requestDigest('abc'),await requestDigest('abcd'))});

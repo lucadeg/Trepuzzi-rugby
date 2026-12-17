@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {canJoin,filterLeagues} from './league-catalog.mjs';
+import {createActions} from './actions.mjs';
+const a={id:'12345678-1234-1234-1234-123456789abc',name:'Lega Salento',mode:'classic',championshipIds:['c1'],enrolled:false,registrationOpen:true,participants:2,maxTeams:4,isOwner:false,invited:false};
+test('public enrollment eligibility',()=>assert.equal(canJoin(a),true));
+test('full closed and enrolled competitions denied',()=>{for(const x of [{participants:4},{registrationOpen:false},{enrolled:true}])assert.equal(canJoin({...a,...x}),false)});
+test('private competition requires owner or invitation',()=>{assert.equal(canJoin({...a,mode:'private'}),false);assert.equal(canJoin({...a,mode:'private',invited:true}),true);assert.equal(canJoin({...a,mode:'private',isOwner:true}),true)});
+test('combined catalog filters',()=>assert.deepEqual(filterLeagues([a,{...a,name:'Other',mode:'draft'}],{mode:'classic',championship:'c1',search:' SALENTO '}),[a]));
+test('versioned league enrollment dispatch',async()=>{const actions=createActions({base:'/api/fantasy',origin:'https://example.test',csrf:'fixture',sessionScope:'join-test',fetcher:async(url,options)=>{assert.equal(url.pathname,'/api/fantasy/leagues/join');assert.equal(options.headers['If-Match'],'"3"');assert.deepEqual(JSON.parse(options.body),{leagueId:a.id,name:'My Team'});return new Response(JSON.stringify({ok:true,version:4,teamId:a.id}),{status:200})}});assert.equal((await actions.joinLeague(a.id,' My Team ',3)).version,4)});
+test('invalid enrollment rejected before dispatch',()=>{const actions=createActions({base:'/api/fantasy',origin:'https://example.test',csrf:'fixture',sessionScope:'invalid-join',fetcher:()=>assert.fail('dispatch')});assert.throws(()=>actions.joinLeague('bad','Team',0),/Iscrizione/);assert.throws(()=>actions.joinLeague(a.id,'x',0),/Iscrizione/)});

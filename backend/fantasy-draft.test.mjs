@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {snakeOrder,replayDraft,selectDraftPlayer} from './fantasy-draft.mjs';
+for(let n=2;n<=64;n++)test('snake '+n,()=>{const ids=Array.from({length:n},(_,i)=>'t'+i);assert.deepEqual(snakeOrder(ids,3),[...ids,...ids.slice().reverse(),...ids])});
+const config=()=>({teams:[{id:'a',budget:10},{id:'b',budget:10}],players:[{id:'p',price:6,active:true},{id:'q',price:5,active:true},{id:'r',price:0,active:true},{id:'s',price:4,active:true},{id:'x',price:0,active:false}],rounds:2,picks:[]});
+const pick=(teamId,playerId)=>({teamId,playerId});
+test('turn and budget',()=>{const c=config(),s=selectDraftPlayer(c,pick('a','p'),{now:1,deadline:2});assert.equal(s.nextTeamId,'b');assert.equal(s.balances.a,4);assert.deepEqual(c.picks,[])});
+test('reject wrong turn',()=>assert.throws(()=>replayDraft({...config(),picks:[pick('b','p')]}),/Wrong turn/));
+test('reject duplicate',()=>assert.throws(()=>replayDraft({...config(),picks:[pick('a','p'),pick('b','p')]}),/unavailable/));
+test('reject overspend',()=>assert.throws(()=>replayDraft({...config(),picks:[pick('a','r'),pick('b','p'),pick('b','q')]}),/budget/));
+test('reject inactive',()=>assert.throws(()=>replayDraft({...config(),picks:[pick('a','x')]}),/unavailable/));
+test('deadline boundary',()=>assert.throws(()=>selectDraftPlayer(config(),pick('a','p'),{now:2,deadline:2}),/expired/));
+test('complete draft',()=>{const s=replayDraft({...config(),picks:[pick('a','p'),pick('b','q'),pick('b','r'),pick('a','s')]});assert.equal(s.complete,true);assert.equal(s.nextTeamId,null);assert.equal(s.balances.a,0)});

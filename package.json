@@ -2,7 +2,9 @@
   "name": "trepuzzi-rugby",
   "private": true,
   "scripts": {
-    "test": "playwright test tests/accessibility.spec.cjs"
+    "test": "playwright test tests/accessibility.spec.cjs",
+    "test:academy": "playwright test tests/academy.spec.cjs",
+    "test:academy:unit": "node --test fantasy/academy.test.mjs fantasy/academy-practice.test.mjs fantasy/academy-registered.test.mjs backend/fantasy-academy.test.mjs fantasy/academy-visual.test.mjs fantasy/academy-achievements.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.51.1",
