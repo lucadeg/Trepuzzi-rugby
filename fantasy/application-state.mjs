@@ -1,0 +1,46 @@
+const routes=new Set(['squadra','mercato','formazione','leghe','classifica','social','notifiche','academy','academy-account','academy-registered']);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const validId=v=>v===null||(typeof v==='string'&&uuid.test(v));
+export function createApplicationState(){
+ let state=Object.freeze({route:'squadra',phase:'idle',scope:null,teamId:null,roundId:null,generation:0});
+ let controller=null;
+ const replace=patch=>state=Object.freeze({...state,...patch});
+ const advance=patch=>{controller?.abort();controller=null;return replace({...patch,generation:state.generation+1})};
+ const current=ticket=>ticket!==null&&ticket===controller&&!ticket.signal.aborted;
+ return Object.freeze({
+ snapshot:()=>state,
+ navigate(route){
+ if(!routes.has(route))throw Error('Route non valida');
+ advance({route,phase:'loading'});
+ controller=new AbortController();
+ return controller;
+ },
+ resolve(ticket,{scope=null}={}){
+ if(!current(ticket))return false;
+ if(scope!==null&&(typeof scope!=='string'||!scope.trim()))throw Error('Sessione non valida');
+ if(state.route!=='academy'&&scope===null)throw Error('Sessione richiesta');
+ const changed=state.scope!==scope;
+ replace({scope,phase:'ready',...(changed?{teamId:null,roundId:null}:{})});
+ return true;
+ },
+ fail(ticket){
+ if(!current(ticket))return false;
+ advance({phase:'error',scope:null,teamId:null,roundId:null});
+ return true;
+ },
+ selectTeam(id){
+ if(!validId(id)||state.phase!=='ready'||!state.scope)throw Error('Selezione non consentita');
+ if(state.teamId!==id)advance({teamId:id,roundId:null,phase:'idle'});
+ return state;
+ },
+ selectRound(id){
+ if(!validId(id)||state.phase!=='ready'||!state.scope||!state.teamId)throw Error('Selezione non consentita');
+ if(state.roundId!==id)advance({roundId:id,phase:'idle'});
+ return state;
+ },
+ invalidate(){
+ return advance({phase:'idle',scope:null,teamId:null,roundId:null});
+ },
+ isCurrent:current
+ });
+}
