@@ -17,7 +17,7 @@ function activateInternal(state,command){
  const status=tacticalStatus(state.effects,[targetId,target?.teamId].filter(Boolean),now);
  if(def.family==='action'){
  if(!target||target.ownerId!==actorId||target.kind!=='player')throw Error('INVALID_TARGET');
- return {...state,cards:{...state.cards,[instanceId]:armCard({...card,eventType:def.eventType,points:def.points},now,targetId)}};
+ return {...state,cards:{...state.cards,[instanceId]:armCard({...card,eventType:def.eventType,points:Math.round(def.points*(1000+25*((card.level??1)-1))/10)/100},now,targetId)}};
  }
  if(def.family==='buff'&&status.buffBlocked)throw Error('BUFF_BLOCKED');
  if(def.family==='malus'&&status.shielded)throw Error('TARGET_SHIELDED');
