@@ -3,7 +3,7 @@ export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated
  const heading=document.createElement('h3');heading.textContent='Accedi al Game Center';
  const status=document.createElement('p');status.setAttribute('role','status');
  const button=document.createElement('button');button.type='button';button.textContent='Accedi con il servizio di identità';
- const configured=typeof acquireProof==='function'&&typeof locks?.request==='function';button.disabled=!configured||!!signal?.aborted;
+ const configured=typeof acquireProof==='function'&&typeof locks?.request==='function'&&typeof globalThis.crypto?.randomUUID==='function';button.disabled=!configured||!!signal?.aborted;
  status.textContent=configured?'Autenticazione tramite il servizio di identità autorizzato.':'Servizio di identità non ancora configurato.';
  section.append(heading,status,button);root.append(section);
  let busy=false;
@@ -18,9 +18,10 @@ export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated
  const existing=await client.status(signal);
  if(signal?.aborted||!section.isConnected)return;
  if(existing){status.textContent='Sessione già attiva.';await onAuthenticated(existing);return}
+ const loginAttemptId=globalThis.crypto.randomUUID();
  const proof=await acquireProof({signal});
  if(signal?.aborted||!section.isConnected)return;
- try{await client.login(proof)}catch(error){
+ try{await client.login(proof,loginAttemptId)}catch(error){
  if(signal?.aborted||!section.isConnected)return;
  const recovered=await client.status(signal);
  if(signal?.aborted||!section.isConnected)return;
@@ -30,7 +31,7 @@ export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated
  if(signal?.aborted||!section.isConnected)return;
  const session=await client.status(signal);
  if(signal?.aborted||!section.isConnected)return;
- if(!session)throw Error('Sessione non confermata');
+ if(!session||session.loginAttemptId!==loginAttemptId)throw Error('Sessione non correlata alla richiesta');
  status.textContent='Accesso confermato.';
  await onAuthenticated(session);
  });
