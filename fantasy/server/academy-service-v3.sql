@@ -30,7 +30,7 @@ BEGIN
  THEN RAISE EXCEPTION 'level_locked'; END IF;
  SELECT * INTO v_session FROM public.academy_account_sessions_v3 WHERE user_id=p_user AND module_id=v_module AND attempt_id IS NULL AND expires_at>pg_catalog.now() ORDER BY created_at DESC LIMIT 1;
  IF NOT FOUND THEN
-  IF (SELECT pg_catalog.count(*) FROM public.academy_questions WHERE module_id=v_module)<>100 THEN RAISE EXCEPTION 'invalid_catalogue'; END IF;
+  IF (SELECT pg_catalog.count(*) FROM public.academy_questions WHERE module_id=v_module AND pg_catalog.jsonb_array_length(options)=4)<>100 OR (SELECT pg_catalog.count(*) FROM public.academy_questions WHERE module_id=v_module)<>100 THEN RAISE EXCEPTION 'invalid_catalogue'; END IF;
   SELECT pg_catalog.jsonb_agg(item ORDER BY pg_catalog.random()) INTO v_snapshot FROM (
    SELECT pg_catalog.jsonb_build_object('id',q.id,'prompt',q.prompt,'options',s.options,'correct',s.correct,'source',q.source_url,'explanation',q.explanation) item
    FROM public.academy_questions q
@@ -60,6 +60,7 @@ BEGIN
  IF p_user IS NULL OR p_session IS NULL OR p_answers IS NULL OR pg_catalog.jsonb_typeof(p_answers)<>'array' THEN RAISE EXCEPTION 'invalid_request'; END IF;
  IF pg_catalog.jsonb_array_length(p_answers)<>20 THEN RAISE EXCEPTION 'invalid_answers'; END IF;
  IF EXISTS(SELECT 1 FROM pg_catalog.jsonb_array_elements(p_answers) a(v) WHERE pg_catalog.jsonb_typeof(a.v)<>'number' OR a.v::text NOT IN ('0','1','2','3')) THEN RAISE EXCEPTION 'invalid_answers'; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user::text,0));
  SELECT * INTO v_session FROM public.academy_account_sessions_v3 WHERE id=p_session AND user_id=p_user FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'session_unavailable'; END IF;
  IF v_session.attempt_id IS NOT NULL THEN
