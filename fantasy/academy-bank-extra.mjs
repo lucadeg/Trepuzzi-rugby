@@ -4,7 +4,7 @@ export const EXTRA_QUESTIONS=Object.freeze([
     "id": "WR1-21",
     "level": 1,
     "law": 1,
-    "question": "Quale linea divide longitudinalmente le due metà di gioco nella rappresentazione del campo?",
+    "question": "Quale linea separa le due metà del terreno di gioco?",
     "options": [
       "Linea di metà campo",
       "Linea dei 5 metri",
@@ -859,7 +859,7 @@ export const EXTRA_QUESTIONS=Object.freeze([
     "id": "WR3-38",
     "level": 3,
     "law": 20,
-    "question": "Un giocatore batte un calcio libero calciando in aria un pallone che non aveva lasciato le mani. È necessariamente un calcio valido?",
+    "question": "Un giocatore batte un calcio libero con il pallone ancora in mano, senza che questo lasci le mani. Ha completato la ripresa?",
     "options": [
       "No, deve rispettare la definizione e la procedura del calcio",
       "Sì, sempre",
