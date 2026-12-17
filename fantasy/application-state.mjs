@@ -3,13 +3,14 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>v===null||(typeof v==='string'&&uuid.test(v));
 export function createApplicationState({onError=()=>{}}={}){
  if(typeof onError!=='function')throw Error('Error handler non valido');
- const listeners=new Set();let transitioning=false;
+ const listeners=new Set();let transitioning=false,disposed=false;
  let state=Object.freeze({route:'squadra',phase:'idle',scope:null,teamId:null,roundId:null,generation:0});
  let controller=null;
  const replace=patch=>state=Object.freeze({...state,...patch});
  const advance=patch=>{controller?.abort();controller=null;return replace({...patch,generation:state.generation+1})};
  const current=ticket=>ticket!==null&&ticket===controller&&!ticket.signal.aborted;
  const transition=fn=>{
+ if(disposed)throw Error('Store disattivato');
  if(transitioning)throw Error('Transizione rientrante non consentita');
  transitioning=true;const previous=state;
  try{return fn()}finally{
@@ -18,17 +19,18 @@ export function createApplicationState({onError=()=>{}}={}){
  };
  const methods={
  snapshot:()=>state,
- subscribe(listener){if(typeof listener!=='function')throw Error('Sottoscrizione non valida');listeners.add(listener);return ()=>listeners.delete(listener)},
+ subscribe(listener){if(disposed||typeof listener!=='function')throw Error('Sottoscrizione non valida');listeners.add(listener);return ()=>listeners.delete(listener)},
  navigate(route){
  if(!routes.has(route))throw Error('Route non valida');
- advance({route,phase:'loading'});
+ advance({route,phase:'loading',...(route==='academy'?{scope:null,teamId:null,roundId:null}:{})});
  controller=new AbortController();
  return controller;
  },
  resolve(ticket,{scope=null}={}){
- if(!current(ticket))return false;
+ if(!current(ticket)||state.phase!=='loading')return false;
  if(scope!==null&&(typeof scope!=='string'||!scope.trim()))throw Error('Sessione non valida');
  if(state.route!=='academy'&&scope===null)throw Error('Sessione richiesta');
+ if(state.route==='academy'&&scope!==null)throw Error('Route pubblica senza contesto privato');
  const changed=state.scope!==scope;
  replace({scope,phase:'ready',...(changed?{teamId:null,roundId:null}:{})});
  return true;
@@ -51,6 +53,7 @@ export function createApplicationState({onError=()=>{}}={}){
  invalidate(){
  return advance({phase:'idle',scope:null,teamId:null,roundId:null});
  },
+ dispose(){if(disposed)return;transition(()=>{advance({phase:'disposed',scope:null,teamId:null,roundId:null});disposed=true});listeners.clear()},
  isCurrent:current
  };
  for(const name of ['navigate','resolve','fail','selectTeam','selectRound','invalidate']){const fn=methods[name];methods[name]=(...args)=>transition(()=>fn(...args))}
