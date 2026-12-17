@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAuthVerifier} from '../engine/auth-verifier.mjs';
+const id='00000000-0000-4000-8000-000000000001';
+const make=(result)=>createAuthVerifier({getUser:async()=>result});
+test('verified identity only',async()=>assert.deepEqual(await make({data:{user:{id,is_anonymous:false,user_metadata:{role:'admin'}}}})('token'),{id}));
+for(const user of [null,{id,is_anonymous:true},{id},{is_anonymous:false}])test('reject incomplete or anonymous user',async()=>assert.equal(await make({data:{user}})('token'),null));
+for(const status of [401,403])test('reject invalid session',async()=>assert.equal(await make({error:{status}})('token'),null));
+test('auth outage',async()=>assert.rejects(make({error:{status:503,message:'secret'}})('token'),/AUTH_UNAVAILABLE/));
+for(const token of ['',null,'a'.repeat(8193)])test('invalid token never forwarded',async()=>assert.equal(await createAuthVerifier({getUser:async()=>{throw Error('unexpected')}})(token),null));
+test('invalid configuration',()=>assert.throws(()=>createAuthVerifier({}),/INVALID_AUTH_CLIENT/));
