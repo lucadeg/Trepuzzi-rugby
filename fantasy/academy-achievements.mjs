@@ -1,4 +1,4 @@
-import {QUESTIONS,VERSION} from './academy-bank.mjs';
+import {QUESTIONS,VERSION} from './academy-catalog.mjs';
 import {LESSONS,SCENARIOS,VISUAL_VERSION} from './academy-visual-data.mjs';
 import {calendarKeys,normalize} from './academy-practice.mjs';
 const KEY='trepuzzi-academy-achievements:'+VERSION+':'+VISUAL_VERSION;
