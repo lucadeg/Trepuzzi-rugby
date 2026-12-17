@@ -10,3 +10,7 @@ test('all four correct answer positions represented in rewritten questions',()=>
 test('candidate is frozen and leaves source unchanged',()=>{const before=JSON.stringify(QUESTIONS);const next=buildEditorialCandidate(QUESTIONS);assert.equal(JSON.stringify(QUESTIONS),before);assert.ok(Object.isFrozen(next));for(const q of next){assert.ok(Object.isFrozen(q));assert.ok(Object.isFrozen(q.options))}});
 test('rejects duplicate IDs and missing patch targets',()=>{assert.throws(()=>buildEditorialCandidate([...QUESTIONS,QUESTIONS[0]]),/duplicate/);assert.throws(()=>buildEditorialCandidate([]),/missing patch target/)});
 test('editorial status never implies normative approval',()=>{assert.equal(candidate.filter(q=>q.editorialStatus==='draft-rewritten').length,Object.keys(PATCHES).length);assert.ok(candidate.every(q=>['pending','draft-rewritten'].includes(q.editorialStatus)))});
+
+test('patch records and options are frozen',()=>{assert.ok(Object.isFrozen(PATCHES));for(const p of Object.values(PATCHES)){assert.ok(Object.isFrozen(p));assert.ok(Object.isFrozen(p.options))}});
+test('patch mutation throws',()=>{assert.throws(()=>{PATCHES['WR2-04'].options[0]='x'},TypeError);assert.throws(()=>{PATCHES['WR2-04'].correct=3},TypeError)});
+test('inherited property names are not patches',()=>{const extra=['constructor','toString','__proto__'].map(id=>({id,options:['a']}));const result=buildEditorialCandidate([...QUESTIONS,...extra]);assert.ok(result.slice(-3).every(q=>q.editorialStatus==='pending'))});
