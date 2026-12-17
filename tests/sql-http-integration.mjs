@@ -116,8 +116,8 @@ const picks=Array.from({length:15},(_,i)=>({player_id:'10000000-0000-4000-8000-'
 const handler=createHttpHandler(createGateway({verifyToken:async token=>token==='owner'?{id:u}:token==='outsider'?{id:v}:null,commands:createDatabaseCommands(db)}));
 const call=(command,body,token='owner')=>handler(new Request('https://fixture.invalid/api/'+command,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)}));
 await db.exec('set role service_role');
-const a=await call('submitLineup',{roundId:round,picks});if(a.status!==200)throw Error('HTTP_LINEUP '+await a.text());const lineup=(await a.json()).data.id;console.log('PASS HTTP lineup');
-const b=await call('submitLineup',{roundId:round,picks},'outsider');if(b.status!==403)throw Error('HTTP_OWNERSHIP '+await b.text());console.log('PASS HTTP outsider denied');
+const a=await call('submitLineup',{roundId:round,eventKey:'http-lineup',picks});if(a.status!==200)throw Error('HTTP_LINEUP '+await a.text());const lineup=(await a.json()).data.id;console.log('PASS HTTP lineup');
+const b=await call('submitLineup',{roundId:round,eventKey:'http-lineup',picks},'outsider');if(b.status!==403)throw Error('HTTP_OWNERSHIP '+await b.text());console.log('PASS HTTP outsider denied');
 const c=await call('purchase',{tournamentId:t,playerId:p,eventKey:'http-duplicate'});if(c.status!==409)throw Error('HTTP_CONFLICT '+await c.text());console.log('PASS HTTP purchase conflict');
 await db.exec('reset role');
 const row=(await db.query('select user_id from public.fantasy_tournament_lineups where id=$1',[lineup])).rows[0];if(row?.user_id!==u)throw Error('HTTP_READBACK');console.log('PASS HTTP persisted owner');
