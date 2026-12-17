@@ -6,6 +6,8 @@ const name=x=>typeof x==='string'&&x.trim()===x&&x.length>=3&&x.length<=80;
 const events=['try','conversion','penalty','dropGoal','yellowCard','redCard','tackle','assist'];
 export function validPayload(op,p){
  switch(op){
+ case 'draft.configure':return shape(p,['leagueId','teams','rounds','seconds'])&&uuid(p.leagueId)&&ids(p.teams)&&p.teams.length>=2&&p.teams.length<=64&&int(p.rounds,1,1000)&&int(p.seconds,15,3600);
+ case 'draft.pick':return shape(p,['leagueId','teamId','playerId'])&&uuid(p.leagueId)&&uuid(p.teamId)&&uuid(p.playerId);
  case 'buy':case 'sell':return shape(p,['teamId','playerId'])&&uuid(p.teamId)&&uuid(p.playerId);
  case 'lineup.save':return shape(p,['teamId','roundId','starters','reserves','captain'])&&uuid(p.teamId)&&uuid(p.roundId)&&ids(p.starters)&&ids(p.reserves)&&ids([...p.starters,...p.reserves])&&uuid(p.captain)&&p.starters.includes(p.captain);
  case 'knockout.configure':return shape(p,['leagueId','seeds','dates','tieBreak'])&&uuid(p.leagueId)&&ids(p.seeds)&&p.seeds.length>=2&&p.seeds.length<=64&&['manual','higher-seed'].includes(p.tieBreak)&&Array.isArray(p.dates)&&p.dates.length===Math.ceil(Math.log2(p.seeds.length))&&p.dates.every((d,i)=>typeof d==='string'&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString()===d&&(i===0||d>p.dates[i-1]));
