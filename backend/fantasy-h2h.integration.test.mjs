@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout'];
+const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
  await db.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);');
  for(const m of migrations)await db.exec(await readFile(new URL('./fantasy_'+m+'.sql',import.meta.url),'utf8'));
- console.log('PASS 19 migrations');
+ console.log('PASS 20 migrations');
  const users=Array.from({length:65},()=>randomUUID());
  for(const user of users){await q('insert into auth.users(id) values($1)',[user]);await q("insert into fantasy.profiles(user_id,display_name,role) values($1,'QA User','fan')",[user])}
  for(const n of [2,3,4,5,8,16,32,63,64])await t.test(n+' teams',async()=>{
@@ -133,6 +133,17 @@ test('persisted round robin and enrollment fence on disposable database',async t
  }
  assert.equal((await q('select count(*)::int as n from fantasy.draft_skips where league_id=$1',[league]))[0].n,2);
  assert.equal((await q('select sum(balance)::int as n from fantasy.teams where league_id=$1',[league]))[0].n,170);
+ });
+ await t.test('worker least privilege and bounded discovery',async()=>{
+ await db.exec('set role fantasy_draft_worker');
+ try{
+ assert.deepEqual(await q('select * from fantasy.expired_drafts(20)'),[]);
+ await assert.rejects(q('select * from fantasy.expired_drafts(101)'),/invalid batch limit/);
+ await assert.rejects(q('select * from fantasy.draft_config'),/permission denied/);
+ await assert.rejects(q('select fantasy.draft_pick($1,$2,$3,$4,0,$5,$6)',[users[0],randomUUID(),randomUUID(),randomUUID(),randomUUID(),'a'.repeat(64)]),/permission denied/);
+ await assert.rejects(q('select fantasy.resolve_draft_timeout($1,0)',[randomUUID()]),/unavailable/);
+ }finally{await db.exec('reset role')}
+ await db.exec('set role fantasy_api');try{await assert.rejects(q('select * from fantasy.expired_drafts(20)'),/permission denied/)}finally{await db.exec('reset role')}
  });
  }finally{await db.close()}
 });
