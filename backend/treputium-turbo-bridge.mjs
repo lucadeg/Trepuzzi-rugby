@@ -1,7 +1,7 @@
 ﻿const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const errors={FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
-export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,rateLimit,sessionContext,service,admit,hasAdmission,handle}){
+const errors={FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400,FIXTURE_UNAVAILABLE:409,ROSTER_UNAVAILABLE:409,CHALLENGE_EXISTS:409};
+export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,rateLimit,sessionContext,service,admit,hasAdmission,scheduledMatches,handle}){
  if(new URL(origin).origin!==origin||[authenticate,verifyCsrf,rateLimit,sessionContext,handle].some(f=>typeof f!=='function'))throw Error('INVALID_TURBO_BRIDGE');
  if(enabled&&([service?.view,service?.activate,service?.assertJoinable,admit,hasAdmission].some(f=>typeof f!=='function')))throw Error('MISSING_TURBO_ADAPTER');
  return async request=>{
@@ -10,8 +10,8 @@ export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,
   if(!enabled)return reply(503,{code:'TURBO_DISABLED'});
   if(url.origin!==origin||request.headers.get('sec-fetch-site')==='cross-site')return reply(403,{code:'ORIGIN'});
   const match=/^\/api\/fantasy\/turbo\/matches\/([A-Za-z0-9_-]{1,100})(?:\/(join|activate))?$/.exec(url.pathname);
-  const isSession=url.pathname==='/api/fantasy/turbo/session';if((!match&&!isSession)||url.search)return reply(404,{code:'ROUTE'});
-  const [,id,op]=match??[];
+  const isSession=url.pathname==='/api/fantasy/turbo/session',isCreate=url.pathname==='/api/fantasy/turbo/challenges';if((!match&&!isSession&&!isCreate)||url.search)return reply(404,{code:'ROUTE'});
+  const [,id,matchOp]=match??[];const op=isCreate?'create':matchOp;
   if(request.method!==(op?'POST':'GET'))return reply(405,{code:'METHOD'});
   try{
    const session=await authenticate(request);
@@ -19,7 +19,7 @@ export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,
    if(op&&(request.headers.get('origin')!==origin||!await verifyCsrf(session,request.headers.get('x-csrf-token'))))return reply(403,{code:'CSRF'});
    if(!await rateLimit(session.userId))return reply(429,{code:'RATE_LIMIT'});
    const actor=session.userId;
-   if(isSession){const context=await sessionContext(session,request);if(typeof context?.csrf!=='string'||!context.csrf||typeof context.sessionScope!=='string'||!context.sessionScope)return reply(503,{code:'SESSION_CONTEXT'});return reply(200,{csrf:context.csrf,sessionScope:context.sessionScope})}
+   if(isSession){const context=await sessionContext(session,request);if(typeof context?.csrf!=='string'||!context.csrf||typeof context.sessionScope!=='string'||!context.sessionScope)return reply(503,{code:'SESSION_CONTEXT'});return reply(200,{csrf:context.csrf,sessionScope:context.sessionScope,challengesEnabled:typeof scheduledMatches?.create==='function'})}
    let input;
    if(op){
     if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return reply(415,{code:'CONTENT_TYPE'});
@@ -27,6 +27,13 @@ export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,
     const chunks=[];let size=0;for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384){await reader.cancel();return reply(413,{code:'BODY_LIMIT'})}chunks.push(Buffer.from(value))}
     try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return reply(400,{code:'JSON'})}
     if(!input||typeof input!=='object'||Array.isArray(input))return reply(400,{code:'BODY'});
+   }
+   if(op==='create'){
+    if(typeof scheduledMatches?.create!=='function')return reply(503,{code:'CHALLENGES_DISABLED'});
+    if(Object.keys(input).length!==4||Object.keys(input).some(k=>!['fixtureId','opponentId','side','requestId'].includes(k)))return reply(400,{code:'INVALID_REQUEST'});
+    const receipt=await scheduledMatches.create(actor,input);
+    if(typeof receipt?.matchId!=='string'||!/^[a-f0-9]{48}$/.test(receipt.matchId)||typeof receipt.replayed!=='boolean')return reply(503,{code:'SERVICE_UNAVAILABLE'});
+    return reply(200,{matchId:receipt.matchId,replayed:receipt.replayed});
    }
    if(op==='join'){
     if(Object.keys(input).length)return reply(400,{code:'INVALID_REQUEST'});
