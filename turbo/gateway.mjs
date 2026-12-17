@@ -1,5 +1,7 @@
 import {createLeaderboardStreams} from './leaderboard-stream.mjs';
+import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
+const staticAssets=new Map([['/turbo/game-center.html',['game-center.html','text/html; charset=utf-8']],['/turbo/game-center.css',['game-center.css','text/css; charset=utf-8']],['/turbo/game-center-ui.mjs',['game-center-ui.mjs','text/javascript; charset=utf-8']],['/turbo/game-center-client.mjs',['game-center-client.mjs','text/javascript; charset=utf-8']]]);
 const errors={STREAM_LIMIT:429,TOURNAMENT_NOT_FOUND:404,AUCTION_CHANGED:409,PLAYER_POOL_UNAVAILABLE:503,JOIN_REJECTED:409,START_REJECTED:409,BID_REJECTED:409,INVALID_ID:400,FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
 export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness,auctionService,streamOptions}={}){
  if(typeof authenticate!=='function')throw Error('AUTH_REQUIRED');
@@ -10,6 +12,7 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  const ip=ipLimiter?.check(req.socket.remoteAddress??'unknown');if(ip&&!ip.allowed){res.setHeader('Retry-After',ip.retryAfter);return send(429,{error:'RATE_LIMITED'});}
  if(req.method==='GET'&&req.url==='/health/live')return send(200,{status:'ok'});
  if(req.method==='GET'&&req.url==='/health/ready'){let ready=false;try{ready=typeof readiness==='function'&&await readiness()===true;}catch{}return send(ready?200:503,{status:ready?'ready':'unavailable'});}
+ const asset=staticAssets.get(new URL(req.url,'http://localhost').pathname);if(asset){if(req.method!=='GET')return send(405,{error:'METHOD_NOT_ALLOWED'});const body=readFileSync(new URL('./'+asset[0],import.meta.url));res.writeHead(200,{'content-type':asset[1],'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"});res.end(body);return;}
  const actor=await authenticate(req);if(typeof actor!=='string'||!actor)return send(401,{error:'UNAUTHORIZED'});
  const quota=actorLimiter?.check(actor);if(quota&&!quota.allowed){res.setHeader('Retry-After',quota.retryAfter);return send(429,{error:'RATE_LIMITED'});}
  const tournament=/^\/api\/turbo\/tournaments(?:\/([^/]+)(?:\/(join|start|bid|auction|results|roster))?)?$/.exec(new URL(req.url,'http://localhost').pathname);
