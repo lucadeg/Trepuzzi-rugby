@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');
+const fs=require('node:fs');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../fantasy/auth-panel.mjs'),'utf8');
+async function setup(page,scenario){
+ await page.route('https://auth.test/**',async route=>{
+ if(new URL(route.request().url()).pathname==='/auth-panel.mjs')return route.fulfill({contentType:'text/javascript',body:source});
+ return route.fulfill({contentType:'text/html',body:'<main id="root"></main>'});
+ });
+ await page.goto('https://auth.test/');
+ await page.evaluate(async scenario=>{
+ const {renderAuthPanel}=await import('/auth-panel.mjs');
+ const controller=new AbortController();window.controller=controller;
+ window.calls={status:0,proof:0,login:0,confirmed:0};
+ const session={csrf:'fixture',sessionScope:'fixture'};
+ const client={status:async()=>{window.calls.status++;return scenario==='existing'||(scenario==='recover'&&window.calls.status>1)?session:null},login:async()=>{window.calls.login++;throw Error('network')}};
+ const acquireProof=scenario==='disabled'?undefined:async()=>{window.calls.proof++;if(scenario==='cancel')return new Promise(resolve=>{window.finishProof=resolve});return 'fixture'};
+ renderAuthPanel(document.querySelector('#root'),{client,acquireProof,signal:controller.signal,onAuthenticated:()=>{window.calls.confirmed++}});
+ },scenario);
+}
+test('missing provider disables login',async({page})=>{await setup(page,'disabled');await expect(page.getByRole('button')).toBeDisabled()});
+test('existing session avoids provider and login',async({page})=>{await setup(page,'existing');await page.getByRole('button').click();await expect(page.getByRole('status')).toHaveText('Sessione già attiva.');expect(await page.evaluate(()=>window.calls)).toEqual({status:1,proof:0,login:0,confirmed:1})});
+test('uncertain login recovers verified session',async({page})=>{await setup(page,'recover');await page.getByRole('button').click();await expect(page.getByRole('status')).toHaveText('Sessione verificata.');expect(await page.evaluate(()=>window.calls)).toEqual({status:2,proof:1,login:1,confirmed:1})});
+test('failed login does not authenticate',async({page})=>{await setup(page,'failure');await page.getByRole('button').click();await expect(page.getByRole('status')).toContainText('Accesso non confermato');expect(await page.evaluate(()=>window.calls.confirmed)).toBe(0)});
+test('late proof after cancellation cannot trigger login',async({page})=>{await setup(page,'cancel');await page.getByRole('button').click();await expect.poll(()=>page.evaluate(()=>typeof window.finishProof)).toBe('function');await page.evaluate(()=>{window.controller.abort();window.finishProof('fixture')});await expect(page.getByRole('button')).toBeDisabled();expect(await page.evaluate(()=>window.calls.login)).toBe(0)});
