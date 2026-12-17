@@ -1,4 +1,4 @@
-import {QUESTIONS,VERSION} from './academy-bank.mjs';
+import {QUESTIONS,VERSION,PERIODIC_QUESTIONS} from './academy-catalog.mjs';
 import {shuffle,unlocked} from './academy-engine.mjs';
 const KEY='trepuzzi-academy-practice:'+VERSION;
 const validIds=new Set(QUESTIONS.map(q=>q.id));
@@ -34,7 +34,7 @@ export function newPractice(kind,state,scores,date=new Date(),rng=Math.random){
  }else{
   // Fixed public challenge from level 1, same for all learners on the same Rome calendar period.
   const seeded=seedRng(VERSION+':'+kind+':'+period);
-  picked=shuffle(QUESTIONS.filter(q=>q.level===1),seeded).slice(0,kind==='daily'?5:15);
+  picked=shuffle(PERIODIC_QUESTIONS.filter(q=>q.level===1),seeded).slice(0,kind==='daily'?5:15);
  }
  return {kind,period,questions:picked.map(q=>({q,order:shuffle([0,1,2,3],rng)})),answers:[]};
 }
