@@ -79,3 +79,11 @@ export function tickDraw(state,{actorId,now,random}){
  for(const [zone,status] of [['hand','held'],['deck','deck'],['discard','discarded']])for(const c of next[zone])cards[c.id]={...cards[c.id],status};
  return {...state,cards,hands:{...state.hands,[actorId]:{...zones,processed:(zones.processed??0)+due,...Object.fromEntries(['hand','deck','discard'].map(z=>[z,next[z].map(c=>c.id)]))}}};
 }
+
+ // Expiry is explicit and idempotent; historical effects remain available for event scoring.
+export function tickExpiry(state,now){
+ if(!Number.isSafeInteger(now))throw Error('INVALID_CLOCK');
+ let changed=false;const cards={...state.cards};
+ for(const [id,c] of Object.entries(cards))if(c.status==='armed'&&now>=c.expiresAt){cards[id]={...c,status:'expired'};changed=true;}
+ return changed?{...state,cards}:state;
+}
