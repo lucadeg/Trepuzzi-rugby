@@ -16,18 +16,23 @@ async function main(){
  const identity=(await admin.query("select current_database() as db,version() as version,host(inet_server_addr()) as addr")).rows[0];
  if(identity.db!==url.pathname.slice(1)||!['127.0.0.1','::1'].includes(identity.addr)||!/PostgreSQL/.test(identity.version))throw Error('QA identity mismatch');
  const existing=(await admin.query("select nspname from pg_namespace where nspname in ('fantasy','auth')")).rows;
- if(existing.length)throw Error('Fresh QA database required');
+ const resume=process.env.FANTASY_QA_RESUME==='VERIFIED_EXISTING_QA';
+ if(existing.length&&!resume)throw Error('Fresh QA database required');
+ if(resume&&(identity.db!=='fantasy_qa_concurrency'||existing.length!==2))throw Error('Resume identity mismatch');
  const roles=(await admin.query("select rolname from pg_roles where rolname in ('anon','authenticated','fantasy_api','fantasy_draft_worker')")).rows;
+ if(resume&&roles.length!==4)throw Error('Resume roles mismatch');
+ if(!resume){
  if(roles.length)throw Error('Fresh dedicated PostgreSQL cluster required: QA roles already exist');
  await admin.query('create role anon nologin; create role authenticated nologin; create schema auth; create table auth.users(id uuid primary key);');
  for(const m of migrations){await admin.query(await readFile(new URL('./fantasy_'+m+'.sql',import.meta.url),'utf8'));console.log('MIGRATION PASS',m);}
+ }else{console.log('RESUME: existing QA schema; migrations not reapplied');}
  const prepare=createNativeFixtures(admin),results=[];
  for(const [id,kind,run] of scenarios){
  const start=Date.now();
  try{await run({connect,prepare,kind});results.push({id,status:'PASS',ms:Date.now()-start});}
  catch(e){results.push({id,status:'FAIL',ms:Date.now()-start,error:e.message});}
  }
- console.log(JSON.stringify({server:identity.version,migrations:migrations.length,results},null,2));
+ console.log(JSON.stringify({server:identity.version,migrationsApplied:resume?0:migrations.length,resume,results},null,2));
  if(results.some(x=>x.status!=='PASS'))process.exitCode=1;
  }finally{await admin.end();}
 }
