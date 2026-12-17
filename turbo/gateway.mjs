@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
-const errors={FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
-export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness}={}){
+const errors={TOURNAMENT_NOT_FOUND:404,AUCTION_CHANGED:409,PLAYER_POOL_UNAVAILABLE:503,JOIN_REJECTED:409,START_REJECTED:409,BID_REJECTED:409,INVALID_ID:400,FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
+export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness,auctionService}={}){
  if(typeof authenticate!=='function')throw Error('AUTH_REQUIRED');
  return createServer(async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));};
@@ -10,6 +10,8 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  if(req.method==='GET'&&req.url==='/health/ready'){let ready=false;try{ready=typeof readiness==='function'&&await readiness()===true;}catch{}return send(ready?200:503,{status:ready?'ready':'unavailable'});}
  const actor=await authenticate(req);if(typeof actor!=='string'||!actor)return send(401,{error:'UNAUTHORIZED'});
  const quota=actorLimiter?.check(actor);if(quota&&!quota.allowed){res.setHeader('Retry-After',quota.retryAfter);return send(429,{error:'RATE_LIMITED'});}
+ const tournament=/^\/api\/turbo\/tournaments(?:\/([^/]+)(?:\/(join|start|bid|auction|results|roster))?)?$/.exec(new URL(req.url,'http://localhost').pathname);
+ if(tournament&&auctionService){const id=tournament[1]?decodeURIComponent(tournament[1]):null,action=tournament[2];if(req.method==='GET'&&id&&(!action||['auction','results','roster'].includes(action))){const x=auctionService.view(id,actor);return send(200,!action?x:{revision:x.revision,serverTime:x.serverTime,data:action==='roster'?x.state.participants[actor]?.players??[]:x.state[action]});}if(req.method!=='POST'||(id&&!['join','start','bid'].includes(action)))return send(405,{error:'METHOD_NOT_ALLOWED'});if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return send(415,{error:'UNSUPPORTED_MEDIA_TYPE'});let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>maxBytes)return send(413,{error:'PAYLOAD_TOO_LARGE'});chunks.push(chunk);}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'INVALID_JSON'});}if(!b||typeof b!=='object'||Array.isArray(b))return send(400,{error:'INVALID_REQUEST'});if(!id){if(typeof b.id!=='string'||!b.id||b.id.length>128)return send(400,{error:'INVALID_REQUEST'});return send(201,auctionService.create(actor,b.id));}if(!Number.isSafeInteger(b.revision)||b.revision<0)return send(400,{error:'INVALID_REQUEST'});if(action==='join')return send(200,auctionService.join(id,actor,b.revision));if(action==='start')return send(200,await auctionService.start(id,actor,b.revision));if(!Number.isSafeInteger(b.amount)||b.amount<=0||typeof b.playerId!=='string')return send(400,{error:'INVALID_REQUEST'});return send(200,auctionService.bid(id,actor,b.revision,b.amount,b.playerId));}
  const match=/^\/api\/turbo\/matches\/([^/]+)(\/activate)?$/.exec(new URL(req.url,'http://localhost').pathname);
  if(!match)return send(404,{error:'NOT_FOUND'});
  const id=decodeURIComponent(match[1]);
