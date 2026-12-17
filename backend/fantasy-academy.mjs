@@ -7,15 +7,15 @@ const paths=Object.freeze({
 });
 const domainErrors=Object.freeze({invalid_request:400,invalid_answers:400,level_locked:403,catalogue_unavailable:503,session_unavailable:404,session_expired:410,submission_conflict:409,invalid_catalogue:503});
 const json=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-export function createAcademyExecutor({query}){
- if(typeof query!=='function')throw Error('Missing Academy query adapter');
+export function createAcademyExecutor({query,version='v2'}){
+ if(typeof query!=='function'||!['v2','v3'].includes(version))throw Error('Missing Academy query adapter');
  return async (op,userId,input)=>{
   if(!uuid.test(userId??''))throw Error('Invalid verified identity');
   let sql,args;
   switch(op){
-  case 'progress':sql='select public.academy_progress_v2($1::uuid) as value';args=[userId];break;
-  case 'start':sql='select public.academy_start_v2($1::uuid,$2::integer) as value';args=[userId,input.level];break;
-  case 'submit':sql='select public.academy_submit_v2($1::uuid,$2::uuid,$3::jsonb) as value';args=[userId,input.sessionId,JSON.stringify(input.answers)];break;
+  case 'progress':sql=version==='v3'?'select public.academy_progress_v3($1::uuid) as value':'select public.academy_progress_v2($1::uuid) as value';args=[userId];break;
+  case 'start':sql=version==='v3'?'select public.academy_start_v3($1::uuid,$2::integer) as value':'select public.academy_start_v2($1::uuid,$2::integer) as value';args=[userId,input.level];break;
+  case 'submit':sql=version==='v3'?'select public.academy_submit_v3($1::uuid,$2::uuid,$3::jsonb) as value':'select public.academy_submit_v2($1::uuid,$2::uuid,$3::jsonb) as value';args=[userId,input.sessionId,JSON.stringify(input.answers)];break;
   default:throw Error('Invalid Academy operation');
   }
   const r=await query(sql,args);
@@ -24,11 +24,12 @@ export function createAcademyExecutor({query}){
   return v;
  };
 }
-export function createAcademyRoute({origin,enabled=false,authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle}){
- if(new URL(origin).origin!==origin||typeof enabled!=='boolean'||[authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle].some(f=>typeof f!=='function'))throw Error('Invalid Academy route configuration');
+export function createAcademyRoute({origin,enabled=false,version='v2',authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle}){
+ if(new URL(origin).origin!==origin||typeof enabled!=='boolean'||!['v2','v3'].includes(version)||[authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle].some(f=>typeof f!=='function'))throw Error('Invalid Academy route configuration');
  return async request=>{
   const url=new URL(request.url);
-  const op=Object.hasOwn(paths,url.pathname)?paths[url.pathname]:null;
+  const pathname=version==='v3'&&url.pathname.startsWith('/api/fantasy/academy/v3/')?url.pathname.replace('/academy/v3/','/academy/'):version==='v2'?url.pathname:'';
+  const op=Object.hasOwn(paths,pathname)?paths[pathname]:null;
   if(!op)return handle(request);
   if(url.origin!==origin||request.headers.get('sec-fetch-site')==='cross-site')return json(403,{error:'origin'});
   if(!enabled)return json(503,{error:'academy_disabled'});
