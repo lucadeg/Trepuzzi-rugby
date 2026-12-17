@@ -5,3 +5,5 @@ main{max-width:1180px}header{background:#101c30;color:#fff;border-radius:20px;pa
 .pitch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;padding:12px;background:#edf3ee;border-radius:12px}.pitch>div{min-width:0}fieldset{min-width:0;border:1px solid #cbd5e1;border-radius:12px}#lineupPanel{border:1px solid #cbd5e1}#lineupPanel button{margin:4px 0}
 
 .skip-link{position:absolute;left:16px;top:8px;transform:translateY(-200%);padding:12px;background:white;z-index:10}.skip-link:focus{transform:none}main:focus{outline:none}
+
+.game-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.game-nav a{display:inline-block;padding:10px 12px;border:1px solid currentColor;border-radius:6px;overflow-wrap:anywhere}.game-nav a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
