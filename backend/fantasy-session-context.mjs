@@ -11,7 +11,7 @@ export function createSessionContext({secret,verifyCsrf}){
  return async (session,request)=>{
  const token=cookie(request,'__Host-fantasy'),csrf=cookie(request,'__Host-fantasy-csrf');
  if(!token||!csrf||!session?.userId||!await verifyCsrf(session,csrf))return null;
- return {csrf,sessionScope:createHmac('sha256',key).update(JSON.stringify([session.userId,token])).digest('base64url')};
+ return {...(typeof session.loginAttemptId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(session.loginAttemptId)?{loginAttemptId:session.loginAttemptId}:{}),csrf,sessionScope:createHmac('sha256',key).update(JSON.stringify([session.userId,token])).digest('base64url')};
  };
 }
 export function csrfCookie(csrf,ttlSeconds){
