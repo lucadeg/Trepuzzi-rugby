@@ -94,5 +94,17 @@ const outcome=await pending;if(!outcome.ok)throw outcome.e;
 const actual=await db.query('select starts_game_second from public.fantasy_tournament_card_activations where inventory_id=$1',[fresh]);
 if(actual.rows.length!==1||actual.rows[0].starts_game_second!==62)throw Error('CLOCK_RACE_READBACK_FAIL');
 console.log('PASS concurrent clock update and activation uses committed second 62');
+const staleCard=(await db.query("insert into public.fantasy_card_inventory(tournament_id,user_id,card_id) values($1,$2,'fixture-card') returning id",[t,u])).rows[0].id;
+const player2='10000000-0000-4000-8000-000000000012';
+await db.query("select fantasy_private.ingest_match_clock($1,63,4,'stale-race-clock',clock_timestamp(),true)",[match]);
+await db.query('begin');
+await db.query('select 1 from public.fantasy_tournament_members where tournament_id=$1 and user_id=$2 for update',[t,u]);
+const delayed=other.query("select fantasy_private.activate_card_from_clock($1,$2,$3,$4,'stale-race-card')",[staleCard,latest,player2,u]).then(x=>({ok:true,x}),e=>({ok:false,e}));
+await new Promise(r=>setTimeout(r,5500));
+await db.query('commit');
+const rejected=await delayed;if(rejected.ok||!rejected.e.message.includes('CLOCK_STALE'))throw Error('STALE_RACE_FAIL');
+const rollback=await db.query('select (select count(*) from public.fantasy_card_consumptions where inventory_id=$1) as consumed,(select count(*) from public.fantasy_tournament_card_activations where inventory_id=$1) as activated',[staleCard]);
+if(Number(rollback.rows[0].consumed)!==0||Number(rollback.rows[0].activated)!==0)throw Error('STALE_ROLLBACK_FAIL');
+console.log('PASS stale clock after lock wait rolls back activation and consumption');
 }
 }finally{await Promise.allSettled([db.end(),other.end()]);await pg.stop();}
