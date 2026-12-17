@@ -11,7 +11,7 @@ import {createTurboBridge} from './treputium-turbo-bridge.mjs';
 import {createPublicAuthRoute} from './treputium-public-auth.mjs';
 import {createVerifiedPublicIdentity} from './treputium-public-identity.mjs';
 
-export function createFantasyApplication({origin,root,query,verifyIdentity,sessionSecret,resolveTeam,ttlSeconds=3600,limit=60,allowLogin=async()=>false,academyEnabled=false,academyAccountEnabled=false,academyRankingEnabled=false,academyBadgesEnabled=false,turboEnabled=false,turboService,turboAdmit,turboHasAdmission,scheduledMatches,publicAuthEnabled=false,publicAuthProvider,allowPublicAuth,publicAuthSiteKey}){
+export function createFantasyApplication({origin,root,query,verifyIdentity,sessionSecret,resolveTeam,ttlSeconds=3600,limit=60,allowLogin=async()=>false,academyEnabled=false,academyAccountEnabled=false,academyRankingEnabled=false,academyBadgesEnabled=false,turboEnabled=false,turboService,turboAdmit,turboHasAdmission,scheduledMatches,matchmaking,publicAuthEnabled=false,publicAuthProvider,allowPublicAuth,publicAuthSiteKey}){
  if(typeof query!=='function'||typeof verifyIdentity!=='function'||typeof resolveTeam!=='function')throw Error('Missing application adapters');
  if(publicAuthEnabled&&(typeof publicAuthSiteKey!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(publicAuthSiteKey)))throw Error('CAPTCHA_CONFIGURATION_REQUIRED');
  const identity=publicAuthEnabled?createVerifiedPublicIdentity({getUser:publicAuthProvider?.getUser,query}):verifyIdentity;
@@ -23,7 +23,7 @@ export function createFantasyApplication({origin,root,query,verifyIdentity,sessi
  const api=createFantasyHandler({origin,...security,rateLimit:store.rateLimit,execute,read,sessionContext});
  const academy=createAcademyRoute({origin,enabled:academyEnabled,...security,rateLimit:store.rateLimit,sessionContext,execute:createAcademyExecutor({query}),handle:api});
  const account=createAcademyRoute({origin,enabled:academyAccountEnabled,rankingEnabled:academyRankingEnabled,badgesEnabled:academyBadgesEnabled,version:'v3',...security,rateLimit:store.rateLimit,sessionContext,execute:createAcademyExecutor({query,version:'v3'}),handle:academy});
- const turbo=createTurboBridge({origin,enabled:turboEnabled,...security,rateLimit:store.rateLimit,sessionContext,service:turboService,admit:turboAdmit,hasAdmission:turboHasAdmission,scheduledMatches,handle:account});
+ const turbo=createTurboBridge({origin,enabled:turboEnabled,...security,rateLimit:store.rateLimit,sessionContext,service:turboService,admit:turboAdmit,hasAdmission:turboHasAdmission,scheduledMatches,matchmaking,handle:account});
  const handle=createAuthHandler({origin,store,security,allowLogin,handle:turbo});
  const publicHandle=createPublicAuthRoute({origin,enabled:publicAuthEnabled,provider:publicAuthProvider,allowAttempt:allowPublicAuth,security,store,handle});
  const server=createFantasyServer({origin,root,handle:publicHandle,publicAuthSiteKey:publicAuthEnabled?publicAuthSiteKey:undefined});
