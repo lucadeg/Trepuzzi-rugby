@@ -138,3 +138,47 @@ test('visual lesson fits mobile viewport and passes automated accessibility audi
  const result=await new AxeBuilder({page}).include('.academy').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
  expect(result.violations).toEqual([]);
 });
+
+test('achievement dashboard starts empty and goal persists after reload',async({page})=>{
+ await open(page);await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
+ await expect(page.locator('.academy-badge-grid article')).toHaveCount(14);
+ await expect(page.locator('.academy-badge.earned')).toHaveCount(0);
+ await page.getByLabel('Giorni di allenamento desiderati').selectOption('7');
+ await page.getByRole('button',{name:'Salva obiettivo'}).click();
+ await expect(page.getByRole('status')).toHaveText('Obiettivo salvato nel browser.');
+ await page.reload();await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
+ await expect(page.getByLabel('Giorni di allenamento desiderati')).toHaveValue('7');
+});
+test('daily completion grants badge and one unique study day',async({page})=>{
+ await open(page);
+ for(let run=0;run<2;run++){
+  await page.getByRole('button',{name:'Avvia quiz giornaliero'}).click();
+  for(let i=1;i<=5;i++){
+   const prompt=await page.locator('.academy > p').first().textContent();
+   const q=questions.find(q=>q.question===prompt);expect(q).toBeTruthy();
+   await page.locator('.academy-choices').getByRole('button',{name:q.options[q.correct],exact:true}).click();
+   await page.getByRole('button',{name:i===5?'Risultato':'Prossima domanda',exact:true}).click();
+  }
+  await page.getByRole('button',{name:'Torna ai livelli',exact:true}).click();
+ }
+ await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
+ await expect(page.locator('.academy-badge.earned').filter({has:page.getByRole('heading',{name:'Sfida del giorno',exact:true})})).toHaveCount(1);
+ await expect(page.locator('.academy-goal')).toContainText('1/3 giorni di allenamento');
+});
+test('visual badge counts visited stages once',async({page})=>{
+ await open(page);await page.getByRole('button',{name:'Formazione visiva',exact:true}).click();
+ await page.getByRole('button',{name:'Apri lezione: Il terreno di gioco'}).click();
+ await page.getByRole('button',{name:'Fase successiva'}).click();
+ await page.getByRole('button',{name:'Fase precedente'}).click();
+ await page.getByRole('button',{name:'Tutte le lezioni'}).click();
+ await page.getByRole('button',{name:'Torna ai livelli',exact:true}).click();
+ await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
+ await expect(page.locator('.academy-badge').filter({has:page.getByRole('heading',{name:'Lettore del gioco',exact:true})})).toContainText('2/18');
+});
+test('badge dashboard fits mobile and passes automated accessibility audit',async({page})=>{
+ await page.setViewportSize({width:320,height:780});await open(page);
+ await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ const result=await new AxeBuilder({page}).include('.academy').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+ expect(result.violations).toEqual([]);
+});
