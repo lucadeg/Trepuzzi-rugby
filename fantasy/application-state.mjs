@@ -1,14 +1,24 @@
 const routes=new Set(['squadra','mercato','formazione','leghe','classifica','social','notifiche','academy','academy-account','academy-registered']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId=v=>v===null||(typeof v==='string'&&uuid.test(v));
-export function createApplicationState(){
+export function createApplicationState({onError=()=>{}}={}){
+ if(typeof onError!=='function')throw Error('Error handler non valido');
+ const listeners=new Set();let transitioning=false;
  let state=Object.freeze({route:'squadra',phase:'idle',scope:null,teamId:null,roundId:null,generation:0});
  let controller=null;
  const replace=patch=>state=Object.freeze({...state,...patch});
  const advance=patch=>{controller?.abort();controller=null;return replace({...patch,generation:state.generation+1})};
  const current=ticket=>ticket!==null&&ticket===controller&&!ticket.signal.aborted;
- return Object.freeze({
+ const transition=fn=>{
+ if(transitioning)throw Error('Transizione rientrante non consentita');
+ transitioning=true;const previous=state;
+ try{return fn()}finally{
+ try{if(state!==previous)for(const listener of [...listeners]){if(!listeners.has(listener))continue;try{listener(state,previous)}catch(error){try{onError(error)}catch{}}}}finally{transitioning=false}
+ }
+ };
+ const methods={
  snapshot:()=>state,
+ subscribe(listener){if(typeof listener!=='function')throw Error('Sottoscrizione non valida');listeners.add(listener);return ()=>listeners.delete(listener)},
  navigate(route){
  if(!routes.has(route))throw Error('Route non valida');
  advance({route,phase:'loading'});
@@ -42,5 +52,7 @@ export function createApplicationState(){
  return advance({phase:'idle',scope:null,teamId:null,roundId:null});
  },
  isCurrent:current
- });
+ };
+ for(const name of ['navigate','resolve','fail','selectTeam','selectRound','invalidate']){const fn=methods[name];methods[name]=(...args)=>transition(()=>fn(...args))}
+ return Object.freeze(methods);
 }
