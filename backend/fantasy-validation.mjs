@@ -8,6 +8,7 @@ export function validPayload(op,p){
  switch(op){
  case 'buy':case 'sell':return shape(p,['teamId','playerId'])&&uuid(p.teamId)&&uuid(p.playerId);
  case 'lineup.save':return shape(p,['teamId','roundId','starters','reserves','captain'])&&uuid(p.teamId)&&uuid(p.roundId)&&ids(p.starters)&&ids(p.reserves)&&ids([...p.starters,...p.reserves])&&uuid(p.captain)&&p.starters.includes(p.captain);
+ case 'h2h.rounds':return shape(p,['leagueId','dates'])&&uuid(p.leagueId)&&Array.isArray(p.dates)&&p.dates.length>=1&&p.dates.length<=63&&p.dates.every((d,i)=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString()===d&&(i===0||d>p.dates[i-1]));
  case 'h2h.configure':return shape(p,['leagueId','win','draw','loss'])&&uuid(p.leagueId)&&[p.win,p.draw,p.loss].every(v=>int(v,0,100))&&p.win>p.draw&&p.draw>=p.loss;
  case 'invite.issue':return shape(p,['leagueId','inviteeId','days'])&&uuid(p.leagueId)&&uuid(p.inviteeId)&&int(p.days,1,30);
  case 'invite.revoke':return shape(p,['leagueId','inviteeId'])&&uuid(p.leagueId)&&uuid(p.inviteeId);
