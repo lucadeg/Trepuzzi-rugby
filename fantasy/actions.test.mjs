@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createActions} from './actions.mjs';
+let n=0;
+const client=(fetcher,extra={})=>createActions({base:'/api',origin:'https://example.test',csrf:'fixture',sessionScope:'fixture-'+(++n),fetcher,...extra});
+const ok=(version=2)=>new Response(JSON.stringify({ok:true,version}));
+test('reject foreign origin',()=>assert.throws(()=>client(async()=>ok(),{base:'https://other.test/api'})));
+test('require session scope',()=>assert.throws(()=>client(async()=>ok(),{sessionScope:''})));
+test('reject invalid social action',()=>assert.throws(()=>client(async()=>ok()).social('invalid','p',null,1)));
+test('confirmed mutation emits event',async()=>{let event;const a=client(async()=>ok(),{bus:{emit:(...args)=>event=args}});await a.social('follow','p',null,1);assert.deepEqual(event,['community.changed',2])});
+test('retry retains key across clients',async()=>{const keys=[];const scope='retry-fixture';const fetcher=async(u,o)=>{keys.push(o.headers['Idempotency-Key']);if(keys.length===1)throw Error('network');return ok()};await assert.rejects(client(fetcher,{sessionScope:scope}).social('follow','p',null,1));await client(fetcher,{sessionScope:scope}).social('follow','p',null,1);assert.equal(keys[0],keys[1])});
+test('uncertain mutation blocks different action',async()=>{const a=client(async()=>{throw Error('network')});await assert.rejects(a.social('follow','p',null,1));await assert.rejects(a.social('follow','q',null,1),/riconciliare/)});
+test('concurrent mutation blocked',async()=>{let release;const a=client(()=>new Promise(r=>release=r));const first=a.social('follow','p',null,1);await assert.rejects(a.social('follow','p',null,1),/corso/);release(ok());await first});
+test('authoritative reconciliation clears pending',async()=>{let key;const a=client(async(u,o)=>{if(u.pathname.endsWith('/reconcile'))return new Response(JSON.stringify({key,status:'committed',version:2}));key=o.headers['Idempotency-Key'];throw Error('network')});await assert.rejects(a.social('follow','p',null,1));assert.equal((await a.reconcile()).status,'committed');assert.equal((await a.reconcile()).status,'clear')});
+test('ambiguous reconciliation retains pending',async()=>{const a=client(async(u)=>{if(u.pathname.endsWith('/reconcile'))return new Response(JSON.stringify({status:'unknown'}));throw Error('network')});await assert.rejects(a.social('follow','p',null,1));await assert.rejects(a.reconcile());await assert.rejects(a.social('follow','q',null,1),/riconciliare/)});
+test('sessions isolated',async()=>{await assert.rejects(client(async()=>{throw Error('network')}).social('follow','p',null,1));await client(async()=>ok()).social('follow','q',null,1)});
