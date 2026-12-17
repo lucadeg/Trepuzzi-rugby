@@ -62,6 +62,7 @@ export function createAcademyRoute({origin,enabled=false,version='v2',rankingEna
     const data=await execute(op,session.userId,input);
     return json(200,{...data,csrf:context.csrf,sessionScope:context.sessionScope});
    }
+   if(op==='badges'){const context=await sessionContext(session,request);if(!context?.sessionScope)return json(503,{error:'session_context'});const data=await execute(op,session.userId,input);return json(200,{...data,sessionScope:context.sessionScope})}
    const data=await execute(op,session.userId,input);
    return json(200,data);
   }catch(e){const code=e?.code==='P0001'&&Object.hasOwn(domainErrors,e.message)?e.message:'service_unavailable';return json(domainErrors[code]??503,{error:code})}
