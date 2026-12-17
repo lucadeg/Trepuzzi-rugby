@@ -6,8 +6,8 @@ import {createGateway} from './gateway.mjs';
 export function createRuntime({database,clock=Date.now,ipLimit=120,actorLimit=60}={}){
  if(typeof database!=='string'||!database||database===':memory:')throw Error('PERSISTENT_DATABASE_REQUIRED');
  const store=new MatchStore(database);let sessions;
- try{sessions=new SessionStore(database,{clock});const service=new MatchService(store,{clock});const server=createGateway(service,{authenticate:req=>sessions.authenticate(req),ipLimiter:new RateLimiter({limit:ipLimit,clock}),actorLimiter:new RateLimiter({limit:actorLimit,clock})});
+ try{sessions=new SessionStore(database,{clock});const service=new MatchService(store,{clock});let draining=false;const server=createGateway(service,{readiness:()=>!draining&&store.db.prepare('SELECT 1 AS ok').get().ok===1&&sessions.db.prepare('SELECT 1 AS ok').get().ok===1,authenticate:req=>sessions.authenticate(req),ipLimiter:new RateLimiter({limit:ipLimit,clock}),actorLimiter:new RateLimiter({limit:actorLimit,clock})});
  let closing;
- return {server,store,sessions,close(){return closing??=new Promise((resolve,reject)=>{const finish=()=>{try{sessions.close();store.close();resolve();}catch(e){reject(e);}};if(server.listening)server.close(err=>err?reject(err):finish());else finish();});}};
+ return {server,store,sessions,close(){draining=true;return closing??=new Promise((resolve,reject)=>{const finish=()=>{try{sessions.close();store.close();resolve();}catch(e){reject(e);}};if(server.listening)server.close(err=>err?reject(err):finish());else finish();});}};
  }catch(e){sessions?.close();store.close();throw e;}
 }
