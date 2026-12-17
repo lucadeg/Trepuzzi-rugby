@@ -6,6 +6,7 @@ const eventTypes=['team.changed','market.changed','lineup.changed','league.chang
 export function createStateCoordinator({onError=()=>{}}={}){
  const state=createApplicationState({onError}),cache=createCacheInvalidation(),bus=createEventBus(onError);
  let disposed=false;
+ const externalSubscriptions=new Set();
  const unsubscribeState=state.subscribe((next,previous)=>{
  if(next.scope!==previous.scope)cache.setScope(next.scope);
  else if(next.teamId!==previous.teamId||next.roundId!==previous.roundId){
@@ -29,12 +30,12 @@ export function createStateCoordinator({onError=()=>{}}={}){
  bus.emit(type,version);return true;
  }});
  },
- subscribe(type,listener){assertActive();return bus.subscribe(type,listener)},
+ subscribe(type,listener){assertActive();const unsubscribe=bus.subscribe(type,listener);const remove=()=>{unsubscribe();externalSubscriptions.delete(remove)};externalSubscriptions.add(remove);return remove},
  dispose(){
  if(disposed)return;
  disposed=true;
  unsubscribeState();for(const unsubscribe of subscriptions)unsubscribe();
- cache.setScope(null);state.invalidate();
+ cache.setScope(null);state.dispose();for(const unsubscribe of [...externalSubscriptions])unsubscribe();
  }
  });
 }
