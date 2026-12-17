@@ -1,0 +1,249 @@
+{
+  "version": "11.0-draft",
+  "status": "proposed",
+  "currency": "virtual",
+  "actions": [
+    {
+      "id": "starter",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "substitute",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "minute",
+      "points": 0.05,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "full_match",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "try",
+      "points": 5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "assist",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "conversion",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "penalty_goal",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "drop_goal",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "line_break",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "defender_beaten",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "metre",
+      "points": 0.05,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "offload",
+      "points": 0.75,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "pass",
+      "points": 0.1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "key_pass",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "tackle",
+      "points": 0.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "dominant_tackle",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "turnover",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "interception",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "try_saved",
+      "points": 4,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "scrum_won",
+      "points": 0.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "scrum_penalty_won",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "lineout_won",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "lineout_steal",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "kick_5022",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "contestable_kick_recovered",
+      "points": 2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "support",
+      "points": 0.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "defensive_cover",
+      "points": 0.75,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "decoy",
+      "points": 0.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "reposition",
+      "points": 0.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "penalty_conceded",
+      "points": -1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "yellow",
+      "points": -3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "red",
+      "points": -8,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "missed_tackle",
+      "points": -0.75,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "possession_lost",
+      "points": -1.5,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "pass_intercepted",
+      "points": -2,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "team_win",
+      "points": 3,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    },
+    {
+      "id": "team_draw",
+      "points": 1,
+      "unit": "occurrence",
+      "requiresVerifiedEvidence": true
+    }
+  ],
+  "modes": [
+    "classic",
+    "head_to_head",
+    "live_battle",
+    "auction_draft",
+    "daily",
+    "custom"
+  ],
+  "constraints": {
+    "retroactiveCards": false,
+    "realMoney": false,
+    "missingData": "unknown",
+    "rulesLockedAtCompetitionStart": true
+  }
+}
