@@ -16,6 +16,10 @@ export function createPostgresExecutor({query,resolveTeam,resolveRound}){
  }else if(operation==='league.create'){
  if(version!==0)throw Error('INVALID_INITIAL_VERSION');
  sql='select fantasy.create_league($1,$2,$3,$4::uuid[],$5,$6,$7,$8,$9::jsonb,$10,$11) as receipt';args=[u,p.name,p.mode,ids(p.championships),p.rules.budget,p.rules.maxRoster,p.rules.lineupSize,p.maxTeams,JSON.stringify(p.weights),k,hash];
+ }else if(operation==='draft.configure'){
+ sql='select fantasy.configure_draft($1,$2,$3::uuid[],$4,$5,$6,$7,$8) as receipt';args=[u,id(p.leagueId),ids(p.teams),p.rounds,p.seconds,version,k,hash];
+ }else if(operation==='draft.pick'){
+ sql='select fantasy.draft_pick($1,$2,$3,$4,$5,$6,$7) as receipt';args=[u,id(p.leagueId),id(p.teamId),id(p.playerId),version,k,hash];
  }else if(operation==='knockout.configure'){
  sql='select fantasy.configure_knockout($1,$2,$3::uuid[],$4::timestamptz[],$5,$6,$7,$8) as receipt';args=[u,id(p.leagueId),ids(p.seeds),p.dates,p.tieBreak,version,k,hash];
  }else if(operation==='h2h.rounds'){
