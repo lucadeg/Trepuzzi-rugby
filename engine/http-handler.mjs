@@ -3,7 +3,7 @@ export function createHttpHandler(dispatch){
  if(typeof dispatch!=='function')throw new TypeError('INVALID_DISPATCH');
  return async function handle(request){
   const requestId=randomUUID();
-  const respond=(status,body)=>new Response(JSON.stringify({...body,requestId}),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-request-id':requestId}});
+  const respond=(status,body)=>new Response(JSON.stringify({...body,requestId}),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-request-id':requestId,...(status===429?{'retry-after':'60'}:{})}});
   try{
    if(request.method!=='POST')return respond(405,{code:'METHOD_NOT_ALLOWED'});
    if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return respond(415,{code:'UNSUPPORTED_MEDIA_TYPE'});
