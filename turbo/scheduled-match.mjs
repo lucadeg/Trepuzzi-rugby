@@ -27,6 +27,11 @@ export class ScheduledMatchService{
   const existing=this.store.findChallenge(actor,requestId);
   if(existing){if(existing.fixtureId!==fixtureId||existing.opponentId!==opponentId||existing.side!==side)throw Error('REQUEST_CONFLICT');return {matchId:existing.matchId,replayed:true}}
   if(await this.eligibleOpponent(actor,opponentId)!==true)throw Error('FORBIDDEN');
+  const prepared=await this.prepare(actor,{fixtureId,opponentId,side,requestId});
+  return this.store.createChallenge(prepared);
+ }
+ async prepare(actor,{fixtureId,opponentId,side,requestId}){
+  if(![actor,fixtureId,opponentId,requestId].every(v=>uuid.test(v??''))||actor===opponentId||!['home','away'].includes(side))throw Error('INVALID_REQUEST');
   const fixture=await this.loadFixture(fixtureId);
   const now=this.clock();
   if(!fixture||fixture.id!==fixtureId||fixture.status!=='scheduled'||!Number.isSafeInteger(fixture.kickoff)||fixture.kickoff<=now||fixture.kickoff>now+7*86400000||typeof fixture.sourceUri!=='string'||!fixture.sourceUri.startsWith('https://'))throw Error('FIXTURE_UNAVAILABLE');
@@ -42,6 +47,6 @@ export class ScheduledMatchService{
    const active=r.active.map(targetId),profiles=Object.fromEntries(active.map(id=>[id,state.targets[id]]));validatePositions(active,profiles);
    state.rosters[owner]={active,bench:r.bench.map(targetId),eligible:r.players.map(targetId),captainId:null,reserveCardId:null};
   }
-  return this.store.createChallenge({actor,requestId,fixtureId,opponentId,side,matchId:id,snapshot:createSnapshot(state)});
+  return {actor,requestId,fixtureId,opponentId,side,matchId:id,snapshot:createSnapshot(state)};
  }
 }
