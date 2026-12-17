@@ -11,9 +11,16 @@ function roster(side){
  return {players,active,bench:players.filter(p=>!p.starter)};
 }
 export class ScheduledMatchService{
- constructor(store,{loadFixture,eligibleOpponent,clock=Date.now,entropy=()=>randomBytes(24).toString('hex')}={}){
+ constructor(store,{loadFixture,eligibleOpponent,listFixtures,listOpponents,clock=Date.now,entropy=()=>randomBytes(24).toString('hex')}={}){
   if(typeof loadFixture!=='function'||typeof eligibleOpponent!=='function')throw Error('SCHEDULED_MATCH_ADAPTER_REQUIRED');
-  this.store=store;this.loadFixture=loadFixture;this.eligibleOpponent=eligibleOpponent;this.clock=clock;this.entropy=entropy;
+  this.listFixtures=listFixtures;this.listOpponents=listOpponents;this.store=store;this.loadFixture=loadFixture;this.eligibleOpponent=eligibleOpponent;this.clock=clock;this.entropy=entropy;
+ }
+ async options(actor){
+ if(!uuid.test(actor)||typeof this.listFixtures!=='function'||typeof this.listOpponents!=='function')throw Error('OPTIONS_UNAVAILABLE');
+ const [candidates,opponents]=await Promise.all([this.listFixtures(this.clock()),this.listOpponents(actor)]);
+ const fixtures=[];
+ for(const item of candidates){const f=await this.loadFixture(item.id);try{if(!f||f.status!=='scheduled'||f.kickoff<=this.clock()||f.kickoff>this.clock()+604800000||!f.sourceUri?.startsWith('https://'))continue;const h=roster(f.home),a=roster(f.away);if(f.home.clubId===f.away.clubId||new Set([...h.players,...a.players].map(p=>p.id)).size!==h.players.length+a.players.length)continue;fixtures.push({id:f.id,kickoff:f.kickoff,home:item.home,away:item.away})}catch(e){if(e.message!=='ROSTER_UNAVAILABLE')throw e}}
+ return {fixtures,opponents};
  }
  async create(actor,{fixtureId,opponentId,side,requestId}){
   if(![actor,fixtureId,opponentId,requestId].every(v=>uuid.test(v??''))||actor===opponentId||!['home','away'].includes(side))throw Error('INVALID_REQUEST');

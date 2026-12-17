@@ -10,7 +10,7 @@ export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,
   if(!enabled)return reply(503,{code:'TURBO_DISABLED'});
   if(url.origin!==origin||request.headers.get('sec-fetch-site')==='cross-site')return reply(403,{code:'ORIGIN'});
   const match=/^\/api\/fantasy\/turbo\/matches\/([A-Za-z0-9_-]{1,100})(?:\/(join|activate))?$/.exec(url.pathname);
-  const isSession=url.pathname==='/api/fantasy/turbo/session',isCreate=url.pathname==='/api/fantasy/turbo/challenges';if((!match&&!isSession&&!isCreate)||url.search)return reply(404,{code:'ROUTE'});
+  const isSession=url.pathname==='/api/fantasy/turbo/session',isCreate=url.pathname==='/api/fantasy/turbo/challenges',isOptions=url.pathname==='/api/fantasy/turbo/options';if((!match&&!isSession&&!isCreate&&!isOptions)||url.search)return reply(404,{code:'ROUTE'});
   const [,id,matchOp]=match??[];const op=isCreate?'create':matchOp;
   if(request.method!==(op?'POST':'GET'))return reply(405,{code:'METHOD'});
   try{
@@ -20,6 +20,7 @@ export function createTurboBridge({origin,enabled=false,authenticate,verifyCsrf,
    if(!await rateLimit(session.userId))return reply(429,{code:'RATE_LIMIT'});
    const actor=session.userId;
    if(isSession){const context=await sessionContext(session,request);if(typeof context?.csrf!=='string'||!context.csrf||typeof context.sessionScope!=='string'||!context.sessionScope)return reply(503,{code:'SESSION_CONTEXT'});return reply(200,{csrf:context.csrf,sessionScope:context.sessionScope,challengesEnabled:typeof scheduledMatches?.create==='function'})}
+   if(isOptions){if(typeof scheduledMatches?.options!=='function')return reply(503,{code:'OPTIONS_UNAVAILABLE'});return reply(200,await scheduledMatches.options(actor))}
    let input;
    if(op){
     if(request.headers.get('content-type')?.split(';')[0].trim()!=='application/json')return reply(415,{code:'CONTENT_TYPE'});

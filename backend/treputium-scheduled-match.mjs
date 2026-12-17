@@ -1,6 +1,14 @@
 ﻿export function createScheduledMatchAdapters({registryQuery,profileQuery}){
  if(typeof registryQuery!=='function'||typeof profileQuery!=='function')throw Error('REGISTRY_ADAPTER_REQUIRED');
  return Object.freeze({
+ async listOpponents(actor){
+ const r=await profileQuery("select b.user_id as id,b.display_name as name from fantasy.profiles b where b.user_id<>$1 and exists(select 1 from fantasy.follows f where f.actor_id=$1 and f.target_id=b.user_id) and exists(select 1 from fantasy.follows f where f.actor_id=b.user_id and f.target_id=$1) and not exists(select 1 from fantasy.blocks x where (x.actor_id=$1 and x.target_id=b.user_id) or (x.actor_id=b.user_id and x.target_id=$1)) order by b.display_name,b.user_id limit 100",[actor]);
+ return r.rows;
+ },
+ async listFixtures(now){
+ const r=await registryQuery("select m.id,m.kickoff,h.name as home,a.name as away from public.sport_match_registry m join public.sport_seasons s on s.id=m.season_id join public.sport_competitions c on c.id=s.competition_id join public.sport_clubs h on h.id=m.home_club_id join public.sport_clubs a on a.id=m.away_club_id where m.status='scheduled' and m.kickoff>$1 and m.kickoff<=$2 and c.verified and c.format='xv' and h.verified and a.verified order by m.kickoff,m.id limit 100",[new Date(now).toISOString(),new Date(now+604800000).toISOString()]);
+ return r.rows;
+ },
  async eligibleOpponent(actor,opponent){
   const r=await profileQuery("select exists(select 1 from fantasy.profiles a join fantasy.profiles b on b.user_id=$2 where a.user_id=$1 and exists(select 1 from fantasy.follows f where f.actor_id=$1 and f.target_id=$2) and exists(select 1 from fantasy.follows f where f.actor_id=$2 and f.target_id=$1) and not exists(select 1 from fantasy.blocks x where (x.actor_id=$1 and x.target_id=$2) or (x.actor_id=$2 and x.target_id=$1))) as ok",[actor,opponent]);return r?.rows?.[0]?.ok===true;
  },
