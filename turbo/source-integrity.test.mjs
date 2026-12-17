@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {verifySourcePayload,decodeVerifiedSource} from './source-integrity.mjs';
+const hash=b=>createHash('sha256').update(b).digest('hex');
+test('valid original bytes and independent copy',()=>{const b=Buffer.from('{"value":12}');const copy=verifySourcePayload(b,hash(b));assert.deepEqual(decodeVerifiedSource(b,hash(b)),{value:12});b[0]=0;assert.equal(copy[0],123)});
+test('tampering and malformed digest rejected',()=>{const b=Buffer.from('{"value":12}');assert.throws(()=>verifySourcePayload(Buffer.from('{"value":13}'),hash(b)),/SOURCE_DIGEST_MISMATCH/);assert.throws(()=>verifySourcePayload(b,'abc'),/INVALID_SOURCE_PAYLOAD/);assert.throws(()=>verifySourcePayload(Buffer.alloc(0),hash(Buffer.alloc(0))),/INVALID_SOURCE_PAYLOAD/)});
+test('invalid JSON and invalid UTF8 rejected after verification',()=>{for(const b of [Buffer.from('{'),Buffer.from([0xff])])assert.throws(()=>decodeVerifiedSource(b,hash(b)),/INVALID_SOURCE_JSON/)});
