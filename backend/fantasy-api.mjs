@@ -1,3 +1,4 @@
+import {validPayload} from './fantasy-validation.mjs';
 import {createHash} from 'node:crypto';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const canonical=v=>Array.isArray(v)?v.map(canonical):v!==null&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
@@ -26,6 +27,7 @@ export function createFantasyHandler({origin,authenticate,verifyCsrf,rateLimit,e
  }
  const routes={'/api/fantasy/market/buy':'buy','/api/fantasy/market/sell':'sell','/api/fantasy/lineups/save':'lineup.save','/api/fantasy/leagues/create':'league.create','/api/fantasy/leagues/join':'league.join','/api/fantasy/community/follow':'community.follow','/api/fantasy/community/unfollow':'community.unfollow','/api/fantasy/community/block':'community.block','/api/fantasy/community/unblock':'community.unblock','/api/fantasy/community/report':'community.report'};
  const operation=Object.hasOwn(routes,path)?routes[path]:null;if(!operation)return json(404,{code:'ROUTE'});
+ if(!validPayload(operation,payload))return json(400,{code:'INVALID_PAYLOAD'});
  const key=request.headers.get('idempotency-key'),match=/^"(0|[1-9][0-9]*)"$/.exec(request.headers.get('if-match')||'');
  if(!key||!uuid.test(key)||!match||!Number.isSafeInteger(Number(match[1])))return json(400,{code:'TRANSACTION_HEADERS'});
  const version=Number(match[1]);
