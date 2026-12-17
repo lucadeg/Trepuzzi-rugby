@@ -12,9 +12,18 @@ export function renderAuthPanel(root,{client,acquireProof,signal,onAuthenticated
  if(busy||button.disabled||signal?.aborted||!section.isConnected)return;
  busy=true;button.disabled=true;status.textContent='Autenticazione in corso…';
  try{
+ const existing=await client.status(signal);
+ if(signal?.aborted||!section.isConnected)return;
+ if(existing){status.textContent='Sessione già attiva.';await onAuthenticated(existing);return}
  const proof=await acquireProof({signal});
  if(signal?.aborted||!section.isConnected)return;
- await client.login(proof);
+ try{await client.login(proof)}catch(error){
+ if(signal?.aborted||!section.isConnected)return;
+ const recovered=await client.status(signal);
+ if(signal?.aborted||!section.isConnected)return;
+ if(!recovered)throw error;
+ status.textContent='Sessione verificata.';await onAuthenticated(recovered);return
+ }
  if(signal?.aborted||!section.isConnected)return;
  const session=await client.status(signal);
  if(signal?.aborted||!section.isConnected)return;
