@@ -25,7 +25,7 @@ export function createFantasyServer({origin,handle,root}){
  const base=await realpath(root);const file=await realpath(resolve(base,relative));if(!file.startsWith(base+sep))return send(404,'Not found');
  const canonicalRelative=file.slice(base.length+1).split(sep).join('/');
  if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(canonicalRelative)||canonicalRelative.startsWith('fantasy/server/')||canonicalRelative.split('/').some(x=>x.startsWith('.'))||canonicalRelative.endsWith('.test.mjs'))return send(404,'Not found');
- return send(200,await readFile(file),type);
+ const body=await readFile(file);if(relative==='fantasy/index.html'){const html=body.toString('utf8');if(!html.includes('</head>')||/<meta\s+[^>]*name=["']fantasy-api["']/i.test(html))return send(500,'Invalid game configuration');return send(200,html.replace('</head>','<meta name="fantasy-api" content="/api/fantasy"></head>'),type)}return send(200,body,type);
  }catch(e){if(!res.headersSent)send(e?.code==='ENOENT'?404:500,'Request failed');else res.destroy()}
  });
 }
