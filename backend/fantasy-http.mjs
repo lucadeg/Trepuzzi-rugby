@@ -20,9 +20,11 @@ export function createFantasyServer({origin,handle,root}){
  if(!['GET','HEAD'].includes(req.method))return send(405,'Method not allowed');
  const pathname=decodeURIComponent(url.pathname);
  const relative=pathname==='/fantasy/'?'fantasy/index.html':pathname.slice(1);
- if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(relative)||relative.split('/').some(x=>x==='..'||x.startsWith('.'))||relative.endsWith('.test.mjs'))return send(404,'Not found');
+ if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(relative)||relative.split('/').some(x=>x==='..'||x.startsWith('.'))||relative.startsWith('fantasy/server/')||relative.endsWith('.test.mjs'))return send(404,'Not found');
  const type=mime[extname(relative)];if(!type)return send(404,'Not found');
  const base=await realpath(root);const file=await realpath(resolve(base,relative));if(!file.startsWith(base+sep))return send(404,'Not found');
+ const canonicalRelative=file.slice(base.length+1).split(sep).join('/');
+ if(!/^(fantasy|assets)\/[A-Za-z0-9_./-]+$/.test(canonicalRelative)||canonicalRelative.startsWith('fantasy/server/')||canonicalRelative.split('/').some(x=>x.startsWith('.'))||canonicalRelative.endsWith('.test.mjs'))return send(404,'Not found');
  return send(200,await readFile(file),type);
  }catch(e){if(!res.headersSent)send(e?.code==='ENOENT'?404:500,'Request failed');else res.destroy()}
  });
