@@ -63,16 +63,16 @@ begin
 end $$;
 revoke all on function fantasy.configure_draft(uuid,uuid,uuid[],integer,integer,bigint,uuid,text) from public,anon,authenticated;
 grant execute on function fantasy.configure_draft(uuid,uuid,uuid[],integer,integer,bigint,uuid,text) to fantasy_api;
-create function fantasy.draft_guard() returns trigger language plpgsql security invoker set search_path=pg_catalog,fantasy as $
+create function fantasy.draft_guard() returns trigger language plpgsql security invoker set search_path=pg_catalog,fantasy as $$
 begin
  perform 1 from fantasy.leagues where id=new.league_id for update;
  if exists(select 1 from fantasy.draft_config where league_id=new.league_id) then raise exception 'draft registration closed';end if;
  return new;
-end $;
+end $$;
 create trigger draft_guard before insert on fantasy.teams for each row execute function fantasy.draft_guard();
 revoke all on function fantasy.draft_guard() from public,anon,authenticated;
 create function fantasy.draft_pick(p_user uuid,p_league uuid,p_team uuid,p_player uuid,p_version bigint,p_key uuid,p_hash text) returns jsonb
-language plpgsql security definer set search_path=pg_catalog,fantasy as $
+language plpgsql security definer set search_path=pg_catalog,fantasy as $$
 declare d fantasy.draft_config%rowtype;t fantasy.teams%rowtype;prior fantasy.transactions%rowtype;n integer;idx integer;expected uuid;cost bigint;receipt jsonb;
 begin
  if p_user is null or p_league is null or p_team is null or p_player is null or p_key is null or p_version is null or p_hash is null or p_hash !~ '^[0-9a-f]{64} then raise exception 'invalid request';end if;
@@ -102,11 +102,11 @@ begin
  insert into fantasy.transactions(user_id,idempotency_key,operation,request_hash,status,version,response) values(p_user,p_key,'draft.pick',p_hash,'committed',d.version,receipt);
  insert into fantasy.audit_log(actor_id,operation,entity_id) values(p_user,'draft.pick',p_player);
  return receipt;
-end $;
+end $$;
 revoke all on function fantasy.draft_pick(uuid,uuid,uuid,uuid,bigint,uuid,text) from public,anon,authenticated;
 grant execute on function fantasy.draft_pick(uuid,uuid,uuid,uuid,bigint,uuid,text) to fantasy_api;
 create or replace function fantasy.market_mutate(p_user uuid,p_team uuid,p_player uuid,p_operation text,p_version bigint,p_key uuid,p_hash text)
-returns jsonb language plpgsql security invoker set search_path=pg_catalog,fantasy as $
+returns jsonb language plpgsql security invoker set search_path=pg_catalog,fantasy as $$
 declare t fantasy.teams%rowtype; l fantasy.leagues%rowtype; p fantasy.players%rowtype; prior fantasy.transactions%rowtype; cost bigint; result jsonb;
 begin
  if p_user is null or p_team is null or p_player is null or p_key is null or p_version is null or p_version<0 or p_operation is null or p_operation not in ('buy','sell') or p_hash is null or p_hash !~ '^[0-9a-f]{64} then raise exception 'invalid request'; end if;
@@ -140,5 +140,5 @@ begin
  insert into fantasy.transactions(user_id,idempotency_key,operation,request_hash,status,version,response) values(p_user,p_key,p_operation,p_hash,'committed',t.version,result);
  insert into fantasy.audit_log(actor_id,operation,entity_id) values(p_user,'market.'||p_operation,t.id);
  return result;
-end $;
+end $$;
 commit;
