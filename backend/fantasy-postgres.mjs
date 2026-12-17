@@ -16,6 +16,8 @@ export function createPostgresExecutor({query,resolveTeam,resolveRound}){
  }else if(operation==='league.create'){
  if(version!==0)throw Error('INVALID_INITIAL_VERSION');
  sql='select fantasy.create_league($1,$2,$3,$4::uuid[],$5,$6,$7,$8,$9::jsonb,$10,$11) as receipt';args=[u,p.name,p.mode,ids(p.championships),p.rules.budget,p.rules.maxRoster,p.rules.lineupSize,p.maxTeams,JSON.stringify(p.weights),k,hash];
+ }else if(operation==='h2h.rounds'){
+ sql='select fantasy.initialize_h2h_rounds($1,$2,$3::timestamptz[],$4,$5,$6) as receipt';args=[u,id(p.leagueId),p.dates,version,k,hash];
  }else if(operation==='h2h.configure'){
  sql='select fantasy.configure_h2h($1,$2,$3,$4,$5,$6,$7,$8) as receipt';args=[u,id(p.leagueId),p.win,p.draw,p.loss,version,k,hash];
  }else if(['invite.issue','invite.revoke'].includes(operation)){
