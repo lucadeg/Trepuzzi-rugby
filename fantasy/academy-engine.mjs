@@ -1,7 +1,7 @@
-import {QUESTIONS, LEVELS, VERSION} from './academy-bank.mjs';
+import {QUESTIONS, LEVELS, VERSION, SESSION_SIZE} from './academy-catalog.mjs';
 export const PASS=16;
 export function shuffle(values,rng=Math.random){const out=[...values];for(let i=out.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
-export function newAttempt(level,rng=Math.random){if(!Number.isInteger(level)||level<1||level>LEVELS.length)throw Error('Livello non valido');return {level,questions:shuffle(QUESTIONS.filter(q=>q.level===level),rng).map(q=>({q,order:shuffle([0,1,2,3],rng)})),answers:[]}}
+export function newAttempt(level,rng=Math.random,history={}){if(!Number.isInteger(level)||level<1||level>LEVELS.length)throw Error('Livello non valido');return {level,questions:shuffle(QUESTIONS.filter(q=>q.level===level),rng).sort((a,b)=>Number(Boolean(history[a.id]))-Number(Boolean(history[b.id]))).slice(0,SESSION_SIZE).map(q=>({q,order:shuffle([0,1,2,3],rng)})),answers:[]}}
 export function answer(attempt,index){if(!attempt||!Number.isInteger(index)||index<0||index>3||attempt.answers.length>=attempt.questions.length)throw Error('Risposta non valida');const entry=attempt.questions[attempt.answers.length];const chosen=entry.order[index];return {...attempt,answers:[...attempt.answers,{id:entry.q.id,chosen,correct:chosen===entry.q.correct}]}}
 export function result(attempt){const score=attempt.answers.filter(a=>a.correct).length;return {score,total:attempt.questions.length,complete:attempt.answers.length===attempt.questions.length,passed:attempt.answers.length===attempt.questions.length&&score>=PASS}}
 export function readProgress(storage){try{const raw=JSON.parse(storage.getItem('trepuzzi-academy:'+VERSION)||'{}');const scores={};for(let level=1;level<=5;level++){const v=raw?.[level];if(Number.isInteger(v)&&v>=0&&v<=20)scores[level]=v}return scores}catch{return {}}}
