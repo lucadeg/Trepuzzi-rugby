@@ -31,6 +31,14 @@ await assert.rejects(()=>publish(data,'d'.repeat(64),[]),/INVALID_RESULTS/);pass
 await assert.rejects(()=>publish({...data,events:[]},'d'.repeat(64),results),/STALE_PROJECTION/);pass('stale input denied');
 await db.exec('reset role');for(const role of ['anon','authenticated']){await db.exec('set role '+role);await assert.rejects(()=>publish(data,'d'.repeat(64),results),e=>e.code==='42501');await db.exec('reset role');pass(role+' publish denied');}
 
+await apply('fantasy_score_dirty');pass('dirty queue migration');
+const dirty=()=>db.query('select generation::text as generation from fantasy_private.score_dirty_rounds where round_id=$1',[r]);
+const action="insert into public.sport_match_actions(match_id,player_id,source_event_key,revision,action_code,game_second,quantity,status,source_uri) values ($1,$2,'dirty-test',$3,'tackle',60,1,$4,'https://example.invalid')";
+await db.query(action,[match,p,1,'verified']);assert.equal((await dirty()).rows[0].generation,'1');pass('new action marks round');
+await db.query(action,[match,p,2,'void']);assert.equal((await dirty()).rows[0].generation,'2');pass('void revision increments generation');
+await db.exec('begin');await db.query(action,[match,p,3,'verified']);await db.exec('rollback');assert.equal((await dirty()).rows[0].generation,'2');pass('rollback preserves generation');
+for(const role of ['anon','authenticated','service_role']){await db.exec('set role '+role);await assert.rejects(()=>dirty(),e=>e.code==='42501');await db.exec('reset role');pass(role+' dirty queue direct access denied');}
+
 `;
 if(!source.includes(marker))throw Error('FIXTURE_MARKER');
 await import('data:text/javascript;base64,'+Buffer.from(source.replace(marker,checks+marker).replace("from '@electric-sql/pglite'","from '"+import.meta.resolve('@electric-sql/pglite')+"'")).toString('base64'));
