@@ -13,6 +13,8 @@ export function createAcademyExecutor({query,version='v2'}){
   if(!uuid.test(userId??''))throw Error('Invalid verified identity');
   let sql,args;
   switch(op){
+  case 'ranking':if(version!=='v3')throw Error('Invalid version');sql='select public.academy_ranking_v3($1::uuid,$2::text) as value';args=[userId,input.period];break;
+  case 'ranking-consent':if(version!=='v3')throw Error('Invalid version');sql='select public.academy_ranking_consent_v3($1::uuid,$2::boolean) as value';args=[userId,input.enabled];break;
   case 'progress':sql=version==='v3'?'select public.academy_progress_v3($1::uuid) as value':'select public.academy_progress_v2($1::uuid) as value';args=[userId];break;
   case 'start':sql=version==='v3'?'select public.academy_start_v3($1::uuid,$2::integer) as value':'select public.academy_start_v2($1::uuid,$2::integer) as value';args=[userId,input.level];break;
   case 'submit':sql=version==='v3'?'select public.academy_submit_v3($1::uuid,$2::uuid,$3::jsonb) as value':'select public.academy_submit_v2($1::uuid,$2::uuid,$3::jsonb) as value';args=[userId,input.sessionId,JSON.stringify(input.answers)];break;
@@ -24,33 +26,36 @@ export function createAcademyExecutor({query,version='v2'}){
   return v;
  };
 }
-export function createAcademyRoute({origin,enabled=false,version='v2',authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle}){
+export function createAcademyRoute({origin,enabled=false,version='v2',rankingEnabled=false,authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle}){
  if(new URL(origin).origin!==origin||typeof enabled!=='boolean'||!['v2','v3'].includes(version)||[authenticate,verifyCsrf,rateLimit,sessionContext,execute,handle].some(f=>typeof f!=='function'))throw Error('Invalid Academy route configuration');
  return async request=>{
   const url=new URL(request.url);
   const pathname=version==='v3'&&url.pathname.startsWith('/api/fantasy/academy/v3/')?url.pathname.replace('/academy/v3/','/academy/'):version==='v2'?url.pathname:'';
-  const op=Object.hasOwn(paths,pathname)?paths[pathname]:null;
+  const op=version==='v3'&&pathname==='/api/fantasy/academy/ranking'?'ranking':version==='v3'&&pathname==='/api/fantasy/academy/ranking-consent'?'ranking-consent':Object.hasOwn(paths,pathname)?paths[pathname]:null;
+  const read=['progress','ranking'].includes(op);
   if(!op)return handle(request);
   if(url.origin!==origin||request.headers.get('sec-fetch-site')==='cross-site')return json(403,{error:'origin'});
-  if(!enabled)return json(503,{error:'academy_disabled'});
-  if(request.method!==(op==='progress'?'GET':'POST'))return json(405,{error:'method_not_allowed'});
-  if(op!=='progress'&&request.headers.get('origin')!==origin)return json(403,{error:'origin'});
+  if(!enabled||(['ranking','ranking-consent'].includes(op)&&rankingEnabled!==true))return json(503,{error:'academy_disabled'});
+  if(request.method!==(read?'GET':'POST'))return json(405,{error:'method_not_allowed'});
+  if(!read&&request.headers.get('origin')!==origin)return json(403,{error:'origin'});
   try{
    const session=await authenticate(request);
    if(!session||!uuid.test(session.userId??''))return json(401,{error:'authentication_required'});
-   if(op!=='progress'&&!await verifyCsrf(session,request.headers.get('x-csrf-token')))return json(403,{error:'csrf'});
+   if(!read&&!await verifyCsrf(session,request.headers.get('x-csrf-token')))return json(403,{error:'csrf'});
    if(!await rateLimit(session.userId))return json(429,{error:'rate_limit'});
    let input={};
-   if(op!=='progress'){
+   if(op==='ranking'){const period=url.searchParams.get('period');if(!['all','week','month'].includes(period)||[...url.searchParams].length!==1)return json(400,{error:'invalid_request'});input={period}}
+   if(!read){
     if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return json(415,{error:'content_type'});
     const reader=request.body?.getReader();if(!reader)return json(400,{error:'invalid_request'});
     let size=0;const chunks=[];try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();return json(413,{error:'body_limit'})}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
     try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{return json(400,{error:'invalid_request'})}
     if(!input||typeof input!=='object'||Array.isArray(input))return json(400,{error:'invalid_request'});
+    if(op==='ranking-consent'&&(Object.keys(input).length!==1||typeof input.enabled!=='boolean'))return json(400,{error:'invalid_request'});
     if(op==='start'&&(Object.keys(input).length!==1||!Number.isInteger(input.level)||input.level<1||input.level>5))return json(400,{error:'invalid_request'});
     if(op==='submit'&&(Object.keys(input).length!==2||typeof input.sessionId!=='string'||!uuid.test(input.sessionId)||!Array.isArray(input.answers)||input.answers.length!==20||input.answers.some(a=>!Number.isInteger(a)||a<0||a>3)))return json(400,{error:'invalid_answers'});
    }
-   if(op==='progress'){
+   if(read){
     const context=await sessionContext(session,request);if(!context?.csrf||!context?.sessionScope)return json(503,{error:'session_context'});
     const data=await execute(op,session.userId,input);
     return json(200,{...data,csrf:context.csrf,sessionScope:context.sessionScope});
