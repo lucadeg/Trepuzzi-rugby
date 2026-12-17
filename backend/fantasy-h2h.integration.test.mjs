@@ -6,13 +6,13 @@ import {randomUUID} from 'node:crypto';
 import {createFantasyHandler} from './fantasy-api.mjs';
 import {createPostgresExecutor} from './fantasy-postgres.mjs';
 import {createReadExecutor} from './fantasy-read.mjs';
-const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker'];
+const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker','lock_order'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
  try{
  await db.exec('create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);');
  for(const m of migrations)await db.exec(await readFile(new URL('./fantasy_'+m+'.sql',import.meta.url),'utf8'));
- console.log('PASS 20 migrations');
+ console.log('PASS '+migrations.length+' migrations');
  const users=Array.from({length:65},()=>randomUUID());
  for(const user of users){await q('insert into auth.users(id) values($1)',[user]);await q("insert into fantasy.profiles(user_id,display_name,role) values($1,'QA User','fan')",[user])}
  for(const n of [2,3,4,5,8,16,32,63,64])await t.test(n+' teams',async()=>{
@@ -159,6 +159,20 @@ test('persisted round robin and enrollment fence on disposable database',async t
  await db.exec('set role fantasy_draft_worker');
  try{const rows=await q('select * from fantasy.expired_drafts(20)');assert.equal(rows.length,1);assert.equal(rows[0].league_id,league);const result=(await q('select fantasy.resolve_draft_timeout($1,$2) as receipt',[league,rows[0].version]))[0].receipt;assert.equal(result.playerId,players[0]);assert.deepEqual(await q('select * from fantasy.expired_drafts(20)'),[]);}finally{await db.exec('reset role')}
  assert.equal((await q('select balance::int as n from fantasy.teams where id=$1',[teams[0]]))[0].n,90);
+ });
+ await t.test('league-first market and lineup preserve ledger and permissions',async()=>{
+ const league=randomUUID(),champ=randomUUID(),team=randomUUID(),player=randomUUID(),round=randomUUID(),hash='a'.repeat(64);
+ await q("insert into fantasy.championships(id,name,season,source_url) values($1,'QA Lock','2026','https://example.invalid')",[champ]);
+ await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA Lock','classic',100,2,1,10,'{}')",[league,users[0]]);
+ await q('insert into fantasy.league_championships values($1,$2)',[league,champ]);
+ await q("insert into fantasy.teams(id,league_id,owner_id,name,balance) values($1,$2,$3,'QA Team',100)",[team,league,users[0]]);
+ await q("insert into fantasy.players(id,championship_id,display_name,source_key,price,active) values($1,$2,'QA Player','lock',10,true)",[player,champ]);
+ await q("insert into fantasy.rounds(id,league_id,number,locks_at) values($1,$2,1,clock_timestamp()+interval '1 day')",[round,league]);
+ const buy=(u,k)=>q("select fantasy.market_mutate($1,$2,$3,'buy',0,$4,$5) as receipt",[u,team,player,k,hash]);
+ const save=(u,k)=>q("select fantasy.save_lineup($1,$2,$3,$4::uuid[],$5::uuid[],$6,1,$7,$8) as receipt",[u,team,round,[player],[],player,k,hash]);
+ await db.exec('set role fantasy_api');
+ try{await assert.rejects(buy(users[1],randomUUID()),/team unavailable/);const k=randomUUID(),a=(await buy(users[0],k))[0].receipt;assert.equal(a.balance,90);assert.deepEqual((await buy(users[0],k))[0].receipt,a);await assert.rejects(save(users[1],randomUUID()),/team unavailable/);const sk=randomUUID(),s=(await save(users[0],sk))[0].receipt;assert.equal(s.version,2);assert.deepEqual((await save(users[0],sk))[0].receipt,s);await assert.rejects(q("select fantasy.market_mutate($1,$2,$3,'sell',2,$4,$5)",[users[0],team,player,randomUUID(),hash]),/player assigned to lineup/);}finally{await db.exec('reset role')}
+ assert.equal((await q('select balance::int as n from fantasy.teams where id=$1',[team]))[0].n,90);
  });
  await t.test('draft API persisted snapshot and replay',async()=>{
  const league=randomUUID(),champ=randomUUID(),teams=[randomUUID(),randomUUID()],players=[randomUUID(),randomUUID()],origin='https://qa.test';
