@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSessionClient} from './session-client.mjs';
+const origin='https://example.test';
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
+const setup=fetcher=>createSessionClient({origin,base:'/api/fantasy',fetcher});
+test('rejects foreign and noncanonical endpoints',()=>{for(const base of ['https://other.test/api/fantasy','/wrong','/api/fantasy?x=1'])assert.throws(()=>createSessionClient({origin,base}),/Endpoint/)});
+test('login sends proof only to same-origin endpoint',async()=>{const c=setup(async(url,options)=>{assert.equal(url.href,origin+'/api/fantasy/auth/login');assert.equal(options.credentials,'same-origin');assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');assert.deepEqual(JSON.parse(options.body),{proof:'fixture'});return json({ok:true})});assert.equal(await c.login('fixture'),true)});
+test('rejects missing proof before dispatch',async()=>{await assert.rejects(setup(()=>assert.fail('dispatch')).login(''),/Identità/)});
+test('login requires authoritative confirmation',async()=>{await assert.rejects(setup(async()=>json({ok:false})).login('fixture'),/non confermato/)});
+test('status validates session context',async()=>{assert.deepEqual(await setup(async()=>json({csrf:'x',sessionScope:'y'})).status(),{csrf:'x',sessionScope:'y'});await assert.rejects(setup(async()=>json({csrf:'x'})).status(),/non verificata/)});
+test('status handles expired session',async()=>assert.equal(await setup(async()=>json({},401)).status(),null));
+test('logout sends CSRF and requires confirmation',async()=>{const c=setup(async(url,options)=>{assert.equal(url.href,origin+'/api/fantasy/auth/logout');assert.equal(options.headers['X-CSRF-Token'],'fixture');assert.equal(options.method,'POST');return json({ok:true})});assert.equal(await c.logout('fixture'),true)});
+test('logout accepts authoritative expired session',async()=>assert.equal(await setup(async()=>json({},401)).logout('fixture'),true));
+test('logout uncertainty is not success',async()=>{await assert.rejects(setup(async()=>json({},503)).logout('fixture'),/503/);await assert.rejects(setup(async()=>json({ok:false})).logout('fixture'),/non confermata/);await assert.rejects(setup(()=>assert.fail('dispatch')).logout(''),/non verificata/)});
