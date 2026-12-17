@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createIdentityAdapter} from './identity-adapter.mjs';
+test('rejects missing provider',()=>assert.throws(()=>createIdentityAdapter({}),TypeError));
+test('returns provider proof unchanged',async()=>assert.equal(await createIdentityAdapter({requestProof:async()=> 'proof'}).acquireProof(),'proof'));
+test('rejects malformed proofs',async()=>{for(const proof of [null,123,'','   ','x'.repeat(12001)])await assert.rejects(createIdentityAdapter({requestProof:async()=>proof}).acquireProof(),/non valida/)});
+test('accepts maximum proof length',async()=>assert.equal((await createIdentityAdapter({requestProof:async()=> 'x'.repeat(12000)}).acquireProof()).length,12000));
+test('pre-aborted request never invokes provider',async()=>{const c=new AbortController();c.abort();let calls=0;const a=createIdentityAdapter({requestProof:async()=>{calls++;return 'proof'}});await assert.rejects(a.acquireProof({signal:c.signal}),{name:'AbortError'});assert.equal(calls,0)});
+test('rejects concurrent request and releases lock',async()=>{let resolve;const a=createIdentityAdapter({requestProof:()=>new Promise(r=>{resolve=r})});const first=a.acquireProof();await assert.rejects(a.acquireProof(),/già in corso/);resolve('one');assert.equal(await first,'one');const next=a.acquireProof();resolve('two');assert.equal(await next,'two')});
+test('rejects late proof after cancellation',async()=>{const c=new AbortController();let resolve;const a=createIdentityAdapter({requestProof:({signal})=>{assert.equal(signal,c.signal);return new Promise(r=>{resolve=r})}});const p=a.acquireProof({signal:c.signal});c.abort();resolve('proof');await assert.rejects(p,{name:'AbortError'})});
+test('recovers after provider rejection',async()=>{let calls=0;const a=createIdentityAdapter({requestProof:async()=>{if(++calls===1)throw Error('offline');return 'proof'}});await assert.rejects(a.acquireProof(),/offline/);assert.equal(await a.acquireProof(),'proof')});
