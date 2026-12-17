@@ -19,3 +19,13 @@ test('changed session denied and quota failure preserved',async()=>{
  const limited=createTurboClient({base,origin,fetcher:async(url)=>url.endsWith('/session')?json(context):json({code:'MONTHLY_LIMIT'},402)});
  await limited.session();await assert.rejects(limited.join('match'),e=>e.status===402&&e.message==='MONTHLY_LIMIT');
 });
+test('matchmaking client validates session, inputs and shared receipt',async()=>{
+ const f='00000000-0000-4000-8000-000000000001',r='00000000-0000-4000-8000-000000000002',calls=[];
+ const client=createTurboClient({base,origin,fetcher:async(url,options)=>{calls.push({url,options});return json(url.endsWith('/session')?context:url.endsWith('/cancel')?{cancelled:true}:{state:'paired',expires:123,matchId:'a'.repeat(48)})}});
+ await assert.rejects(client.matchmakingJoin(f,r),/SESSION/);await client.session();
+ await assert.rejects(client.matchmakingJoin('bad',r),/INVALID_REQUEST/);
+ assert.equal((await client.matchmakingJoin(f,r)).matchId,'a'.repeat(48));assert.equal(calls[1].options.headers['X-CSRF-Token'],'token');
+ await client.matchmakingStatus(f);assert.deepEqual(JSON.parse(calls[2].options.body),{fixtureId:f});
+ assert.equal((await client.matchmakingCancel(f,r)).cancelled,true);
+ const invalid=createTurboClient({base,origin,fetcher:async(url)=>json(url.endsWith('/session')?context:{state:'paired',expires:123,matchId:null})});await invalid.session();await assert.rejects(invalid.matchmakingStatus(f),/INVALID_RECEIPT/);
+});
