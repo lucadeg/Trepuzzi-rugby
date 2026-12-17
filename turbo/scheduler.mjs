@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {restoreSnapshot} from './snapshot.mjs';
 import {drawDue} from './domain.mjs';
-export function advanceMatch(store,id,now,{entropy=()=>randomBytes(32).toString('hex')}={}){
+function advanceOnce(store,id,now,{entropy=()=>randomBytes(32).toString('hex')}={}){
  if(!Number.isSafeInteger(now))throw Error('INVALID_CLOCK');
  let snapshot=store.load(id),state=restoreSnapshot(snapshot);
  const clock=state.matchClock;if(!clock||now<clock.start)return snapshot;
@@ -17,3 +17,5 @@ export function advanceMatch(store,id,now,{entropy=()=>randomBytes(32).toString(
  }
  return snapshot;
 }
+
+export function advanceMatch(store,id,now,options={}){const retries=options.retries??3;if(!Number.isInteger(retries)||retries<0||retries>10)throw Error('INVALID_RETRIES');for(let i=0;;i++){try{return advanceOnce(store,id,now,options)}catch(e){if(e.message!=='REVISION_CONFLICT'||i>=retries)throw e;}}}
