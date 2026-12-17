@@ -25,7 +25,7 @@ test.afterAll(async()=>{if(server){server.closeAllConnections();await new Promis
 async function open(page){await page.goto(base+'#academy');await expect(page.getByRole('heading',{name:'Rugby Academy',exact:true}).last()).toBeVisible()}
 for(const width of [320,390,1280])test('Academy responsive and navigation '+width,async({page})=>{
  await page.setViewportSize({width,height:900});await open(page);
- await expect(page.locator('.academy-levels article')).toHaveCount(5);
+ await expect(page.locator('.academy-level-cards article')).toHaveCount(5);
  await expect(page.getByRole('link',{name:'Rugby Academy'})).toHaveAttribute('aria-current','page');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
  await page.getByRole('button',{name:'Studia e inizia'}).click();
@@ -63,4 +63,44 @@ test('Academy accessibility home and active quiz',async({page})=>{
  await open(page);
  const audit=async()=>expect((await new AxeBuilder({page}).include('.academy').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()).violations).toEqual([]);
  await audit();await page.getByRole('button',{name:'Studia e inizia'}).click();await audit();
+});
+
+test('daily challenge has five questions and local result',async({page})=>{
+ await open(page);
+ await page.getByRole('button',{name:'Avvia quiz giornaliero'}).click();
+ for(let i=1;i<=5;i++){
+  const prompt=await page.locator('.academy > p').first().textContent();
+  const q=questions.find(q=>q.question===prompt);expect(q).toBeTruthy();
+  await page.locator('.academy-choices').getByRole('button',{name:q.options[q.correct],exact:true}).click();
+  await page.getByRole('button',{name:i===5?'Risultato':'Prossima domanda',exact:true}).click();
+ }
+ await expect(page.getByRole('heading',{name:'Allenamento completato'})).toBeVisible();
+ await expect(page.getByText('5/5 · 100%',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Torna ai livelli',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Studia e inizia'})).toHaveCount(1);
+ await page.reload();await expect(page.getByText('Miglior risultato locale: 5/5',{exact:true})).toBeVisible();
+});
+test('adaptive review uses real errors from daily training',async({page})=>{
+ await open(page);await expect(page.getByRole('button',{name:'Avvia ripasso adattivo'})).toBeDisabled();
+ await page.getByRole('button',{name:'Avvia quiz giornaliero'}).click();
+ for(let i=1;i<=5;i++){
+  const prompt=await page.locator('.academy > p').first().textContent();
+  const q=questions.find(q=>q.question===prompt);expect(q).toBeTruthy();
+  const wrong=q.options.find((_,index)=>index!==q.correct);
+  await page.locator('.academy-choices').getByRole('button',{name:wrong,exact:true}).click();
+  await page.getByRole('button',{name:i===5?'Risultato':'Prossima domanda',exact:true}).click();
+ }
+ await page.getByRole('button',{name:'Torna ai livelli',exact:true}).click();
+ await expect(page.getByText('5 quesiti da ripassare.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Avvia ripasso adattivo'}).click();
+ await expect(page.getByRole('heading',{name:'Ripasso adattivo · Domanda 1/5'})).toBeVisible();
+});
+test('weekly challenge and topic statistics',async({page})=>{
+ await open(page);
+ await page.getByRole('button',{name:'Avvia challenge settimanale'}).click();
+ await expect(page.getByRole('heading',{name:'Challenge settimanale · Domanda 1/15'})).toBeVisible();
+ await page.getByRole('button',{name:'Abbandona allenamento'}).click();
+ await page.getByRole('button',{name:'Statistiche per argomento'}).click();
+ await expect(page.getByRole('heading',{name:'Statistiche di allenamento'})).toBeVisible();
+ await expect(page.getByText('0/20 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
 });
