@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {MatchStore} from './store.mjs';import {createSnapshot} from './snapshot.mjs';import {initializeMatch} from './match.mjs';import {advanceMatch} from './scheduler.mjs';
+test('indexed queue excludes future and completed matches',()=>{const s=new MatchStore(':memory:');try{s.create('m',createSnapshot(initializeMatch({matchId:'m',participants:['a','b'],start:100,end:300100,random:()=>0.1})));assert.equal(s.due(99).length,0);assert.equal(s.due(100)[0].id,'m');advanceMatch(s,'m',100);assert.equal(s.due(999999).length,0);assert.match(s.db.prepare('EXPLAIN QUERY PLAN SELECT id FROM matches WHERE next_due_at<=?').all(100).map(x=>x.detail).join(' '),/matches_due_idx/)}finally{s.close()}});
+
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+test('legacy database migration preserves snapshot and backfills due time',()=>{const d=mkdtempSync(join(tmpdir(),'turbo-legacy-')),p=join(d,'db.sqlite');let s;try{const old=new DatabaseSync(p);old.exec('CREATE TABLE matches(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,snapshot TEXT NOT NULL)');const snap=createSnapshot(initializeMatch({matchId:'m',participants:['a','b'],start:100,end:300100,random:()=>0.1}));old.prepare('INSERT INTO matches VALUES(?,?,?)').run('m',snap.revision,JSON.stringify(snap));old.close();s=new MatchStore(p);assert.deepEqual(s.load('m'),snap);assert.deepEqual(s.due(100).map(x=>x.id),['m']);s.close();s=new MatchStore(p);assert.deepEqual(s.load('m'),snap);assert.equal(s.due(100).length,1)}finally{s?.close();rmSync(d,{recursive:true,force:true})}});

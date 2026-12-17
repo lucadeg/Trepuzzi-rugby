@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {playTactical,tacticalStatus} from './tactical.mjs';
+const state=()=>({cards:{s:{ownerId:'u',definitionId:'individual_shield',status:'held'},f:{ownerId:'v',definitionId:'freeze',status:'held'},r:{ownerId:'u',definitionId:'restore',status:'held'},b:{ownerId:'u',definitionId:'barrier',status:'held'},x:{ownerId:'v',definitionId:'sabotage',status:'held'}},targets:{p:{ownerId:'u',kind:'player'}},effects:[]});
+const play=(s,instanceId,actorId,now=0,effectId)=>playTactical(s,{instanceId,actorId,targetId:'p',now,effectId});
+test('shield state and expiry',()=>{const s=play(state(),'s','u');assert.equal(tacticalStatus(s.effects,['p'],59999).shielded,true);assert.equal(tacticalStatus(s.effects,['p'],60000).shielded,false);assert.throws(()=>play(s,'s','u'))});
+test('freeze and restore',()=>{const s=play(state(),'f','v');assert.equal(tacticalStatus(s.effects,['p'],1).activationBlocked,true);const r=play(s,'r','u',2);assert.equal(tacticalStatus(r.effects,['p'],2).activationBlocked,false)});
+test('wrong ownership rejected',()=>{assert.throws(()=>play(state(),'s','v'));assert.throws(()=>play(state(),'f','u'))});
+test('barrier rejects sabotage',()=>{const s=play(state(),'b','u');s.effects.push({id:'bonus',kind:'buff',targetId:'p',startsAt:0,expiresAt:60000});assert.throws(()=>play(s,'x','v',1,'bonus'),/PROTECTED_TARGET/)});
+test('sabotage removes selected bonus',()=>{const s=state();s.effects.push({id:'bonus',kind:'buff',targetId:'p',startsAt:0,expiresAt:60000});const r=play(s,'x','v',1,'bonus');assert.equal(r.effects[0].expiresAt,1)});

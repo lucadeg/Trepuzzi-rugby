@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RULES,createAuction,placeBid,drawDue,armCard,resolveAction,aggregateMatches,successRate,upgradeCost} from './domain.mjs';
+test('budget and auction duration',()=>{assert.equal(RULES.budget,1000);assert.equal(createAuction('p',100).closesAt,10100)});
+test('bid rejects expiry and overspending',()=>{const a=createAuction('p',0);const u={id:'u',credits:1000};assert.throws(()=>placeBid(a,u,1001,1));assert.throws(()=>placeBid(a,u,1,10000));assert.equal(placeBid(a,u,10,9999).bid.amount,10)});
+test('draw boundaries and final whistle',()=>{assert.equal(drawDue(0,0,0),1);assert.equal(drawDue(0,299999,1),0);assert.equal(drawDue(0,300000,1),1);assert.equal(drawDue(0,4800000,0,4800000),16)});
+test('action expiry and single consumption',()=>{const c=armCard({status:'held',eventType:'turnover',points:8},100,'p');const e={id:'e',playerId:'p',type:'turnover',timestamp:60099};const r=resolveAction(c,e);assert.equal(r.points,8);assert.equal(resolveAction(r.card,e).points,0);assert.equal(resolveAction(c,{...e,timestamp:60100}).points,0)});
+test('historical coverage and per80',()=>{const r=aggregateMatches([{id:'a',minutes:40,metrics:{tackles:8}},{id:'b',minutes:80,metrics:{tackles:16}},{id:'c',minutes:80,metrics:{}}],'tackles');assert.equal(r.total,24);assert.equal(r.per80,16);assert.equal(r.coveredMatches,2);assert.equal(r.totalMatches,3)});
+test('missing is not zero and duplicate IDs rejected',()=>{assert.equal(aggregateMatches([{id:'a',minutes:80,metrics:{}}],'tackles').total,null);assert.throws(()=>aggregateMatches([{id:'a'},{id:'a'}],'tackles'))});
+test('rates and upgrade costs',()=>{assert.equal(successRate(9,10),.9);assert.equal(successRate(0,0),null);assert.equal(upgradeCost(1),25);assert.equal(upgradeCost(9),1300);assert.throws(()=>upgradeCost(10))});

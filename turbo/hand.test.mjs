@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {drawCards,playStrategy,expireArmedCards} from './hand.mjs';
+const card=(id,definitionId='action_try')=>({id,definitionId});
+const state=()=>({hand:[card('s','extra_draw'),card('r','recycle'),card('x')],deck:[card('a'),card('b'),card('c')],discard:[]});
+test('draw conserves cards and caps hand',()=>{const s=drawCards(state(),3,()=>0,4);assert.equal(s.hand.length,4);assert.equal(s.discard.length,2);assert.equal(s.deck.length,0)});
+test('duplicate instance rejected',()=>{const s=state();s.deck.push(card('x'));assert.throws(()=>drawCards(s,1,()=>0))});
+test('extra draw consumes strategy',()=>{const s=playStrategy(state(),'s',[],()=>0);assert.equal(s.hand.length,4);assert.equal(s.discard[0].id,'s');assert.throws(()=>playStrategy(s,'s',[],()=>0))});
+test('recycle validates selection',()=>{const s=playStrategy(state(),'r',['x'],()=>0);assert.equal(s.hand.length,2);assert.equal(s.discard.length,2);assert.throws(()=>playStrategy(state(),'r',['missing'],()=>0))});
+test('reshuffle validates count and uniqueness',()=>{const s=state();s.hand.push(card('z','reshuffle'));assert.throws(()=>playStrategy(s,'z',['x','x'],()=>0));assert.equal(playStrategy(s,'z',['x','r'],()=>0).hand.length,3)});
+test('expiry exact boundary',()=>{const c={id:'a',status:'armed',expiresAt:60000};assert.equal(expireArmedCards([c],59999)[0].status,'armed');assert.equal(expireArmedCards([c],60000)[0].status,'expired')});

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {selectHistory,summarizeMetric,historicalProfile,percentile} from './history.mjs';
+const rows=[{id:'a',timestamp:100,status:'final',season:'2026',opponent:'x',venue:'home',starter:true,minutes:40,metrics:{tackle:8},source:'provider-a'},{id:'b',timestamp:200,status:'final',season:'2026',opponent:'y',venue:'away',starter:false,minutes:80,metrics:{tackle:16},source:'provider-a'},{id:'c',timestamp:300,status:'live',minutes:20,metrics:{tackle:2}}];
+test('filters and as-of boundary',()=>{assert.deepEqual(selectHistory(rows,{asOf:300,last:1}).map(r=>r.id),['b']);assert.equal(selectHistory(rows,{asOf:150,venue:'home'}).length,1);assert.equal(selectHistory(rows,{asOf:300,starter:false}).length,1)});
+test('duplicate and invalid windows rejected',()=>{assert.throws(()=>selectHistory([...rows,rows[0]],{asOf:300}));assert.throws(()=>selectHistory(rows,{asOf:300,last:0}))});
+test('distribution and normalization',()=>{const r=summarizeMetric(rows.slice(0,2),'tackle');assert.equal(r.total,24);assert.equal(r.median,12);assert.equal(r.stddev,4);assert.equal(r.per80,16)});
+test('missing metrics stay null',()=>{assert.equal(summarizeMetric(rows,'try').total,null);assert.equal(summarizeMetric([{metrics:{tackle:3}}],'tackle').per80,null)});
+test('profile retains provenance and coverage',()=>{const p=historicalProfile(rows,{asOf:300});assert.equal(p.matches,2);assert.deepEqual(p.sources,['provider-a']);assert.equal(p.metrics.tackle.covered,2);assert.equal(p.fantasy.length,2)});
+test('percentile handles ties and missing peers',()=>{assert.equal(percentile(2,[1,2,2,3]),50);assert.equal(percentile(2,[]),null)});
