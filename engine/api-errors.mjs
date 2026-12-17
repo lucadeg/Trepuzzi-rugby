@@ -13,7 +13,7 @@ export function normalizeApiError(error){
  case '23505':return {status:409,code:'CONFLICT'};
  case '23503':case '23514':case '22P02':return {status:400,code:'INVALID_INPUT'};
  case '42501':return {status:403,code:'FORBIDDEN'};
- case '40001':case '40P01':case '57014':return {status:503,code:'TEMPORARILY_UNAVAILABLE'};
+ case '40001':case '40P01':case '55P03':case '57014':return {status:503,code:'TEMPORARILY_UNAVAILABLE'};
  default:return {status:500,code:'INTERNAL_ERROR'};
  }
 }
