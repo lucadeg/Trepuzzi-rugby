@@ -1,0 +1,16 @@
+begin;
+create table public.fantasy_tournaments(id uuid primary key default gen_random_uuid(),owner_id uuid not null references auth.users(id),name text not null check(length(trim(name)) between 3 and 100),visibility text not null default 'private' check(visibility in ('public','private')),mode text not null check(mode in ('classic','head_to_head','live_battle','auction_draft','daily','custom')),status text not null default 'draft' check(status in ('draft','registration','locked','active','completed','cancelled')),initial_budget bigint not null check(initial_budget between 1 and 100000000),rules_version text not null,starts_at timestamptz not null,ends_at timestamptz not null check(ends_at>starts_at));
+create table public.fantasy_tournament_seasons(tournament_id uuid references public.fantasy_tournaments(id),season_id uuid references public.sport_seasons(id),primary key(tournament_id,season_id));
+create table public.fantasy_tournament_members(tournament_id uuid references public.fantasy_tournaments(id),user_id uuid references auth.users(id),joined_at timestamptz not null default now(),primary key(tournament_id,user_id));
+create table public.fantasy_credit_ledger(id uuid primary key default gen_random_uuid(),tournament_id uuid not null,user_id uuid not null,event_key text not null,delta bigint not null check(delta between -100000000 and 100000000 and delta<>0),reason text not null check(reason in ('initial','purchase','sale','reward','adjustment','refund')),created_at timestamptz not null default now(),foreign key(tournament_id,user_id) references public.fantasy_tournament_members(tournament_id,user_id),unique(tournament_id,user_id,event_key));
+alter table public.fantasy_tournaments enable row level security;
+alter table public.fantasy_tournament_seasons enable row level security;
+alter table public.fantasy_tournament_members enable row level security;
+alter table public.fantasy_credit_ledger enable row level security;
+revoke all on public.fantasy_tournaments,public.fantasy_tournament_seasons,public.fantasy_tournament_members,public.fantasy_credit_ledger from public,anon,authenticated;
+grant select on public.fantasy_tournaments,public.fantasy_tournament_seasons,public.fantasy_tournament_members,public.fantasy_credit_ledger to authenticated;
+create policy own_tournament_membership on public.fantasy_tournament_members for select to authenticated using(user_id=auth.uid());
+create policy visible_tournaments on public.fantasy_tournaments for select to authenticated using(owner_id=auth.uid() or (visibility='public' and status in ('registration','locked','active','completed')) or exists(select 1 from public.fantasy_tournament_members m where m.tournament_id=id and m.user_id=auth.uid()));
+create policy visible_tournament_seasons on public.fantasy_tournament_seasons for select to authenticated using(exists(select 1 from public.fantasy_tournaments t where t.id=tournament_id));
+create policy own_credit_ledger on public.fantasy_credit_ledger for select to authenticated using(user_id=auth.uid());
+commit;

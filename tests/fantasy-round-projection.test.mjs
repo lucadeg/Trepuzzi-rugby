@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {projectRound} from '../engine/fantasy-round-projection.mjs';
+const picks=Array.from({length:15},(_,i)=>({playerId:'p'+i,slot:i+1,captain:i===0}));
+const e={key:'a',revision:1,second:60,status:'verified',playerId:'p0',action:'try',quantity:1};
+const base={roundId:'r',rulesVersion:'fixture',rules:[{id:'try',points:5}],events:[e],lineups:[{id:'l',userId:'u',picks,cards:[]}]};
+test('aggregate',()=>assert.equal(projectRound(base).results[0].total,5));
+test('correction changes player globally',()=>{const r=projectRound({...base,events:[e,{...e,revision:2,playerId:'p1'}]});assert.equal(r.results[0].players[0].total,0);assert.equal(r.results[0].players[1].total,5);});
+test('void correction',()=>assert.equal(projectRound({...base,events:[e,{...e,revision:2,status:'void'}]}).results[0].total,0));
+test('card multiplier',()=>assert.equal(projectRound({...base,lineups:[{...base.lineups[0],cards:[{id:'c',playerId:'p0',actions:['try'],start:60,end:120,multiplier:2}]}]}).results[0].total,10));
+test('canonical ordering',()=>assert.equal(projectRound(base).sourceDigest,projectRound({...base,lineups:[{...base.lineups[0],picks:[...picks].reverse()}]}).sourceDigest));
+test('digest changes with correction',()=>assert.notEqual(projectRound(base).sourceDigest,projectRound({...base,events:[{...e,revision:2}]}).sourceDigest));
+test('duplicate user denied',()=>assert.throws(()=>projectRound({...base,lineups:[...base.lineups,...base.lineups]}),{code:'INVALID_LINEUP'}));
+test('invalid picks denied',()=>assert.throws(()=>projectRound({...base,lineups:[{...base.lineups[0],picks:picks.slice(1)}]}),{code:'INVALID_LINEUP'}));
+test('foreign card denied',()=>assert.throws(()=>projectRound({...base,lineups:[{...base.lineups[0],cards:[{id:'c',playerId:'foreign',actions:['try'],start:60,end:120,multiplier:2}]}]}),{code:'INVALID_CARD_OWNER'}));

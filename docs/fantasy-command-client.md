@@ -1,0 +1,7 @@
+# Fantasy command client (V11.140)
+
+The checked-in HTML gate is disabled. A deployment may set the meta fantasy-commands content to verified-v1 only after validating the authenticated same-origin /api/fantasy/purchase and /api/fantasy/submitLineup handlers against the actual deployed SQL and engine version. No cross-origin URL or client service-role key is used. The gate is a release control, not an authorization boundary.
+
+Purchase uses the displayed quote as expectedPrice and an explicit confirmation. Lineup submission snapshots the ordered fifteen picks and captain. Each intent receives one UUID. Network failures, unrecognized responses and temporary errors retain the exact payload and key for retry. A confirmed response enters readback-only reconciliation: new commands remain blocked until the relevant roster purchase or lineup revision and picks are verified. No optimistic balance updates. Logout clears session data and warns about unresolved operations; pending intent is memory-only, so cross-reload/session reconciliation remains a release gate. A newer lineup revision may supersede the expected readback and require manual reconciliation.
+
+Validation: 35 Playwright scenarios on controlled API responses, including 7 command scenarios. This does not certify production routing, authentication, PostgreSQL concurrency or persistent recovery. No deployment or migration applied.

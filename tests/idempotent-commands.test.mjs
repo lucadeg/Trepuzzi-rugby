@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createIdempotentCommands} from '../engine/idempotent-commands.mjs';
+import {normalizeApiError} from '../engine/api-errors.mjs';
+const id='00000000-0000-4000-8000-000000000001';
+const input={userId:id,eventKey:'request-1',tournamentId:id,playerId:id,expectedPrice:60};
+test('purchase bound parameters',async()=>{const c=createIdempotentCommands({query:async(sql,args)=>{assert.equal(sql,'select fantasy_private.execute_quoted_purchase($1::uuid,$2::text,$3::text,$4::jsonb) as response');assert.deepEqual(args,[id,'purchase','request-1',JSON.stringify({tournamentId:id,playerId:id,expectedPrice:60})]);return {rows:[{response:{balance:40}}]}}});assert.deepEqual(await c.purchase(input),{balance:40})});
+test('lineup bound parameters',async()=>{const c=createIdempotentCommands({query:async(sql,args)=>{assert.deepEqual(args,[id,'submitLineup','request-1',JSON.stringify({roundId:id,picks:[]})]);return {rows:[{response:{id}}]}}});assert.deepEqual(await c.submitLineup({userId:id,eventKey:'request-1',roundId:id,picks:[]}),{id})});
+for(const eventKey of [undefined,'','a b','a'.repeat(129)])test('invalid key rejected before SQL',async()=>assert.rejects(createIdempotentCommands({query:async()=>{throw Error('unexpected')}}).purchase({...input,eventKey}),/INVALID_EVENT_KEY/));
+for(const response of [null,{}, {balance:-1},{balance:'40'},{balance:1.5}])test('invalid response rejected',async()=>assert.rejects(createIdempotentCommands({query:async()=>({rows:[{response}]})}).purchase(input),/INVALID_DATABASE_RESULT/));
+for(const [status,codes] of [[409,['IDEMPOTENCY_CONFLICT','MARKET_CLOSED','OFFER_UNAVAILABLE','ROSTER_FULL','TOURNAMENT_CLOSED']],[400,['INVALID_EVENT_KEY','INVALID_PICKS','INVALID_PICK','INVALID_SLOT']]])for(const code of codes)test(code,()=>assert.deepEqual(normalizeApiError(Error(code)),{status,code}));

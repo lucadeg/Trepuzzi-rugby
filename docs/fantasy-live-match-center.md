@@ -1,0 +1,9 @@
+# Fantasy Live Match Center (V11.141)
+
+The round selector opens the read-only Live Match Center. The public RPC fantasy_live_snapshot(p_round) delegates to a bounded membership-checked SECURITY DEFINER function in the non-exposed fantasy_read schema. Do not expose that schema through PostgREST. The public wrapper uses SECURITY INVOKER, and only authenticated users may execute it. The raw match, clock, action and consumption tables remain restricted. The function uses a fixed search_path and does not accept a caller-supplied identity.
+
+A clock sample is never interpolated. The server marks it stale if its observed or received timestamps are future-dated or older than five seconds. The browser marks it stale on network failure and expiry of the local freshness window. Polling is sequential, five seconds after each completed request, suspended in hidden documents and stopped on close, logout and round change. A late response cannot restore cleared private data.
+
+The event list uses the latest revision per source event key before applying verified status; superseded, void, pending and unverified-player events are excluded. It displays the latest 40 events with an explicit truncation indicator. The card list displays up to 50 cards belonging to the caller in the selected tournament and the consumption registry status. Card activation remains disabled. No authoritative tournament scoring projection exists in this migration; no fabricated score is returned.
+
+Apply backend/fantasy_live_snapshot.sql only after the registry, tournaments, lineup, authoritative clock, card inventory and consumption migrations. Hosted API exposure, privileges/advisors and real-data validation remain deployment gates. Tests: node tests/sql-live-snapshot.mjs . (15 checks, PGlite); Playwright fantasy-dashboard.spec.cjs (43 scenarios, controlled API responses). No production deployment or migration applied.

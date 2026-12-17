@@ -1,0 +1,18 @@
+begin;
+create table public.academy_modules(id text primary key,title text not null,rules_version text not null,source_url text not null,active boolean not null default false);
+create table public.academy_questions(id uuid primary key default gen_random_uuid(),module_id text not null references public.academy_modules(id),prompt text not null,options jsonb not null check(jsonb_typeof(options)='array'),correct_index integer not null check(correct_index>=0 and correct_index<jsonb_array_length(options)),explanation text not null,source_url text not null);
+create table public.academy_attempts(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,module_id text not null references public.academy_modules(id),score integer not null check(score>=0),maximum integer not null check(maximum>0 and score<=maximum),submitted_at timestamptz not null default now());
+create table public.academy_qualifications(id text primary key,label text not null,description text not null,active boolean not null default false);
+create table public.academy_qualification_awards(user_id uuid not null references auth.users(id) on delete cascade,qualification_id text not null references public.academy_qualifications(id),awarded_at timestamptz not null default now(),primary key(user_id,qualification_id));
+alter table public.academy_modules enable row level security;
+alter table public.academy_questions enable row level security;
+alter table public.academy_attempts enable row level security;
+alter table public.academy_qualifications enable row level security;
+alter table public.academy_qualification_awards enable row level security;
+revoke all on public.academy_modules,public.academy_questions,public.academy_attempts,public.academy_qualifications,public.academy_qualification_awards from anon,authenticated;
+grant select on public.academy_modules,public.academy_attempts,public.academy_qualifications,public.academy_qualification_awards to authenticated;
+create policy academy_module_read on public.academy_modules for select to authenticated using(active);
+create policy academy_attempt_own on public.academy_attempts for select to authenticated using(user_id=auth.uid());
+create policy academy_qualification_read on public.academy_qualifications for select to authenticated using(active);
+create policy academy_award_own on public.academy_qualification_awards for select to authenticated using(user_id=auth.uid());
+commit;

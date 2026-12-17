@@ -1,0 +1,37 @@
+import {PGlite} from '@electric-sql/pglite';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {createFantasyService} from '../engine/fantasy-service.mjs';
+const root=process.argv[2]||process.cwd(),db=new PGlite(),id=n=>'10000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const u=id(1),v=id(2),t=id(3),p=id(4),q=id(5),r=id(6);let count=0;const pass=s=>{count++;console.log('PASS '+s);};
+const apply=async f=>db.exec(await readFile(resolve(root,'backend',f+'.sql'),'utf8'));
+const payload=(playerId,expectedPrice)=>({tournamentId:t,playerId,expectedPrice});
+const execute=(key,input,who=u)=>db.query('select fantasy_private.execute_quoted_purchase($1,$2,$3,$4::jsonb) as response',[who,'purchase',key,JSON.stringify(input)]);
+const legacy=(key,input)=>db.query('select fantasy_private.execute_request($1,$2,$3,$4::jsonb) as response',[u,'purchase',key,JSON.stringify(input)]);
+const reject=async(fn,code)=>assert.rejects(fn,e=>e.message===code);
+try{
+await db.exec("create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;");
+for(const f of ['club_core_rls','fantasy_core','platform_events','platform_multiclub','platform_social','fantasy_tournaments','platform_match_registry','fantasy_market_atomic','fantasy_tournament_lineups','fantasy_lineup_atomic','fantasy_service_grants','fantasy_request_idempotency','fantasy_transactional_outbox','fantasy_rate_limit','fantasy_command_quotas'])await apply(f);
+await db.exec(`insert into auth.users values ('${u}'),('${v}');insert into public.fantasy_tournaments(id,owner_id,name,mode,status,initial_budget,rules_version,starts_at,ends_at) values('${t}','${u}','Fixture tournament','classic','registration',200,'test',now(),now()+interval '1 day');insert into public.fantasy_tournament_members(tournament_id,user_id) values('${t}','${u}');insert into public.fantasy_credit_ledger(tournament_id,user_id,event_key,delta,reason) values('${t}','${u}','initial',200,'initial');insert into public.sport_player_registry(id,display_name,source_key,verified,fantasy_eligible) values('${p}','Legacy','p',true,true),('${q}','Quoted','q',true,true),('${r}','Other','r',true,true);insert into public.fantasy_market_offers values('${t}','${p}',10,true),('${t}','${q}',60,true),('${t}','${r}',80,true);`);
+await db.exec('set role service_role');const old={tournamentId:t,playerId:p};assert.equal((await legacy('old',old)).rows[0].response.balance,190);await db.exec('reset role');await apply('fantasy_purchase_price_fence');pass('migration and legacy purchase baseline');
+await db.exec('set role service_role');assert.equal((await legacy('old',old)).rows[0].response.balance,190);pass('historic receipt replay preserved');
+await reject(()=>legacy('no-price',{tournamentId:t,playerId:q}),'INVALID_EXPECTED_PRICE');pass('new unquoted receipt rejected');
+await reject(()=>execute('stale',payload(q,50)),'PRICE_CHANGED');pass('stale price rejected');
+for(const price of [0,-1,1.5,100000001,'60',null])await reject(()=>execute('bad',payload(q,price)),'INVALID_EXPECTED_PRICE');pass('invalid prices rejected');
+await reject(()=>execute('outsider',payload(q,60),v),'NOT_MEMBER');pass('nonmember denied');
+await db.exec('reset role');const metrics=async()=>(await db.query("select (select count(*)::int from fantasy_private.request_receipts) receipts,(select count(*)::int from public.fantasy_roster_assets) roster,(select count(*)::int from public.platform_events) events,(select sum(delta)::int from public.fantasy_credit_ledger) balance")).rows[0];assert.deepEqual(await metrics(),{receipts:1,roster:1,events:1,balance:190});pass('failed purchases leave no receipt ledger asset or outbox event');
+await db.exec('set role service_role');const a=(await execute('quoted',payload(q,60))).rows[0].response;assert.equal(a.balance,130);await db.exec('reset role');await db.query('update public.fantasy_market_offers set price=70 where player_id=$1',[q]);await db.exec('set role service_role');assert.deepEqual((await execute('quoted',payload(q,60))).rows[0].response,a);pass('successful replay survives price change');
+await reject(()=>execute('quoted',payload(q,70)),'IDEMPOTENCY_CONFLICT');pass('same key changed price conflict');
+await reject(()=>execute('new-key',payload(q,70)),'PLAYER_ALREADY_OWNED');pass('duplicate purchase denied');
+const service=createFantasyService({auth:{getUser:async()=>({data:{user:{id:u,is_anonymous:false}}})},db});
+const call=body=>service(new Request('https://fixture.invalid/api/purchase',{method:'POST',headers:{authorization:'Bearer token','content-type':'application/json'},body:JSON.stringify(body)}));
+let resp=await call({...payload(r,79),eventKey:'http'});assert.equal(resp.status,409);assert.equal((await resp.json()).code,'PRICE_CHANGED');pass('HTTP price conflict');
+resp=await call({tournamentId:t,playerId:r,eventKey:'http'});assert.equal(resp.status,400);pass('HTTP missing price rejected');
+resp=await call({...payload(r,80),eventKey:'http'});assert.equal(resp.status,200);assert.equal((await resp.json()).data.balance,50);pass('HTTP accepted exact quote');
+resp=await call({...payload(r,80),eventKey:'http'});assert.equal(resp.status,200);assert.equal((await resp.json()).data.balance,50);pass('HTTP retry single debit');
+await assert.rejects(()=>db.query('select fantasy_private.purchase_player($1,$2,$3,$4)',[t,u,r,'bypass']),e=>e.code==='42501');pass('legacy service purchase revoked');
+await db.exec('reset role');assert.deepEqual(await metrics(),{receipts:3,roster:3,events:3,balance:50});pass('final atomic ledger receipt roster outbox readback');
+await db.exec('set role authenticated');await assert.rejects(()=>execute('denied',payload(r,80)),e=>e.code==='42501');pass('browser cannot invoke private command');
+console.log('TOTAL '+count+'/'+count);
+}finally{await db.close();}

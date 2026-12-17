@@ -1,0 +1,17 @@
+begin;
+create table public.game_badges(id text primary key,label text not null,kind text not null check(kind in ('merito','goliardico')),active boolean not null default false);
+create table public.game_preferences(user_id uuid primary key references auth.users(id) on delete cascade,humor_opt_in boolean not null default false);
+create table public.game_awards(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,badge_id text not null references public.game_badges(id),event_key text not null,created_at timestamptz not null default now(),revoked_at timestamptz,unique(user_id,badge_id,event_key));
+create table public.game_xp(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,event_key text not null,points integer not null check(points between -10000 and 10000 and points<>0),created_at timestamptz not null default now(),unique(user_id,event_key));
+alter table public.game_badges enable row level security;
+alter table public.game_preferences enable row level security;
+alter table public.game_awards enable row level security;
+alter table public.game_xp enable row level security;
+revoke all on public.game_badges,public.game_preferences,public.game_awards,public.game_xp from anon,authenticated;
+grant select on public.game_badges,public.game_preferences,public.game_awards,public.game_xp to authenticated;
+grant insert(user_id,humor_opt_in),update(humor_opt_in) on public.game_preferences to authenticated;
+create policy active_badges on public.game_badges for select to authenticated using(active);
+create policy own_preferences on public.game_preferences for all to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
+create policy own_awards on public.game_awards for select to authenticated using(user_id=auth.uid() and revoked_at is null and exists(select 1 from public.game_badges b where b.id=badge_id and (b.kind='merito' or exists(select 1 from public.game_preferences p where p.user_id=auth.uid() and p.humor_opt_in))));
+create policy own_xp on public.game_xp for select to authenticated using(user_id=auth.uid());
+commit;

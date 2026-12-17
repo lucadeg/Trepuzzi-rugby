@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHttpHandler} from '../engine/http-handler.mjs';
+let calls=0;
+const handler=createHttpHandler(async x=>{calls++;return {status:200,body:{data:x.body,command:x.command}}});
+const request=(body='{}',headers={'content-type':'application/json'},method='POST')=>new Request('https://example.test/api/purchase',{method,headers,...(method==='POST'?{body}:{})});
+test('valid JSON and correlation',async()=>{const r=await handler(request('{"a":1}'));const b=await r.json();assert.equal(r.status,200);assert.deepEqual(b.data,{a:1});assert.equal(b.command,'purchase');assert.equal(b.requestId,r.headers.get('x-request-id'));assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(r.headers.get('x-content-type-options'),'nosniff')});
+for(const [name,req,status] of [['method',()=>request('',{},'GET'),405],['media',()=>request('{}',{'content-type':'text/plain'}),415],['invalid JSON',()=>request('{'),400],['oversize',()=>request(' '.repeat(16385)),413],['missing body',()=>new Request('https://example.test/api/purchase',{method:'POST',headers:{'content-type':'application/json'}}),400],['invalid UTF8',()=>request(new Uint8Array([255])),400]])test(name,async()=>{const before=calls;assert.equal((await handler(req())).status,status);assert.equal(calls,before)});
+test('exact size accepted',async()=>assert.equal((await handler(request('{}'+' '.repeat(16382)))).status,200));
+test('dispatch error redacted',async()=>{const r=await createHttpHandler(async()=>{throw Error('secret')})(request());assert.equal(r.status,500);assert.equal((await r.json()).code,'INTERNAL_ERROR')});
+test('unique request IDs',async()=>assert.notEqual((await handler(request())).headers.get('x-request-id'),(await handler(request())).headers.get('x-request-id')));
+test('invalid configuration',()=>assert.throws(()=>createHttpHandler(null),/INVALID_DISPATCH/));

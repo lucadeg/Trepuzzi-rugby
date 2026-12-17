@@ -1,0 +1,13 @@
+begin;
+create table public.performance_staff_scope(staff_id uuid not null references auth.users(id) on delete cascade,athlete_id uuid not null references public.athletes(id) on delete cascade,primary key(staff_id,athlete_id));
+create table public.performance_reviews(id uuid primary key default gen_random_uuid(),athlete_id uuid not null references public.athletes(id),match_id bigint not null references public.matches(id),reviewer_id uuid not null references auth.users(id),technique integer not null check(technique between 1 and 10),attack integer not null check(attack between 1 and 10),defense integer not null check(defense between 1 and 10),discipline integer not null check(discipline between 1 and 10),tactics integer not null check(tactics between 1 and 10),teamwork integer not null check(teamwork between 1 and 10),effort integer not null check(effort between 1 and 10),revision integer not null default 1 check(revision>0),created_at timestamptz not null default now(),unique(athlete_id,match_id,reviewer_id,revision));
+alter table public.performance_staff_scope enable row level security;
+alter table public.performance_reviews enable row level security;
+revoke all on public.performance_staff_scope,public.performance_reviews from anon,authenticated;
+grant select on public.performance_staff_scope,public.performance_reviews to authenticated;
+create policy performance_scope_self on public.performance_staff_scope for select to authenticated using(staff_id=auth.uid());
+create policy performance_review_read on public.performance_reviews for select to authenticated using(exists(select 1 from public.athletes a where a.id=performance_reviews.athlete_id and a.owner_id=auth.uid()) or exists(select 1 from public.performance_staff_scope s where s.athlete_id=performance_reviews.athlete_id and s.staff_id=auth.uid()));
+grant insert(athlete_id,match_id,reviewer_id,technique,attack,defense,discipline,tactics,teamwork,effort,revision) on public.performance_reviews to authenticated;
+create policy performance_review_insert on public.performance_reviews for insert to authenticated with check(reviewer_id=auth.uid() and exists(select 1 from public.performance_staff_scope s where s.athlete_id=performance_reviews.athlete_id and s.staff_id=auth.uid()));
+create index performance_reviews_athlete_match on public.performance_reviews(athlete_id,match_id,created_at desc);
+commit;

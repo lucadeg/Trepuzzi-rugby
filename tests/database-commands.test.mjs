@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createDatabaseCommands} from '../engine/database-commands.mjs';
+const id='00000000-0000-4000-8000-000000000001';
+const input={tournamentId:id,userId:id,playerId:id,eventKey:"x';select 1;--"};
+test('purchase uses bound parameters',async()=>{const c=createDatabaseCommands({query:async(sql,args)=>{assert.equal(sql,'select fantasy_private.purchase_player($1::uuid,$2::uuid,$3::uuid,$4::text) as balance');assert.deepEqual(args,[id,id,id,input.eventKey]);return {rows:[{balance:'80'}]}}});assert.deepEqual(await c.purchase(input),{balance:80})});
+for(const rows of [[],[{balance:null}],[{balance:-1}],[{balance:'NaN'}],[{balance:1.5}],[{balance:'9007199254740992'}],[{balance:1},{balance:2}]])test('invalid balance rejected',async()=>assert.rejects(createDatabaseCommands({query:async()=>({rows})}).purchase(input),/INVALID_DATABASE_RESULT/));
+test('lineup parameter binding',async()=>{const picks=[{player_id:id,slot:1,captain:true}];const c=createDatabaseCommands({query:async(sql,args)=>{assert.equal(sql,'select fantasy_private.submit_lineup($1::uuid,$2::uuid,$3::jsonb) as id');assert.deepEqual(args,[id,id,JSON.stringify(picks)]);return {rows:[{id}]}}});assert.deepEqual(await c.submitLineup({roundId:id,userId:id,picks}),{id})});
+for(const rows of [[],[{id:null}],[{id:'bad'}],[{id},{id}]])test('invalid lineup result rejected',async()=>assert.rejects(createDatabaseCommands({query:async()=>({rows})}).submitLineup({roundId:id,userId:id,picks:[]}),/INVALID_DATABASE_RESULT/));
+test('database failure propagated',async()=>assert.rejects(createDatabaseCommands({query:async()=>{throw Error('INSUFFICIENT_CREDITS')}}).purchase(input),/INSUFFICIENT_CREDITS/));
+test('cards disabled',()=>assert.equal(createDatabaseCommands({query:async()=>{}}).activateCard,undefined));
+test('invalid configuration',()=>assert.throws(()=>createDatabaseCommands({}),/INVALID_DATABASE_CLIENT/));

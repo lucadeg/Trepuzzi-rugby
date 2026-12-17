@@ -1,0 +1,14 @@
+begin;
+create table public.tags(id bigint generated always as identity primary key, slug text not null unique check(slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), label text not null check(length(trim(label)) between 1 and 80));
+create table public.article_tags(article_id bigint references public.articles(id) on delete cascade, tag_id bigint references public.tags(id) on delete cascade, primary key(article_id,tag_id));
+create index article_tags_tag_idx on public.article_tags(tag_id);
+alter table public.tags enable row level security;
+alter table public.article_tags enable row level security;
+revoke all on public.tags,public.article_tags from public,anon,authenticated;
+grant select on public.tags,public.article_tags to anon,authenticated;
+grant insert,update,delete on public.tags,public.article_tags to authenticated;
+create policy tags_public on public.tags for select to anon,authenticated using(true);
+create policy article_tags_public on public.article_tags for select to anon,authenticated using(exists(select 1 from public.articles a where a.id=article_id and a.published));
+create policy tags_editor on public.tags for all to authenticated using(exists(select 1 from public.cms_editors where user_id=(select auth.uid()))) with check(exists(select 1 from public.cms_editors where user_id=(select auth.uid())));
+create policy article_tags_editor on public.article_tags for all to authenticated using(exists(select 1 from public.cms_editors where user_id=(select auth.uid()))) with check(exists(select 1 from public.cms_editors where user_id=(select auth.uid())));
+commit;

@@ -1,0 +1,13 @@
+begin;
+create table public.sport_match_registry(id uuid primary key default gen_random_uuid(),season_id uuid not null references public.sport_seasons(id),home_club_id uuid not null,away_club_id uuid not null,kickoff timestamptz not null,status text not null default 'scheduled' check(status in ('scheduled','live','suspended','finished','cancelled')),source_uri text not null check(source_uri ~ '^https://'),source_key text not null unique,check(home_club_id<>away_club_id),foreign key(season_id,home_club_id) references public.sport_season_clubs(season_id,club_id),foreign key(season_id,away_club_id) references public.sport_season_clubs(season_id,club_id));
+create table public.sport_player_registry(id uuid primary key default gen_random_uuid(),display_name text not null check(length(trim(display_name)) between 1 and 150),source_key text not null unique,verified boolean not null default false,fantasy_eligible boolean not null default false,check(not fantasy_eligible or verified));
+create table public.sport_match_lineups(match_id uuid references public.sport_match_registry(id),player_id uuid references public.sport_player_registry(id),club_id uuid not null references public.sport_clubs(id),shirt_number integer not null check(shirt_number between 1 and 99),starter boolean not null,primary key(match_id,player_id),unique(match_id,club_id,shirt_number));
+create table public.sport_match_actions(id uuid primary key default gen_random_uuid(),match_id uuid not null,player_id uuid not null,source_event_key text not null,revision integer not null check(revision>0),action_code text not null check(action_code ~ '^[a-z][a-z0-9_]*$'),game_second integer not null check(game_second between 0 and 14400),quantity numeric(12,3) not null check(quantity>0),status text not null check(status in ('pending','verified','void')),source_uri text not null check(source_uri ~ '^https://'),recorded_at timestamptz not null default now(),foreign key(match_id,player_id) references public.sport_match_lineups(match_id,player_id),unique(match_id,source_event_key,revision));
+alter table public.sport_match_registry enable row level security;
+alter table public.sport_player_registry enable row level security;
+alter table public.sport_match_lineups enable row level security;
+alter table public.sport_match_actions enable row level security;
+revoke all on public.sport_match_registry,public.sport_player_registry,public.sport_match_lineups,public.sport_match_actions from public,anon,authenticated;
+grant select,insert,update on public.sport_match_registry,public.sport_player_registry,public.sport_match_lineups to service_role;
+grant select,insert on public.sport_match_actions to service_role;
+commit;

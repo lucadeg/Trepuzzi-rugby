@@ -1,0 +1,9 @@
+@import url('../notifiche/inbox.css');
+main{max-width:1180px}header{background:#101c30;color:#fff;border-radius:20px;padding:clamp(20px,5vw,56px);margin-top:16px}header h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.1;margin:.3em 0}.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}.cards li{border:1px solid #cbd5e1;border-radius:12px;min-width:0}.cards h3,.cards h4{margin:0 0 8px;font-size:1.1rem}.note{border-left:4px solid #bd232e;padding:12px;background:#f6f5f1}.toolbar button{flex-shrink:0}form button{margin-top:12px}#status{overflow-wrap:anywhere}
+.wallet{font-size:clamp(1.5rem,4vw,2.4rem);font-weight:750;overflow-wrap:anywhere}#marketPanel{border:1px solid #cbd5e1}
+
+.pitch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;padding:12px;background:#edf3ee;border-radius:12px}.pitch>div{min-width:0}fieldset{min-width:0;border:1px solid #cbd5e1;border-radius:12px}#lineupPanel{border:1px solid #cbd5e1}#lineupPanel button{margin:4px 0}
+
+.skip-link{position:absolute;left:16px;top:8px;transform:translateY(-200%);padding:12px;background:white;z-index:10}.skip-link:focus{transform:none}main:focus{outline:none}
+
+.game-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.game-nav a{display:inline-block;padding:10px 12px;border:1px solid currentColor;border-radius:6px;overflow-wrap:anywhere}.game-nav a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
