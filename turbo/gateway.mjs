@@ -1,11 +1,13 @@
 import {createServer} from 'node:http';
 const errors={FORBIDDEN:403,MATCH_NOT_FOUND:404,REVISION_CONFLICT:409,REQUEST_CONFLICT:409,MATCH_NOT_LIVE:409,INVALID_REQUEST:400,CARD_NOT_HELD:409,INVALID_TARGET:400};
-export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter}={}){
+export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,actorLimiter,readiness}={}){
  if(typeof authenticate!=='function')throw Error('AUTH_REQUIRED');
  return createServer(async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body));};
  try{
  const ip=ipLimiter?.check(req.socket.remoteAddress??'unknown');if(ip&&!ip.allowed){res.setHeader('Retry-After',ip.retryAfter);return send(429,{error:'RATE_LIMITED'});}
+ if(req.method==='GET'&&req.url==='/health/live')return send(200,{status:'ok'});
+ if(req.method==='GET'&&req.url==='/health/ready'){let ready=false;try{ready=typeof readiness==='function'&&await readiness()===true;}catch{}return send(ready?200:503,{status:ready?'ready':'unavailable'});}
  const actor=await authenticate(req);if(typeof actor!=='string'||!actor)return send(401,{error:'UNAUTHORIZED'});
  const quota=actorLimiter?.check(actor);if(quota&&!quota.allowed){res.setHeader('Retry-After',quota.retryAfter);return send(429,{error:'RATE_LIMITED'});}
  const match=/^\/api\/turbo\/matches\/([^/]+)(\/activate)?$/.exec(new URL(req.url,'http://localhost').pathname);
