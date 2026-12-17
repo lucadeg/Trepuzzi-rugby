@@ -15,6 +15,8 @@ Apply in this order with psql -X -v ON_ERROR_STOP=1:
 9. fantasy_scoring.sql
 10. fantasy_social.sql
 11. fantasy_sessions.sql
+12. fantasy_api_role.sql
+13. fantasy_invite_transactions.sql
 
 After application verify table count, RLS, function signatures, privileges, foreign keys, rollback and concurrency. No production credentials or data should be used.
 Current status: runtime discovery on Laptop_3lucadeg found no PostgreSQL commands on PATH or standard installation/service. No migration executed. Unit regression 79/79 on baseline, not database integration evidence.
