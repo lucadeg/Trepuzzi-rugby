@@ -6,7 +6,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 let server,base,questions;
 test.beforeAll(async()=>{
- questions=(await import('../fantasy/academy-bank.mjs')).QUESTIONS;
+ questions=(await import('../fantasy/academy-catalog.mjs')).QUESTIONS;
  server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://127.0.0.1');
@@ -102,7 +102,7 @@ test('weekly challenge and topic statistics',async({page})=>{
  await page.getByRole('button',{name:'Abbandona allenamento'}).click();
  await page.getByRole('button',{name:'Statistiche per argomento'}).click();
  await expect(page.getByRole('heading',{name:'Statistiche di allenamento'})).toBeVisible();
- await expect(page.getByText('0/20 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
+ await expect(page.getByText('0/40 quesiti affrontati nei livelli accessibili · 0 da ripassare.',{exact:true})).toBeVisible();
 });
 
 test('visual lessons support step navigation and accessible diagrams',async({page})=>{
@@ -145,7 +145,7 @@ test('achievement dashboard starts empty and goal persists after reload',async({
  await expect(page.locator('.academy-badge.earned')).toHaveCount(0);
  await page.getByLabel('Giorni di allenamento desiderati').selectOption('7');
  await page.getByRole('button',{name:'Salva obiettivo'}).click();
- await expect(page.getByRole('status')).toHaveText('Obiettivo salvato nel browser.');
+ await expect(page.locator('.academy').getByRole('status')).toHaveText('Obiettivo salvato nel browser.');
  await page.reload();await page.getByRole('button',{name:'Badge e obiettivi',exact:true}).click();
  await expect(page.getByLabel('Giorni di allenamento desiderati')).toHaveValue('7');
 });
