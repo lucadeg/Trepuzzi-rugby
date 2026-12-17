@@ -1,11 +1,11 @@
 import {CARDS,SCORING} from './catalog.mjs';
-import {armCard,resolveAction} from './domain.mjs';
+import {armCard,resolveAction,drawDue} from './domain.mjs';
 import {activateModifier,scoreWithEffects} from './effects.mjs';
 import {playTactical,tacticalStatus} from './tactical.mjs';
 import {playAdvanced} from './strategy.mjs';
-import {playStrategy} from './hand.mjs';
+import {playStrategy,drawCards} from './hand.mjs';
 const defs=new Map(CARDS.map(c=>[c.id,c]));
-export function activate(state,command){
+function activateInternal(state,command){
  const {instanceId,actorId,targetId,now}=command;
  if(!Number.isSafeInteger(now)||!Object.hasOwn(state.cards,instanceId))throw Error('INVALID_COMMAND');
  const card=state.cards[instanceId],def=defs.get(card.definitionId);
@@ -58,4 +58,24 @@ export function applyEvent(state,event){
  entries.push({eventId:event.id,participantId:ownerId,playerId,providerPlayerId:event.playerId,base,bonus,total:base+bonus});
  }
  return {...state,cards,eventIds:[...state.eventIds,event.id],ledger:[...state.ledger,...entries]};
+}
+
+export function activate(state,command){
+ const next=activateInternal(state,command);
+ const zones=next.hands?.[command.actorId];
+ if(!zones)return next;
+ const hand=zones.hand.filter(id=>next.cards[id]?.status==='held');
+ return {...next,hands:{...next.hands,[command.actorId]:{...zones,hand}}};
+}
+export function tickDraw(state,{actorId,now,random}){
+ const zones=state.hands?.[actorId],clock=state.matchClock;
+ if(!zones||!clock||typeof random!=='function'||!Number.isSafeInteger(clock.end)||clock.end<=clock.start)throw Error('INVALID_DRAW_CONTEXT');
+ const due=drawDue(clock.start,now,zones.processed??0,clock.end);
+ if(!due)return state;
+ const hydrate=(ids,status)=>ids.map(id=>{const c=state.cards[id];if(!Object.hasOwn(state.cards,id)||c.ownerId!==actorId||c.status!==status)throw Error('INVALID_HAND_ZONE');return {...c,id};});
+ let next={hand:hydrate(zones.hand,'held'),deck:hydrate(zones.deck,'deck'),discard:hydrate(zones.discard,'discarded')};
+ for(let i=0;i<due&&next.deck.length;i++)next=drawCards(next,5,random);
+ const cards={...state.cards};
+ for(const [zone,status] of [['hand','held'],['deck','deck'],['discard','discarded']])for(const c of next[zone])cards[c.id]={...cards[c.id],status};
+ return {...state,cards,hands:{...state.hands,[actorId]:{...zones,processed:(zones.processed??0)+due,...Object.fromEntries(['hand','deck','discard'].map(z=>[z,next[z].map(c=>c.id)]))}}};
 }
