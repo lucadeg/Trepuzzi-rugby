@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildHeadToHead} from './fantasy-h2h.mjs';
+const teams=['a','b','c'].map(id=>({id,name:id.toUpperCase()})),rounds=['r1','r2','r3'].map((id,i)=>({id,number:i+1}));
+const matches=[{roundId:'r1',homeId:'a',awayId:'b',slot:1},{roundId:'r1',homeId:'c',awayId:null,slot:2},{roundId:'r2',homeId:'a',awayId:'c',slot:1},{roundId:'r2',homeId:'b',awayId:null,slot:2},{roundId:'r3',homeId:'b',awayId:'c',slot:1},{roundId:'r3',homeId:'a',awayId:null,slot:2}];
+const rules={win:3,draw:1,loss:0},s=(teamId,roundId,points)=>({teamId,roundId,points});
+const build=(scores=[],fixtures=matches,config=rules)=>buildHeadToHead(teams,rounds,fixtures,scores,config);
+test('missing scores remain pending and byes do not count as matches',()=>{const r=build();assert.equal(r.fixtures.filter(x=>x.status==='pending').length,3);assert.ok(r.items.every(t=>t.played===0&&t.byes===1&&t.points===0))});
+test('partial score does not award points',()=>{const r=build([s('a','r1',9)]);assert.equal(r.fixtures[0].status,'pending');assert.equal(r.fixtures[0].homePoints,9);assert.equal(r.fixtures[0].awayPoints,null)});
+test('win draw loss and differential',()=>{const r=build([s('a','r1',10),s('b','r1',5),s('a','r2',4),s('c','r2',4),s('b','r3',-2),s('c','r3',0)]);assert.deepEqual(r.items.map(t=>[t.id,t.points,t.wins,t.draws,t.losses,t.difference]),[['a',4,1,1,0,5],['c',4,1,1,0,2],['b',0,0,0,2,-7]])});
+test('custom points and deterministic recalculation',()=>{const scores=[s('a','r1',0),s('b','r1',0)];const r=build(scores,matches,{win:5,draw:2,loss:1});assert.equal(r.items.find(t=>t.id==='a').points,2);assert.deepEqual(r,build(scores,matches,{win:5,draw:2,loss:1}))});
+test('duplicate pair and duplicate round participant rejected',()=>{assert.throws(()=>build([], [...matches,{roundId:'r3',homeId:'a',awayId:'b'}]),/Duplicate/);assert.throws(()=>build([], [{roundId:'r1',homeId:'a',awayId:'b'},{roundId:'r2',homeId:'b',awayId:'a'}]),/Duplicate H2H pair/)});
+test('invalid scores and fixture scope rejected',()=>{assert.throws(()=>build([s('x','r1',1)]),/scope/);assert.throws(()=>build([s('a','r1',1),s('a','r1',2)]),/scope/);assert.throws(()=>build([s('a','r1',null)]),/Unsafe/);assert.throws(()=>build([],[{roundId:'r1',homeId:'a',awayId:'a'}]),/fixture/)});
+test('invalid scoring rules rejected',()=>assert.throws(()=>build([],matches,{win:1,draw:2,loss:0}),/rules/));
