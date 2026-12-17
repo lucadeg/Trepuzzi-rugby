@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
+import {createFantasyHandler} from './fantasy-api.mjs';
+import {createPostgresExecutor} from './fantasy-postgres.mjs';
+import {createReadExecutor} from './fantasy-read.mjs';
 const migrations=['core','gameplay','market','lineups','league_join','competitions','invites','reconciliation','scoring','social','sessions','api_role','invite_transactions','h2h','h2h_configure','h2h_rounds','knockout','draft','draft_timeout','draft_worker'];
 test('persisted round robin and enrollment fence on disposable database',async t=>{
  const db=new PGlite();const q=async(sql,args=[])=> (await db.query(sql,args)).rows;
@@ -156,6 +159,30 @@ test('persisted round robin and enrollment fence on disposable database',async t
  await db.exec('set role fantasy_draft_worker');
  try{const rows=await q('select * from fantasy.expired_drafts(20)');assert.equal(rows.length,1);assert.equal(rows[0].league_id,league);const result=(await q('select fantasy.resolve_draft_timeout($1,$2) as receipt',[league,rows[0].version]))[0].receipt;assert.equal(result.playerId,players[0]);assert.deepEqual(await q('select * from fantasy.expired_drafts(20)'),[]);}finally{await db.exec('reset role')}
  assert.equal((await q('select balance::int as n from fantasy.teams where id=$1',[teams[0]]))[0].n,90);
+ });
+ await t.test('draft API persisted snapshot and replay',async()=>{
+ const league=randomUUID(),champ=randomUUID(),teams=[randomUUID(),randomUUID()],players=[randomUUID(),randomUUID()],origin='https://qa.test';
+ await q("insert into fantasy.championships(id,name,season,source_url) values($1,'QA API Draft','2026','https://example.invalid')",[champ]);
+ await q("insert into fantasy.leagues(id,owner_id,name,mode,budget,max_roster,lineup_size,max_teams,weights) values($1,$2,'QA API Draft','draft',100,1,1,10,'{}')",[league,users[0]]);
+ await q('insert into fantasy.league_championships values($1,$2)',[league,champ]);
+ for(let i=0;i<2;i++){await q("insert into fantasy.teams(id,league_id,owner_id,name,balance) values($1,$2,$3,'QA Team',100)",[teams[i],league,users[i]]);await q("insert into fantasy.players(id,championship_id,display_name,source_key,price,active) values($1,$2,'QA Player',$3,$4,true)",[players[i],champ,'p'+i,10+i]);}
+ const query=(s,a)=>db.query(s,a),resolveTeam=async()=>null;
+ const execute=createPostgresExecutor({query,resolveTeam,resolveRound:resolveTeam}),read=createReadExecutor({query,resolveTeam});
+ const h=u=>createFantasyHandler({origin,authenticate:async()=>({userId:u}),verifyCsrf:async()=>true,rateLimit:async()=>true,sessionContext:async()=>({csrf:'qa',sessionScope:'qa'}),execute,read});
+ const get=u=>h(u)(new Request(origin+'/api/fantasy/draft?leagueId='+league));
+ const post=(path,p,key,v=0)=>h(users[0])(new Request(origin+'/api/fantasy/'+path,{method:'POST',headers:{origin,'content-type':'application/json','idempotency-key':key,'if-match':'"'+v+'"'},body:JSON.stringify(p)}));
+ await db.exec('set role fantasy_api');
+ try{
+ assert.equal((await get(users[2])).status,404);
+ let response=await get(users[0]);assert.equal(response.status,200);assert.equal((await response.json()).configured,false);
+ response=await post('draft/configure',{leagueId:league,teams,rounds:1,seconds:60},randomUUID());assert.equal(response.status,200);
+ response=await get(users[0]);assert.equal(response.status,200);let state=await response.json();assert.equal(state.currentTeamId,teams[0]);assert.equal(state.canPick,true);assert.equal(state.players.length,2);
+ const key=randomUUID(),payload={leagueId:league,teamId:teams[0],playerId:players[0]};
+ response=await post('draft/pick',payload,key);assert.equal(response.status,200);const receipt=await response.json();
+ assert.deepEqual(await (await post('draft/pick',payload,key)).json(),receipt);
+ const rec=await post('transactions/reconcile',{key},randomUUID());assert.equal(rec.status,200);assert.equal((await rec.json()).status,'committed');
+ state=await (await get(users[1])).json();assert.equal(state.currentTeamId,teams[1]);assert.equal(state.canPick,true);assert.equal(state.players.length,1);assert.equal(state.history.length,1);assert.equal(state.teams.find(t=>t.id===teams[0]).balance,90);
+ }finally{await db.exec('reset role')}
  });
  }finally{await db.close()}
 });
