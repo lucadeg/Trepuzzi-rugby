@@ -1,4 +1,4 @@
-/* Fantasy Rugby: stagione contro 5 squadre CPU. Giocatori FITTIZI, crediti virtuali. Motore puro, testabile in Node. */
+/* Fantasy Arcade: stagione contro 5 squadre CPU. Giocatori FITTIZI, crediti virtuali. Motore puro, testabile in Node. */
 (function (root) {
   'use strict';
   var BUDGET = 200, ROUNDS = 10, TRANSFERS = 2, POOL_SEED = 20261218;

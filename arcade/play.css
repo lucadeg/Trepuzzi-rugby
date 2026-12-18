@@ -34,3 +34,6 @@ tr.me td{color:var(--gold);font-weight:700}
 .pitchgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}
 .slot{background:#241619;border:1.5px dashed var(--line);border-radius:.6rem;padding:.5rem .7rem;min-height:3.6rem}.slot.full{border-style:solid;border-color:#7a5a3d}
 @media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+
+.arcade-note{background:#fff4c2;border:2px solid #ffda35;border-radius:8px;padding:.7rem .9rem;margin:.6rem 0 1rem;color:#101c30}
+.arcade-note a{color:#101c30;font-weight:700;text-decoration:underline}

@@ -1,4 +1,4 @@
-/* Turbo Rugby: duello tattico a carte contro la CPU. Motore puro (nessun DOM), testabile in Node. */
+/* Turbo Arcade: duello tattico a carte contro la CPU. Motore puro (nessun DOM), testabile in Node. */
 (function (root) {
   'use strict';
   var ATT = { P: 'Pick & Go', A: 'Ampiezza', C: 'Calcio tattico' };
