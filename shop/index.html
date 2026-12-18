@@ -1,1 +1,131 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fan Shop e Jersey Studio | Trepuzzi Rugby</title><meta name="description" content="Personalizza la tua maglia del Trepuzzi Rugby"><link rel="canonical" href="https://lucadeg.github.io/Trepuzzi-rugby/shop/"><meta property="og:title" content="Fan Shop e Jersey Studio"><meta property="og:description" content="Personalizza la tua maglia del Trepuzzi Rugby"><meta property="og:url" content="https://lucadeg.github.io/Trepuzzi-rugby/shop/"><meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/stemma.png"><meta name="twitter:card" content="summary"><link rel="stylesheet" href="https://lucadeg.github.io/Trepuzzi-rugby/v2.css"><link rel="stylesheet" href="../accessibility.css"></head><body><a class="skip-link" href="#main">Salta al contenuto</a><header><nav><a href="https://lucadeg.github.io/Trepuzzi-rugby/"><img width="42" src="https://lucadeg.github.io/Trepuzzi-rugby/assets/stemma.png" alt="Trepuzzi Rugby"></a><a href="https://lucadeg.github.io/Trepuzzi-rugby/">Home</a><a href="https://lucadeg.github.io/Trepuzzi-rugby/blog/">Magazine</a><a href="https://lucadeg.github.io/Trepuzzi-rugby/#results">Risultati</a><a href="https://lucadeg.github.io/Trepuzzi-rugby/eventi/">Eventi</a><a href="https://lucadeg.github.io/Trepuzzi-rugby/shop/">Fan Shop</a><a href="https://lucadeg.github.io/Trepuzzi-rugby/social/">Social</a></nav></header><main id="main" tabindex="-1"><h1>Jersey Studio</h1><p>Configuratore di anteprima. Modelli, prezzi e disponibilità devono essere approvati dalla società. Nessun pagamento attivo.</p><div class="grid"><div class="panel"><svg viewBox="0 0 300 340" role="img" aria-label="Anteprima grafica della maglia"><path id="shirt" d="M100 25 L55 40 12 105 65 140 85 115 85 315 215 315 215 115 235 140 288 105 245 40 200 25 Q150 65 100 25Z" fill="#101c30"/><path id="stripe" d="M85 155H215V205H85Z" fill="#ffda35"/><image href="../assets/stemma.png" x="170" y="85" width="32" height="40"/><text id="nameview" x="150" y="230" fill="white" text-anchor="middle" font-size="16"></text><text id="numview" x="150" y="285" fill="white" text-anchor="middle" font-size="48" font-weight="bold">15</text></svg></div><form class="panel" id="config"><label>Colore base<select id="color"><option value="#101c30">Blu navy</option><option value="#bd232e">Rosso</option><option value="#ffda35">Giallo</option></select></label><label>Fascia<select id="band"><option value="#ffda35">Giallo</option><option value="#bd232e">Rosso</option><option value="#101c30">Blu navy</option></select></label><label>Nome<input id="name" maxlength="16" autocomplete="off"></label><label>Numero<input id="number" type="number" min="0" max="99" value="15" required></label><label>Taglia<select id="size"><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>Junior</option></select></label><button>Aggiungi alla lista</button></form></div><h2>Lista configurazioni</h2><div id="cart"></div><button id="download">Scarica richiesta JSON</button><p>La lista non costituisce un ordine. Checkout e catalogo commerciale non ancora attivi.</p><script>const g=id=>document.getElementById(id),items=[];function draw(){g('shirt').setAttribute('fill',g('color').value);g('stripe').setAttribute('fill',g('band').value);g('nameview').textContent=g('name').value;g('numview').textContent=g('number').value;for(const id of ['nameview','numview'])g(id).setAttribute('fill',g('color').value==='#ffda35'?'#101c30':'white')}g('config').oninput=draw;function render(){g('cart').replaceChildren();items.forEach((v,i)=>{const p=document.createElement('p'),b=document.createElement('button');p.textContent=(v.name||'Senza nome')+' · '+v.number+' · '+v.size+' ';b.textContent='Rimuovi';b.onclick=()=>{items.splice(i,1);render()};p.append(b);g('cart').append(p)})}g('config').onsubmit=e=>{e.preventDefault();items.push(Object.fromEntries(['color','band','name','number','size'].map(id=>[id,g(id).value])));render()};g('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));a.download='configurazioni-maglia.json';a.click();URL.revokeObjectURL(a.href)};draw()</script><section aria-labelledby="cms-heading"><h2 id="cms-heading">Catalogo ufficiale</h2><p id="cms-status" role="status">Caricamento…</p><div class="grid" id="cms-live" data-table="products"></div></section><script src="../assets/cms-live.js" defer></script></main><footer>Salento XV Trepuzzi Rugby ASD · <a href="https://salentoxvtrepuzzirugby.org/contatti/">Contatti ufficiali</a> · <a href="https://lucadeg.github.io/Trepuzzi-rugby/privacy/">Privacy</a></footer></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fan Shop e Jersey Studio | Trepuzzi Rugby</title>
+<meta name="description" content="Maglie, abbigliamento sportivo e accessori del Trepuzzi Rugby. Sfoglia le collezioni concept e crea la tua maglia personalizzata con il configuratore online.">
+<link rel="canonical" href="https://lucadeg.github.io/Trepuzzi-rugby/shop/">
+<meta property="og:title" content="Fan Shop e Jersey Studio | Trepuzzi Rugby">
+<meta property="og:description" content="Collezioni giallorosse e configuratore online di maglie e abbigliamento sportivo.">
+<meta property="og:url" content="https://lucadeg.github.io/Trepuzzi-rugby/shop/">
+<meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/stemma.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="shop.css">
+<link rel="stylesheet" href="../accessibility.css">
+<script type="module" src="shop.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Salta al contenuto</a>
+
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="../">
+      <img src="../assets/stemma.png" alt="" width="44" height="58">
+      <span>TREPUZZI<br>RUGBY<small>SALENTO XV</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Principale">
+      <a href="../">Home</a>
+      <a href="../treputium/">Treputium</a>
+      <a href="../blog/">Magazine</a>
+      <a href="../eventi/">Eventi</a>
+      <a href="./" aria-current="page" class="is-current">Fan Shop</a>
+      <a href="../social/">Social</a>
+    </nav>
+    <a class="list-link" href="#lista">La mia lista <span id="list-count" class="count">0</span></a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow">Fan Shop · Jersey Studio</p>
+        <h1 id="h1">Vesti i colori <span>giallorossi.</span></h1>
+        <p>Maglie gara, abbigliamento sportivo e accessori del Trepuzzi Rugby. Scegli un concept dalla collezione oppure disegna la tua maglia con il configuratore online.</p>
+        <div class="actions">
+          <a class="btn" href="#catalogo">Sfoglia le collezioni</a>
+          <a class="btn outline" href="#studio">Crea la tua maglia</a>
+        </div>
+      </div>
+      <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="band notice-band" aria-label="Informazioni sul servizio">
+    <p><strong>Collezione concept.</strong> Modelli, prezzi indicativi e disponibilità vanno approvati dalla società. Nessun pagamento attivo: la tua lista diventa una richiesta da inviare al club.</p>
+  </section>
+
+  <section class="section" id="catalogo" aria-labelledby="cat-title">
+    <div class="section-head">
+      <div><p class="eyebrow dark">Collezioni</p><h2 id="cat-title">Il catalogo concept</h2></div>
+      <div class="chips" id="chips" role="group" aria-label="Filtra per categoria"></div>
+    </div>
+    <p id="cat-status" class="muted" role="status"></p>
+    <div class="cards" id="grid"></div>
+  </section>
+
+  <section class="section studio-section" id="studio" aria-labelledby="studio-title">
+    <div class="section-head">
+      <div><p class="eyebrow dark">Jersey Studio</p><h2 id="studio-title" tabindex="-1">Configura il tuo capo</h2></div>
+      <p class="muted">Scegli capo, disegno e colori. Aggiungi nome e numero sul retro, poi salva la configurazione nella tua lista.</p>
+    </div>
+    <div class="studio">
+      <div class="preview" aria-label="Anteprima del capo">
+        <div class="stage" id="preview"></div>
+        <div class="view-toggle" role="radiogroup" aria-label="Vista">
+          <label><input type="radio" name="view" value="front" checked> <span>Fronte</span></label>
+          <label><input type="radio" name="view" value="back"> <span>Retro</span></label>
+        </div>
+        <p class="price-line"><span id="price" class="price"></span> <small>stima indicativa per capo</small></p>
+      </div>
+
+      <form class="panel" id="studio-form" autocomplete="off">
+        <div class="row2">
+          <label>Capo <select id="type" name="type"></select></label>
+          <label>Disegno <select id="pattern" name="pattern"></select></label>
+        </div>
+        <div id="swatches"></div>
+        <label id="sleeves-wrap">Maniche <select id="sleeves" name="sleeves"></select></label>
+        <label class="check"><input type="checkbox" id="stemma" name="stemma" checked> Stemma del club</label>
+        <div class="row2">
+          <label id="name-wrap">Nome sul retro <input id="name" name="name" maxlength="14" autocomplete="off" placeholder="es. ROSSI"></label>
+          <label id="number-wrap">Numero <input id="number" name="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0-99"></label>
+        </div>
+        <label>Scritta sul capo <input id="slogan" name="slogan" maxlength="24" autocomplete="off" placeholder="es. IL RUGBY È CASA"></label>
+        <div class="row2">
+          <label>Taglia <select id="size" name="size"></select></label>
+          <label>Quantità <input id="qty" name="qty" type="number" min="1" max="20" value="1"></label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Aggiungi alla lista</button>
+          <button class="btn outline-dark" type="button" id="reset">Ripristina</button>
+          <button class="btn outline-dark" type="button" id="dl-svg">Scarica anteprima</button>
+        </div>
+        <p id="status" class="muted" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="lista" aria-labelledby="lista-title">
+    <div class="section-head">
+      <div><p class="eyebrow dark">La tua richiesta</p><h2 id="lista-title">La mia lista</h2></div>
+    </div>
+    <div id="list"></div>
+    <p class="muted">La lista non è un ordine: checkout e pagamenti non sono ancora attivi. Scarica la richiesta o copia il riepilogo e invialo alla società tramite i <a href="https://salentoxvtrepuzzirugby.org/contatti/">contatti ufficiali</a>.</p>
+  </section>
+
+  <section class="section" aria-labelledby="cms-heading">
+    <h2 id="cms-heading">Catalogo ufficiale</h2>
+    <p id="cms-status" role="status">Caricamento…</p>
+    <div class="grid" id="cms-live" data-table="products"></div>
+  </section>
+  <script src="../assets/cms-live.js" defer></script>
+</main>
+
+<footer class="site-foot">
+  Salento XV Trepuzzi Rugby ASD · <a href="https://salentoxvtrepuzzirugby.org/contatti/">Contatti ufficiali</a> · <a href="../privacy/">Privacy</a>
+</footer>
+<noscript><p class="noscript">Il configuratore richiede JavaScript. Puoi contattare la società tramite i contatti ufficiali per ordinare abbigliamento.</p></noscript>
+</body>
+</html>
