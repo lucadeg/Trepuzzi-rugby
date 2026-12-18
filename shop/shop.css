@@ -166,3 +166,8 @@ fieldset.custom-box legend,fieldset.kit-sizes legend{font-weight:850;font-size:1
 .file-btn:focus-within{outline:3px solid var(--red);outline-offset:3px}
 .kit-sizes-grid{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}
 @media(max-width:560px){.kit-sizes-grid{grid-template-columns:1fr}}
+.total.pay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:end;margin-top:.8rem}
+.total.pay label{grid-column:1/-1;font-weight:800}
+.total.pay p{grid-column:1/-1;margin:0}
+@media(max-width:560px){.total.pay{grid-template-columns:1fr}}
+.total.pay p{color:#d5dcea}
