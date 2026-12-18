@@ -91,6 +91,18 @@
           <label id="name-wrap">Nome sul retro <input id="name" name="name" maxlength="14" autocomplete="off" placeholder="es. ROSSI"></label>
           <label id="number-wrap">Numero <input id="number" name="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0-99"></label>
         </div>
+        <fieldset class="name-style" id="name-style" hidden>
+          <legend>Stile di nome e numero</legend>
+          <div class="row2">
+            <label>Font <select id="nfont" name="nfont"></select></label>
+            <label>Fantasia <select id="nfill" name="nfill"></select></label>
+          </div>
+          <div class="row2">
+            <label class="check"><input type="checkbox" id="ncolor-auto" checked> Colore consigliato per questo capo</label>
+            <label>Colore <input id="ncolor" name="ncolor" type="color" value="#ffda35"></label>
+          </div>
+          <p class="muted">La fantasia (sfumature, bande, squame, oro) sostituisce il colore scelto.</p>
+        </fieldset>
         <label id="slogan-wrap">Scritta sul capo <input id="slogan" name="slogan" maxlength="24" autocomplete="off" placeholder="es. IL RUGBY È CASA"></label>
         <fieldset class="custom-box" id="custom-box">
           <legend>Scritte e logo personalizzati</legend>
