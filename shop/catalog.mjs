@@ -128,3 +128,22 @@ export function unitPriceCents(cfgIn) {
 }
 
 export const KIT_SAVING_CENTS = KIT_ITEMS.concat(KIT_GADGETS).reduce((n, id) => n + findProduct(id).price, 0) - findProduct('kit-completo-2728').price;
+
+/** Applica gli override del pannello admin (nome, descrizione, prezzo, foto, nascosto). Idempotente: riparte sempre dai valori originali. */
+export function applyOverrides(rows) {
+  for (const p of PRODUCTS) {
+    if (!p._orig) p._orig = { name: p.name, desc: p.desc, price: p.price, priceCents: p.priceCents, photo: p.photo };
+    Object.assign(p, { name: p._orig.name, desc: p._orig.desc, price: p._orig.price, priceCents: p._orig.priceCents, photo: p._orig.photo, hidden: false });
+  }
+  for (const o of Array.isArray(rows) ? rows : []) {
+    const p = PRODUCTS.find(x => x.id === o.product_id); if (!p) continue;
+    if (o.name) p.name = String(o.name).slice(0, 120);
+    if (o.description) p.desc = String(o.description).slice(0, 500);
+    if (Number.isInteger(o.price_cents) && o.price_cents >= 0) {
+      p.price = p._orig.price != null ? o.price_cents : TYPES[p.cfg.type].base + (o.price_cents - p._orig.priceCents);
+      p.priceCents = o.price_cents;
+    }
+    if (typeof o.photo_url === 'string' && /^https:\/\//.test(o.photo_url)) p.photo = o.photo_url;
+    if (o.hidden) p.hidden = true;
+  }
+}

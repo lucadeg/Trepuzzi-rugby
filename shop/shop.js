@@ -1,5 +1,5 @@
 import { TYPES, SIZES, FONTS, DEFAULT_CONFIG, KIT_SIZE_KEYS, CUSTOM_EXTRA, normalizeConfig, formatEuro } from './garments.mjs';
-import { PRODUCTS, CATEGORIES, findProduct, unitPriceCents, KIT_ITEMS, KIT_GADGETS, KIT_SAVING_CENTS } from './catalog.mjs';
+import { PRODUCTS, CATEGORIES, findProduct, unitPriceCents, applyOverrides, KIT_ITEMS, KIT_GADGETS, KIT_SAVING_CENTS } from './catalog.mjs';
 const priceCents = unitPriceCents;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -11,6 +11,8 @@ const ph = u => (/^https:\/\//.test(u) ? u : '../' + u);
 let cfg = normalizeConfig(DEFAULT_CONFIG);
 let list = loadList();
 let filter = 'all';
+let checkoutOn = false;
+const SB_URL = 'https://lsyuurxsxyyonjhkcuxe.supabase.co', SB_KEY = 'sb_publishable_ZOh89MQy_VGH2Dd7WKyNdA__6DMrTP4';
 
 /* ---------- persistenza (best effort) ---------- */
 function loadList() {
@@ -390,7 +392,13 @@ function renderList() {
         <button class="btn outline-dark" type="button" id="copy">Copia riepilogo</button>
         <button class="btn outline-dark" type="button" id="clear">Svuota</button>
       </div>
-    </div>`;
+    </div>` + (checkoutOn ? `
+    <form class="total pay" id="pay-form" novalidate>
+      <label for="pay-email">Email per la ricevuta</label>
+      <input id="pay-email" type="email" autocomplete="email" required maxlength="160">
+      <button class="btn" type="submit" id="pay-btn">Paga online · ${formatEuro(total)}</button>
+      <p class="muted" id="pay-msg" role="status">Pagamento sicuro con carta tramite Stripe. Prezzi IVA inclusa. Ritiro e consegna da concordare con il club. I loghi caricati vanno inviati al club.</p>
+    </form>` : '');
 }
 
 function lineText(c) {
@@ -447,6 +455,20 @@ function bind() {
     else { addToList(p.cfg); $('#cat-status').textContent = `${p.name} aggiunto alla lista.`; }
   });
 
+  $('#list').addEventListener('submit', async e => {
+    if (e.target.id !== 'pay-form') return;
+    e.preventDefault();
+    const email = $('#pay-email').value.trim(), msg = $('#pay-msg'), btn = $('#pay-btn');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Inserisci un indirizzo email valido.'; return; }
+    btn.disabled = true; msg.textContent = 'Preparo il pagamento…';
+    try {
+      const r = await fetch(SB_URL + '/functions/v1/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ type: 'cart', email, items: list }) });
+      const out = await r.json().catch(() => ({}));
+      if (r.ok && typeof out.url === 'string' && /^https:\/\/checkout\.stripe\.com\//.test(out.url)) { location.href = out.url; return; }
+      msg.textContent = out.error === 'disabled' || out.error === 'not_configured' ? 'Il pagamento online non è ancora attivo: scarica la richiesta e inviala al club.' : out.error === 'product_unavailable' ? 'Un prodotto in lista non è più disponibile.' : 'Pagamento non avviato. Riprova o invia la richiesta al club.';
+    } catch { msg.textContent = 'Connessione non riuscita. Riprova o invia la richiesta al club.'; }
+    btn.disabled = false;
+  });
   $('#list').addEventListener('click', async e => {
     const btn = e.target.closest('button');
     if (!btn) return;
@@ -498,17 +520,22 @@ renderList();
     clearTimeout(to);
     const rows = r.ok ? await r.json() : [];
     if (!Array.isArray(rows) || !rows.length) return;
-    for (const o of rows) {
-      const p = PRODUCTS.find(x => x.id === o.product_id); if (!p) continue;
-      if (o.name) p.name = o.name;
-      if (o.description) p.desc = o.description;
-      if (Number.isInteger(o.price_cents) && o.price_cents >= 0) {
-        p.price = p.price != null ? o.price_cents : TYPES[p.cfg.type].base + (o.price_cents - p.priceCents);
-        p.priceCents = o.price_cents;
-      }
-      if (typeof o.photo_url === 'string' && /^https:\/\//.test(o.photo_url)) p.photo = o.photo_url;
-      if (o.hidden) p.hidden = true;
-    }
+    applyOverrides(rows);
     buildControls(); renderGrid(); renderKit(); renderList(); heroArt(); syncForm();
   } catch (e) { console.warn("override shop non applicati", e); }
+})();
+
+/* ---------- pagamento online: interruttore dal pannello admin + esito del ritorno da Stripe ---------- */
+(async () => {
+  const q = new URLSearchParams(location.search).get('pagamento');
+  if (q === 'ok') { list = []; saveList(); renderList(); say('Pagamento ricevuto, grazie! Il club ti scriverà all\u2019indirizzo indicato per ritiro o consegna.'); }
+  else if (q === 'annullato') say('Pagamento annullato: la tua lista è ancora qui.');
+  try {
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch(SB_URL + '/rest/v1/site_content?select=value&key=eq.shop.checkout', { headers: { apikey: SB_KEY }, signal: ctl.signal });
+    clearTimeout(to);
+    const rows = r.ok ? await r.json() : [];
+    checkoutOn = rows?.[0]?.value === 'on';
+    if (checkoutOn) renderList();
+  } catch { /* resta la modalità richiesta */ }
 })();
