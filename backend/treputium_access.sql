@@ -26,7 +26,7 @@ begin
  perform 1 from auth.users where id=p_user for update;
  if not found then raise exception 'UNKNOWN_ACCOUNT'; end if;
  select * into v_old from treputium.match_admissions where user_id=p_user and category=p_category and match_id=p_match;
- if found then return jsonb_build_object('allowed',true,'replayed',true,'paid',v_old.paid); end if;
+ if found then select used into v_used from treputium.monthly_usage where user_id=p_user and period=v_period; return jsonb_build_object('allowed',true,'replayed',true,'paid',v_old.paid,'remaining',10-coalesce(v_used,0)); end if;
  v_paid:=treputium.has_entitlement(p_user,p_category);
  insert into treputium.monthly_usage(user_id,period) values(p_user,v_period) on conflict do nothing;
  select used into v_used from treputium.monthly_usage where user_id=p_user and period=v_period for update;
