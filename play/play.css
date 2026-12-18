@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+:root{--gold:#ffda35;--ink:#f8f2e7;--bg:#0d0709;--card:#1a1114;--red:#b3202b;--line:#5b3a3e;--ok:#3ecf7a;--ko:#ff7a7a;--mut:#cdbfb0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#ffe09a}h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.15;margin:0 0 .6rem}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.skip-link{position:absolute;left:1rem;top:-5rem;background:#120f10;padding:1rem;z-index:50}.skip-link:focus{top:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.5rem max(1rem,3vw);background:#140b0e;border-bottom:1px solid #6b2a2f}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:900;letter-spacing:-.03em}.brand small{display:block;font-size:9px;letter-spacing:.16em;margin-top:4px}
+.head nav{display:flex;gap:.3rem;flex-wrap:wrap}.head nav a{color:#fff;text-decoration:none;font-weight:600;padding:.6rem 1rem;min-height:44px;display:inline-flex;align-items:center;border-radius:.5rem}.head nav a[aria-current]{background:#7a1a21}
+main{max-width:1000px;margin:auto;padding:1.5rem max(1rem,3vw) 2rem}
+h1{font-size:clamp(2rem,6vw,3rem);color:var(--gold)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:clamp(1rem,3vw,1.6rem);margin:1rem 0}
+.btn,button.btn{font:inherit;font-weight:700;color:#fff;background:#2a1a1d;border:1.5px solid var(--line);border-radius:.55rem;padding:.6rem 1.1rem;min-height:44px;cursor:pointer}
+.btn.go{background:var(--red);border-color:#e0626c}.btn.alt{background:transparent}.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}
+label{font-weight:600}select,input[type=number]{font:inherit;color:#fff;background:#120c0e;border:1.5px solid var(--line);border-radius:.5rem;padding:.55rem .7rem;min-height:44px}
+.score{display:flex;justify-content:space-between;gap:1rem;font-size:1.3rem;font-weight:800}.score span small{display:block;font-size:.8rem;color:var(--mut);font-weight:600}
+.meter{position:relative;height:28px;background:#1f5a2f;border-radius:14px;border:2px solid #fff3;margin:.8rem 0;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;left:0;background:#2f8a46;transition:width .4s}
+.meter b{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:12px;background:#c8873a;border:2px solid #fff;border-radius:50%}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.7rem;padding:0;list-style:none;margin:.6rem 0}
+.cards button{width:100%;text-align:left;font:inherit;color:#fff;background:#241619;border:1.5px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;min-height:72px;cursor:pointer}
+.cards button:hover:not(:disabled){border-color:var(--gold)}.cards button small{display:block;color:var(--mut)}
+.cards button.pick{border-color:var(--gold);background:#3a2a14}
+.log{max-height:14rem;overflow:auto;padding-left:1.2rem;color:var(--mut)}.log li strong{color:var(--ink)}
+.note{color:var(--mut);font-size:.9rem}
+.tag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:1rem;padding:.1rem .6rem;color:var(--mut)}
+.result{text-align:center}.result .big{font-size:2.6rem;color:var(--gold);font-family:Georgia,serif}
+table{width:100%;border-collapse:collapse}th,td{padding:.5rem .6rem;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+tr.me td{color:var(--gold);font-weight:700}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.6rem;padding:0;list-style:none}
+.pl li{background:#241619;border:1.5px solid var(--line);border-radius:.6rem;padding:.6rem .8rem}.pl li.sel{border-color:var(--gold)}
+.pl .row{margin:.3rem 0 0}
+.pitchgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.5rem}
+.slot{background:#241619;border:1.5px dashed var(--line);border-radius:.6rem;padding:.5rem .7rem;min-height:3.6rem}.slot.full{border-style:solid;border-color:#7a5a3d}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}

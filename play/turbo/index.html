@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turbo Rugby: duello tattico a carte | Trepuzzi Rugby</title>
+<meta name="description" content="Turbo Rugby: sfida la CPU in un duello tattico a carte. Scegli attacco e difesa, conquista il campo e segna più punti. Gratis, nel browser, senza registrazione.">
+<link rel="canonical" href="https://lucadeg.github.io/Trepuzzi-rugby/play/turbo/">
+<meta property="og:type" content="website"><meta property="og:title" content="Turbo Rugby: duello tattico a carte"><meta property="og:description" content="Pick & Go, ampiezza o calcio? Leggi l'avversario e vinci la partita.">
+<meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/treputium/banner-1672.jpg"><meta property="og:locale" content="it_IT">
+<meta name="theme-color" content="#0d0709">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../play.css">
+<link rel="stylesheet" href="../../assets/legal.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Salta al contenuto</a>
+<header class="head"><a class="brand" href="../../"><img src="../../assets/stemma.png" alt="" width="44" height="58"><span>TREPUZZI RUGBY<small>SALENTO XV</small></span></a>
+<nav aria-label="Principale"><a href="../../">Home</a><a href="../../treputium/">Treputium</a><a href="./" aria-current="page">Turbo Rugby</a><a href="../fantasy/">Fantasy Rugby</a><a href="../../academy/">Academy</a></nav></header>
+<main id="main">
+  <h1>Turbo Rugby</h1>
+  <p>Duello tattico contro la CPU: 18 turni, si alternano attacco e difesa. Ogni tattica batte una difesa e perde contro un’altra: leggi le abitudini dell’avversario.</p>
+  <section class="panel" id="setup" aria-labelledby="st">
+    <h2 id="st">Nuova partita</h2>
+    <div class="row"><label for="lvl">Difficoltà</label><select id="lvl"><option value="facile">Facile</option><option value="normale" selected>Normale</option><option value="difficile">Difficile</option></select><button class="btn go" id="go" type="button">Calcio d’inizio</button></div>
+    <details><summary>Come si gioca</summary>
+      <ul>
+        <li><strong>Attacco</strong>: Pick &amp; Go batte la Pressione e la Copertura ma si schianta sul Muro; Ampiezza batte il Muro ma soffre la Pressione; il Calcio tattico passa Muro e Pressione ma la Copertura lo legge.</li>
+        <li>Ogni carta ha una <strong>forza</strong> (0,9–1,4) che cambia dopo ogni uso. Un attacco che arriva a 100 è meta: 5 punti più 2 se la trasformazione riesce.</li>
+        <li>Se perdi metri perdi la palla. Dopo 3 fasi senza meta c’è un calcio: dalla zona dei 22 può valere 3 punti.</li>
+        <li><strong>Turbo</strong>: due volte a partita puoi potenziare la tua carta del 50%.</li>
+        <li>La CPU impara dalle tue scelte: variare è la chiave.</li>
+      </ul></details>
+    <p class="note" id="rec"></p>
+  </section>
+  <section class="panel" id="game" hidden aria-labelledby="gt">
+    <h2 id="gt" class="sr-only" style="position:absolute;left:-9999px">Partita in corso</h2>
+    <div class="score" aria-live="polite"><span id="sy">Tu 0</span><span id="turn" class="tag">Turno 1/18</span><span id="sc">CPU 0</span></div>
+    <div class="meter" role="img" id="meter" aria-label="Posizione in campo"><i id="mfill"></i><b id="mball"></b></div>
+    <p id="role" style="font-weight:700"></p>
+    <ul class="cards" id="hand"></ul>
+    <div class="row"><label><input type="checkbox" id="boost"> Usa Turbo (+50%) <span id="bleft" class="tag"></span></label></div>
+    <p id="last" role="status" aria-live="polite"></p>
+    <h3>Cronaca</h3><ol class="log" id="log" reversed></ol>
+  </section>
+  <section class="panel result" id="end" hidden aria-live="polite"></section>
+  <p class="note">Gioco gratuito solo per divertimento: nessuna scommessa, nessun premio, nessun dato inviato. Le statistiche restano nel tuo browser. La modalità online contro altri giocatori non è ancora disponibile.</p>
+</main>
+<nav class="legal" aria-label="Informazioni legali e contatti"><a href="../../contatti/">Contatti</a><a href="../../privacy/">Privacy</a><a href="../../termini/">Termini e condizioni</a><a href="../../press/">Press kit</a><a href="../../privacy/#cookie" data-cookie-prefs>Preferenze cookie</a></nav>
+<script src="../turbo-engine.js"></script><script src="../turbo.js" defer></script>
+<script src="../../assets/consent.js" defer></script><script src="../../assets/analytics.js" defer></script>
+</body>
+</html>

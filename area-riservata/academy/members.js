@@ -36,7 +36,7 @@
   function start(membership, initial) {
     window.academyCloud = { initial: initial, push: push };
     $('gate').hidden = true; $('app').hidden = false;
-    $('who').textContent = 'Tesserato stagione ' + membership.season + ' · valido fino al ' + new Date(membership.valid_until + 'T00:00:00').toLocaleDateString('it-IT') + '. Progressi salvati sul tuo account.';
+    $('who').textContent = ({dirigente:'Dirigente',collaboratore:'Collaboratore'}[membership.member_type]||'Tesserato')+' · stagione ' + membership.season + ' · valido fino al ' + new Date(membership.valid_until + 'T00:00:00').toLocaleDateString('it-IT') + '. Progressi salvati sul tuo account.';
     var s = document.createElement('script');
     s.src = '../../academy/academy.js'; document.body.appendChild(s);
   }
@@ -52,7 +52,7 @@
       })
       .then(function (m) {
         if (!m || !m.tesserato) {
-          say('Accesso riuscito, ma non risulta un tesseramento valido per questa email. Se pensi sia un errore, scrivici dalla pagina Contatti. Intanto puoi usare l’Academy pubblica.');
+          say('Accesso riuscito, ma non risulta un tesseramento o incarico valido per questa email. Se pensi sia un errore, scrivici dalla pagina Contatti. Intanto puoi usare l’Academy pubblica.');
           token = null; uid = null; btn.disabled = false; return null;
         }
         return api('/rest/v1/academy_progress?select=data&user_id=eq.' + encodeURIComponent(uid)).then(function (rows) {
