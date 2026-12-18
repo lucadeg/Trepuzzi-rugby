@@ -1,0 +1,13 @@
+'use strict';(()=>{
+const el=id=>document.getElementById(id),SITE='https://lucadeg.github.io/Trepuzzi-rugby/',say=s=>{el('nl-status').textContent=s};let rows=[],busy=false;
+const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+function render(){const ul=el('nl-list');ul.replaceChildren();const act=rows.filter(r=>!r.unsubscribed_at);
+  for(const r of rows.slice(0,200)){const li=document.createElement('li'),b=document.createElement('button');li.textContent=r.email+' · '+new Date(r.consented_at).toLocaleDateString('it-IT')+' · '+(r.source||'sito')+' · '+(r.unsubscribed_at?'disiscritto':'attivo')+' ';b.type='button';b.textContent='Elimina';b.setAttribute('aria-label','Elimina '+r.email);b.onclick=()=>del(r);li.append(b);ul.append(li)}
+  say(act.length+' iscritti attivi, '+(rows.length-act.length)+' disiscritti'+(rows.length>200?' (elenco: primi 200)':''))}
+async function load(){if(!token||!['owner','editor'].includes(document.body.dataset.role))return;try{rows=await api('/rest/v1/newsletter_subscribers?select=id,email,token,source,consented_at,unsubscribed_at&order=consented_at.desc&limit=5000');render()}catch{say('Non disponibile: eseguire backend/newsletter.sql su Supabase')}}
+async function del(r){if(busy||!confirm('Eliminare definitivamente '+r.email+'? L\u2019operazione non si può annullare.'))return;busy=true;try{const o=await api('/rest/v1/newsletter_subscribers?id=eq.'+encodeURIComponent(r.id),{method:'DELETE',headers:{Prefer:'return=representation'}});if(!Array.isArray(o)||o.length!==1)throw 0;rows=rows.filter(x=>x.id!==r.id);render()}catch{say('Eliminazione non riuscita')}finally{busy=false}}
+el('nl-csv').onclick=()=>{const act=rows.filter(r=>!r.unsubscribed_at);if(!act.length){say('Nessun iscritto attivo da esportare');return}
+  const lines=['email,iscritto_il,fonte,link_disiscrizione',...act.map(r=>[csvCell(r.email),csvCell(r.consented_at),csvCell(r.source||''),csvCell(SITE+'newsletter/?u='+r.token)].join(','))];
+  const u=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='newsletter-iscritti-attivi.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);say('Esportati '+act.length+' iscritti attivi (contiene dati personali: custodire con cura)')};
+new MutationObserver(()=>{const show=!el('panel').hidden&&!!token&&['owner','editor'].includes(document.body.dataset.role);el('newsletter').hidden=!show;if(show)load();else{rows=[];el('nl-list').replaceChildren()}}).observe(el('panel'),{attributes:true,attributeFilter:['hidden']});
+})();

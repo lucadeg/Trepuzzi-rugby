@@ -15,7 +15,7 @@ const stripe = (path: string, params: unknown) => fetch('https://api.stripe.com/
 // Limite anti-abuso basato sul database: ordini creati di recente (per email e in totale).
 const recent = async (filter: string, minutes: number) => {
   const since = new Date(Date.now() - minutes * 60000).toISOString();
-  const r = await rest(`orders?select=id&created_at=gte.${encodeURIComponent(since)}${filter}`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
+  const r = await rest(`shop_orders?select=id&created_at=gte.${encodeURIComponent(since)}${filter}`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
   return Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
 };
 
@@ -51,11 +51,11 @@ Deno.serve(async req => {
     const overrides = await (await rest('shop_overrides?select=*')).json();
     const cart = priceCart(body?.items, Array.isArray(overrides) ? overrides : []);
     const items = cart.lines.map(({ cfg, ...l }: any) => l);
-    const ins = await rest('orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ email, items, total_cents: cart.total_cents }) });
+    const ins = await rest('shop_orders', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ email, items, total_cents: cart.total_cents }) });
     const order = (await ins.json())?.[0]; if (!ins.ok || !order) return json(req, 500, { error: 'order' });
     const r = await stripe('checkout/sessions', cartSessionParams({ lines: cart.lines, email, orderId: order.id, siteUrl: SITE }));
     const s = await r.json(); if (!r.ok) return json(req, 502, { error: 'provider' });
-    await rest('orders?id=eq.' + order.id, { method: 'PATCH', body: JSON.stringify({ provider_session_id: s.id }) });
+    await rest('shop_orders?id=eq.' + order.id, { method: 'PATCH', body: JSON.stringify({ provider_session_id: s.id }) });
     return json(req, 200, { url: s.url });
   } catch (e) {
     if (e instanceof PayError) return json(req, 422, { error: e.code });

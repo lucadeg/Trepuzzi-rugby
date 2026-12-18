@@ -9,14 +9,14 @@ const ok = async (r: Response) => { if (!r.ok) throw new Error('db ' + r.status)
 
 const db = {
   async setOrderPaid(id: string, p: any) {
-    const r = await ok(await rest(`orders?id=eq.${encodeURIComponent(id)}&status=eq.pending`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString(), provider_payment_id: p.provider_payment_id, email: p.email || undefined }) }));
+    const r = await ok(await rest(`shop_orders?id=eq.${encodeURIComponent(id)}&status=eq.pending`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString(), provider_payment_id: p.provider_payment_id, email: p.email || undefined }) }));
     return (await r.json())?.[0] ?? null;
   },
   async insertSales(rows: unknown[]) { await ok(await rest('sales?on_conflict=provider_ref', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(rows) })); },
   async upsertMembership(m: any) { await ok(await rest('memberships?on_conflict=provider_subscription_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(m) })); },
   async updateMembership(sub: string, patch: unknown) { await ok(await rest(`memberships?provider_subscription_id=eq.${encodeURIComponent(sub)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) })); },
-  async findOrderByPaymentIntent(pi: string) { const r = await ok(await rest(`orders?provider_payment_id=eq.${encodeURIComponent(pi)}&select=*`)); return (await r.json())?.[0] ?? null; },
-  async setOrderRefunded(id: string) { const r = await ok(await rest(`orders?id=eq.${encodeURIComponent(id)}&status=eq.paid`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ status: 'refunded' }) })); return ((await r.json()) ?? []).length === 1; }
+  async findOrderByPaymentIntent(pi: string) { const r = await ok(await rest(`shop_orders?provider_payment_id=eq.${encodeURIComponent(pi)}&select=*`)); return (await r.json())?.[0] ?? null; },
+  async setOrderRefunded(id: string) { const r = await ok(await rest(`shop_orders?id=eq.${encodeURIComponent(id)}&status=eq.paid`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ status: 'refunded' }) })); return ((await r.json()) ?? []).length === 1; }
 };
 
 Deno.serve(async req => {
