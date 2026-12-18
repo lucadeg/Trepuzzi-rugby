@@ -3,6 +3,8 @@
 (function () {
   'use strict';
   var KEY = 'trepuzzi.academy.v1';
+  var SRC = document.currentScript && document.currentScript.src;
+  var CLOUD = window.academyCloud || null; // area riservata tesserati: progressi sull'account
   var D = null;
   var $ = function (id) { return document.getElementById(id); };
 
@@ -26,8 +28,10 @@
 
   /* ---------- progressi ---------- */
   var S = { xp: 0, ans: 0, ok: 0, streak: 0, last: '', best: { surv: 0, time: 0 }, badges: {}, laws: {}, daily: '', scen: {} };
-  function load() { try { var r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r === 'object') for (var k in S) if (r[k] !== undefined) S[k] = r[k]; } catch (e) { /* storage non disponibile */ } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora */ } }
+  function load() {
+    if (CLOUD) { var r0 = CLOUD.initial; if (r0 && typeof r0 === 'object') for (var k0 in S) if (r0[k0] !== undefined) S[k0] = r0[k0]; return; }
+    try { var r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r === 'object') for (var k in S) if (r[k] !== undefined) S[k] = r[k]; } catch (e) { /* storage non disponibile */ } }
+  function save() { if (CLOUD) { CLOUD.push(S); return; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora */ } }
   function level() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
   var BADGES = [
     ['first', 'Primo fischio', function () { return S.ans >= 1; }],
@@ -312,18 +316,18 @@
     var ul = el('ul', { 'class': 'badges', role: 'list' });
     BADGES.forEach(function (b) { ul.appendChild(el('li', { 'class': S.badges[b[0]] ? 'on' : '', text: (S.badges[b[0]] ? '★ ' : '☆ ') + b[1] })); });
     s.appendChild(ul);
-    s.appendChild(el('p', { 'class': 'note', text: 'I progressi sono salvati solo su questo browser. Nessun dato viene inviato ai nostri server.' }));
+    s.appendChild(el('p', { 'class': 'note', text: CLOUD ? 'I progressi sono salvati sul tuo account di tesserato.' : 'I progressi sono salvati solo su questo browser. Nessun dato viene inviato ai nostri server.' }));
     s.appendChild(el('div', { 'class': 'row' }, [el('button', { 'class': 'btn alt', type: 'button', text: 'Azzera i progressi', onclick: function () {
       if (!confirm('Vuoi davvero azzerare XP, badge e record?')) return;
       S = { xp: 0, ans: 0, ok: 0, streak: 0, last: '', best: { surv: 0, time: 0 }, badges: {}, laws: {}, daily: '', scen: {} };
-      try { localStorage.removeItem(KEY); } catch (e) { /* ignora */ }
+      if (CLOUD) save(); else try { localStorage.removeItem(KEY); } catch (e) { /* ignora */ }
       renderStats(); progress();
     } })]));
   }
 
   /* ---------- avvio ---------- */
   load();
-  fetch('../data/academy.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+  fetch(SRC ? new URL('../data/academy.json', SRC).href : '../data/academy.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     D = d; renderStats();
     var h = (location.hash || '').slice(1);
     show(MODES[h] ? h : 'train');

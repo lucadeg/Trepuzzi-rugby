@@ -1,1 +1,48 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Academy personale | Treputium</title><link rel="stylesheet" href="../../fantasy/game.css"><script type="module" src="personal.mjs"></script><link rel="icon" type="image/png" href="../../assets/favicon.png"><link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png"><link rel="manifest" href="../../site.webmanifest"><meta name="theme-color" content="#101c30"><meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/og-default.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta property="og:locale" content="it_IT"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://lucadeg.github.io/Trepuzzi-rugby/"},{"@type":"ListItem","position":2,"name":"Area Riservata","item":"https://lucadeg.github.io/Trepuzzi-rugby/area-riservata/"},{"@type":"ListItem","position":3,"name":"Academy personale","item":"https://lucadeg.github.io/Trepuzzi-rugby/area-riservata/academy/"}]}</script></head><body><main id="main"><a href="../">Area riservata</a><h1>Rugby Academy personale</h1><p id="academy-status" role="status">Verifica della disponibilit&agrave; del servizio.</p><div id="academy-content"></div></main></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Academy per i tesserati | Trepuzzi Rugby</title>
+<meta name="description" content="Area riservata ai tesserati del Trepuzzi Rugby: Academy e quiz gratuiti con progressi salvati sul tuo account.">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../../academy/academy.css">
+<link rel="stylesheet" href="../../assets/legal.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Salta al contenuto</a>
+<header class="head">
+  <a class="brand" href="../../"><img src="../../assets/stemma.png" alt="" width="44" height="58"><span>TREPUZZI RUGBY<small>SALENTO XV</small></span></a>
+  <nav aria-label="Principale"><a href="../../">Home</a><a href="../">Area riservata</a><a href="../../treputium/">Treputium</a><a href="../../academy/">Academy pubblica</a></nav>
+</header>
+<main id="main">
+  <section class="intro">
+    <h1>Academy per i tesserati</h1>
+    <p>Quiz, lezioni e scenari <strong>gratuiti per i tesserati</strong> del Trepuzzi Rugby, con i progressi salvati sul tuo account e disponibili da qualsiasi dispositivo.</p>
+  </section>
+  <section id="gate" class="stage">
+    <form id="login" novalidate>
+      <h2>Accedi</h2>
+      <p>Usa l’email con cui sei tesserato. Se non hai ancora un account, registrati dall’<a href="../">area riservata</a> con la stessa email e conferma l’indirizzo.</p>
+      <label for="email">Email</label><input id="email" type="email" autocomplete="username" required maxlength="160">
+      <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="200">
+      <div class="row"><button class="btn go" type="submit">Accedi</button></div>
+    </form>
+    <p id="status" role="status"></p>
+    <p class="note">Non sei tesserato? L’<a href="../../academy/">Academy pubblica</a> resta gratuita per tutti, senza accesso, con i progressi salvati solo sul tuo dispositivo.</p>
+  </section>
+  <div id="app" hidden>
+    <p id="who" class="note"></p>
+    <div id="stats" class="stats" aria-live="polite"></div>
+    <nav id="tabs" class="tabs" aria-label="Modalità"></nav>
+    <section id="stage" class="stage" tabindex="-1"><p>Caricamento…</p></section>
+    <div class="row"><button id="logout" class="btn alt" type="button">Esci</button></div>
+  </div>
+  <p class="note">Materiale di studio non ufficiale. In caso di dubbio prevalgono le <a href="https://passport.world.rugby/laws-of-the-game/" rel="noopener">Laws of the Game di World Rugby</a>. Dati trattati: email, nome del tesseramento e progressi di studio, come descritto nella <a href="../../privacy/">privacy policy</a>.</p>
+</main>
+<nav class="legal" aria-label="Informazioni legali e contatti"><a href="../../contatti/">Contatti</a><a href="../../privacy/">Privacy</a><a href="../../termini/">Termini e condizioni</a><a href="../../press/">Press kit</a><a href="../../privacy/#cookie" data-cookie-prefs>Preferenze cookie</a></nav>
+<script src="members.js" defer></script>
+<script src="../../assets/consent.js" defer></script><script src="../../assets/analytics.js" defer></script>
+</body>
+</html>
