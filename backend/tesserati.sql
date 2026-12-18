@@ -1,4 +1,4 @@
--- Tesserati del club: accesso gratuito a Treputium (Academy, Fantasy, Turbo, Community) e progressi Academy salvati sull'account.
+-- Soci del club (tesserati, dirigenti, collaboratori): accesso gratuito a Treputium (Academy, Fantasy, Turbo, Community) e progressi Academy salvati sull'account.
 -- Eseguire dopo roles_privacy.sql (usa public.has_role) e, se presente, dopo treputium_access.sql. Si può rieseguire senza danni.
 begin;
 
@@ -8,11 +8,14 @@ create table if not exists public.club_members(
   full_name text not null check(char_length(btrim(full_name)) between 2 and 100),
   season text not null check(season ~ '^[0-9]{4}-[0-9]{2}$'),
   valid_until date not null,
+  member_type text not null default 'tesserato' check(member_type in ('tesserato','dirigente','collaboratore')),
   note text check(note is null or char_length(note) <= 300),
   created_by uuid,
   created_at timestamptz not null default now(),
   unique(email)
 );
+-- Per chi ha già eseguito la versione precedente
+alter table public.club_members add column if not exists member_type text not null default 'tesserato' check(member_type in ('tesserato','dirigente','collaboratore'));
 create index if not exists club_members_until on public.club_members(valid_until);
 alter table public.club_members enable row level security;
 revoke all on public.club_members from anon, authenticated;
@@ -44,7 +47,7 @@ grant execute on function public.is_tesserato_user(uuid) to authenticated, servi
 create or replace function public.my_membership() returns jsonb
 language sql stable security definer set search_path=public, auth as $$
   select coalesce((
-    select jsonb_build_object('tesserato', true, 'season', m.season, 'valid_until', m.valid_until)
+    select jsonb_build_object('tesserato', true, 'member_type', m.member_type, 'season', m.season, 'valid_until', m.valid_until)
     from auth.users u join public.club_members m on m.email = lower(u.email)
     where u.id = auth.uid() and u.email_confirmed_at is not null and m.valid_until >= (now() at time zone 'Europe/Rome')::date
     limit 1), jsonb_build_object('tesserato', false));

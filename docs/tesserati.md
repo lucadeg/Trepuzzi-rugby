@@ -1,10 +1,10 @@
-# Tesserati: accesso gratuito
+# Soci del club (tesserati, dirigenti, collaboratori): accesso gratuito
 
-I tesserati del club hanno Academy, quiz e (quando attivo) tutto Treputium gratis, accedendo all'area riservata.
+Tesserati, dirigenti e collaboratori hanno Academy, quiz e (quando attivo) tutto Treputium gratis, accedendo all'area riservata.
 
 ## Come si attiva
 1. Esegui `backend/tesserati.sql` su Supabase (dopo `roles_privacy.sql`).
-2. In **admin → Tesserati** aggiungi ogni socio (email, nome, stagione, scadenza) oppure importa un elenco `email;Nome Cognome`.
+2. In **admin → Tesserati, dirigenti e collaboratori** aggiungi ogni persona (email, tipo, nome, stagione, scadenza) oppure importa un elenco `email;Nome Cognome`.
 3. Il socio crea un account nell'area riservata **con la stessa email** e conferma l'indirizzo (link ricevuto da Supabase). Poi accede da `/area-riservata/academy/`.
 4. Alla scadenza (`valid_until`) l'accesso gratuito cessa da solo; per rinnovare aggiorna la data e la stagione.
 

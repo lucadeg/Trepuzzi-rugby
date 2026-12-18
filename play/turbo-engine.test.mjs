@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const E = createRequire(import.meta.url)('./turbo-engine.js');
+
+test('ogni attacco ha una difesa che lo ferma e una che lo batte', () => {
+  for (const a of Object.keys(E.ATT)) {
+    const v = Object.values(E.BASE[a]);
+    assert.ok(Math.min(...v) < 0 && Math.max(...v) >= 8, a);
+  }
+  const best = Object.keys(E.ATT).map(a => Object.entries(E.BASE[a]).sort((x, y) => x[1] - y[1])[0][0]);
+  assert.equal(new Set(best).size, 3); // tre difese diverse
+});
+test('partita completa: termina a 18 turni, punteggi coerenti, deterministica', () => {
+  const run = seed => { const s = E.newMatch(seed, 'normale'); while (!s.over) E.play(s, s.turn % 3, s.turn === 4); return s; };
+  const a = run(42), b = run(42);
+  assert.equal(a.turn, 18); assert.deepEqual(a.score, b.score);
+  assert.ok(a.score.you % 1 === 0 && a.score.cpu >= 0);
+  assert.ok(['you', 'cpu', 'draw'].includes(E.winner(a)));
+  assert.throws(() => E.play(a, 0));
+});
+test('la CPU difficile sfrutta le abitudini del giocatore meglio della facile', () => {
+  const score = lvl => { let tot = 0; for (let i = 0; i < 300; i++) { const s = E.newMatch(1000 + i, lvl); while (!s.over) E.play(s, 0, false); tot += s.score.cpu - s.score.you; } return tot; };
+  const f = score('facile'), d = score('difficile'); assert.ok(d > f + 300, f + ' vs ' + d);
+});
+test('carte e mani sempre valide, potenziamento limitato a 2 usi', () => {
+  const s = E.newMatch(5, 'facile'); let used = 0;
+  while (!s.over) { const before = s.boost.you; E.play(s, 0, true); used += before - s.boost.you; assert.ok(s.hands.you.atk.every(c => c.power >= 0.9 && c.power <= 1.4)); }
+  assert.equal(used, 2);
+});

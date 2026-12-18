@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const F = createRequire(import.meta.url)('./fantasy-engine.js');
+
+const autoSquad = () => {
+  const ids = []; let left = F.BUDGET;
+  const order = Object.entries(F.SLOTS).flatMap(([k, n]) => Array(n).fill(k));
+  for (const k of order) { const c = F.pool().filter(p => p.pos === k && !ids.includes(p.id)).sort((a, b) => a.price - b.price)[0]; ids.push(c.id); left -= c.price; }
+  return ids;
+};
+test('pool: 50 giocatori fittizi, nomi unici, ruoli e prezzi coerenti', () => {
+  const P = F.pool(); assert.equal(P.length, 50); assert.equal(new Set(P.map(p => p.name)).size, 50);
+  assert.ok(P.every(p => p.price >= 5 && p.rating >= 56 && p.rating <= 89 && F.POS[p.pos]));
+});
+test('check: rosa valida, ruoli, budget, duplicati', () => {
+  const s = autoSquad(); assert.equal(F.check(s), null);
+  assert.match(F.check(s.slice(1)), /15/); assert.match(F.check([...s.slice(0, 14), s[0]]), /diversi/);
+  const exp = F.pool().filter(p => p.pos === F.byId(s[0]).pos).sort((a, b) => b.price - a.price)[0];
+  const rich = s.map((x, i) => i === 0 ? exp.id : x); const costly = F.pool().filter(p => F.cost(rich) <= F.BUDGET);
+  assert.ok(F.check(rich) === null || /Budget/.test(F.check(rich)));
+});
+test('le squadre CPU sono sempre valide per tutte le strategie e stagioni', () => {
+  for (const [name, st] of F.TEAMS) for (let k = 0; k < 20; k++) assert.equal(F.check(F.cpuSquad(st, 's' + k + name)), null, name);
+});
+test('punti deterministici e capitano doppio', () => {
+  const s = autoSquad(), p = F.byId(s[3]);
+  assert.equal(F.points('x', 2, p), F.points('x', 2, p));
+  const a = F.squadPoints('x', 1, s, s[0]), b = F.squadPoints('x', 1, s, s[1]);
+  assert.equal(a - b, F.points('x', 1, F.byId(s[0])) - F.points('x', 1, F.byId(s[1])));
+});
+test('calendario: ogni squadra gioca una volta per giornata, 5 avversari diversi nel girone', () => {
+  const met = {}; for (let r = 0; r < 5; r++) { const seen = new Set(); for (const [a, b] of F.fixtures(r)) { seen.add(a); seen.add(b); (met[a] = met[a] || new Set()).add(b); (met[b] = met[b] || new Set()).add(a); } assert.equal(seen.size, 6); }
+  for (let t = 0; t < 6; t++) assert.equal(met[t].size, 5);
+});
+test('stagione completa, trasferimenti e classifica', () => {
+  const s = autoSquad(), lg = F.newLeague('lega1', s, s[0], 'Test');
+  for (let r = 0; r < F.ROUNDS; r++) F.playRound(lg);
+  assert.throws(() => F.playRound(lg)); const st = F.standings(lg);
+  assert.equal(st.length, 6); assert.ok(lg.table.every(t => t.p === 10 && t.w + t.d + t.l === 10 && t.pts === t.w * 3 + t.d));
+  assert.ok(st[0].s.pts >= st[5].s.pts);
+  const lg2 = F.newLeague('lega2', s, s[0]), out = s[1], pos = F.byId(out).pos;
+  const inn = F.pool().find(p => p.pos === pos && !s.includes(p.id) && F.cost(s) - F.byId(out).price + p.price <= F.BUDGET);
+  F.transfer(lg2, out, inn.id); assert.ok(lg2.teams[0].ids.includes(inn.id) && lg2.transfers === 1);
+  const other = F.pool().find(p => p.pos !== pos && !s.includes(p.id)); assert.throws(() => F.transfer(lg2, inn.id, other.id), /stesso ruolo/);
+  F.transfer(lg2, inn.id, out); assert.throws(() => F.transfer(lg2, out, inn.id), /rimasto/);
+});
+
+test('autoFill completa rose parziali, anche costose, restando nel budget', () => {
+  assert.equal(F.check(F.autoFill([])), null);
+  const star = F.pool().filter(p => p.pos === 'ALA').sort((a, b) => b.rating - a.rating).slice(0, 2).map(p => p.id);
+  const full = F.autoFill(star); assert.equal(F.check(full), null); assert.ok(star.every(id => full.includes(id)));
+  const keep = F.autoFill([]).slice(0, 5); assert.equal(F.check(F.autoFill(keep)), null);
+});

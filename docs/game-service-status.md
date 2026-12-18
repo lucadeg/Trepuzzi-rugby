@@ -3,8 +3,9 @@
 Aggiornato al 18/12/2026.
 
 ## Cosa è pubblico oggi
+- **Turbo Rugby** (`/play/turbo/`) e **Fantasy Rugby** (`/play/fantasy/`): giocabili subito, gratis e senza server. Turbo è un duello tattico a carte contro la CPU (3 difficoltà, la CPU impara dalle tue scelte); Fantasy è una stagione di 10 giornate con budget di 200 crediti virtuali, 15 ruoli, capitano, trasferimenti e classifica contro 5 squadre CPU. Giocatori fittizi, nessun premio, stato salvato solo nel browser. Motori testati in `play/*-engine.test.mjs`.
 - **Rugby Academy** (`/academy/`): completa e funzionante, 100% statica. 500 quiz, 9 lezioni illustrate, 15 scenari, sfida del giorno, sopravvivenza, contro il tempo. Progressi solo nel browser, nessun premio. Dati generati da `node scripts/build-academy-data.mjs`.
-- **Fantasy Rugby** e **Turbo Rugby**: le pagine esistono ma mostrano «Connessione al servizio di gioco non configurata», perché il servizio non è distribuito. Nel hub sono indicate come «In preparazione».
+- Le vecchie pagine `fantasy/` e `fantasy/turbo.html` (versione online multigiocatore) mostrano «Connessione al servizio di gioco non configurata», perché il servizio non è distribuito. Il servizio online serve solo per sfide tra utenti e leghe condivise: le versioni solitarie non ne hanno bisogno.
 
 ## Perché Fantasy e Turbo non sono completabili solo con il sito statico
 Il sito è su GitHub Pages. Fantasy e Turbo richiedono un backend con database:
