@@ -24,6 +24,7 @@ Questi file vanno eseguiti nel SQL editor di Supabase, **uno alla volta e in que
 13. `payments.sql`: ordini dello shop (`shop_orders`) e collegamento con le vendite. Si può rieseguire senza danni.
 14. `newsletter.sql`: iscritti e disiscrizione. Si può rieseguire senza danni.
 15. `contact.sql`: messaggi del modulo contatti (letti da admin → Messaggi). Si può rieseguire senza danni.
+16. `tesserati.sql`: elenco tesserati (admin → Tesserati), accesso gratuito a Academy/Treputium e progressi Academy sull'account. Eseguire dopo `roles_privacy.sql` e dopo `treputium_access.sql` (se lo usi; se lo esegui dopo, rilancia `tesserati.sql`). Si può rieseguire senza danni.
 
 ## Dopo il database
 - Pagamenti: segui `docs/payments-setup.md` (Stripe, segreti, funzioni, webhook).
