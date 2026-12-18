@@ -12,6 +12,13 @@ const cors = (req: Request) => { const o = req.headers.get('origin') || ''; retu
 const json = (req: Request, status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json' } });
 const stripe = (path: string, params: unknown) => fetch('https://api.stripe.com/v1/' + path, { method: 'POST', headers: { Authorization: 'Bearer ' + STRIPE, 'Content-Type': 'application/x-www-form-urlencoded' }, body: formBody(params as Record<string, unknown>) });
 
+// Limite anti-abuso basato sul database: ordini creati di recente (per email e in totale).
+const recent = async (filter: string, minutes: number) => {
+  const since = new Date(Date.now() - minutes * 60000).toISOString();
+  const r = await rest(`orders?select=id&created_at=gte.${encodeURIComponent(since)}${filter}`, { method: 'HEAD', headers: { Prefer: 'count=exact' } });
+  return Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
+};
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== 'POST') return json(req, 405, { error: 'method' });
@@ -40,6 +47,7 @@ Deno.serve(async req => {
 
     const email = String(body?.email || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 160) return json(req, 400, { error: 'email' });
+    if (await recent('&email=eq.' + encodeURIComponent(email), 60) >= 5 || await recent('', 10) >= 100) return json(req, 429, { error: 'rate_limited' });
     const overrides = await (await rest('shop_overrides?select=*')).json();
     const cart = priceCart(body?.items, Array.isArray(overrides) ? overrides : []);
     const items = cart.lines.map(({ cfg, ...l }: any) => l);

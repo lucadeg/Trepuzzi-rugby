@@ -29,4 +29,4 @@ Il sito resta in modalità «richiesta/pre-ordine» finché non attivi tutto qui
 ## Da verificare prima di incassare (non è consulenza legale)
 - Pre-ordini 2027-28 pagati in anticipo, diritto di recesso e prodotti personalizzati (esclusi dal recesso solo se chiaramente su misura): termini di vendita approvati dal club.
 - Dati fiscali del club in fattura/ricevuta, informativa privacy aggiornata con Stripe come responsabile, fatturazione/IVA con il commercialista.
-- Nessun limite di frequenza sulle richieste di checkout: valuta Cloudflare/Turnstile se arrivano abusi.
+- Limite di base sul checkout: massimo 5 ordini all'ora per email e 100 ogni 10 minuti in totale (risposta 429). Non sostituisce una protezione anti-bot: valuta Cloudflare/Turnstile se arrivano abusi.

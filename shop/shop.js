@@ -465,7 +465,7 @@ function bind() {
       const r = await fetch(SB_URL + '/functions/v1/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ type: 'cart', email, items: list }) });
       const out = await r.json().catch(() => ({}));
       if (r.ok && typeof out.url === 'string' && /^https:\/\/checkout\.stripe\.com\//.test(out.url)) { location.href = out.url; return; }
-      msg.textContent = out.error === 'disabled' || out.error === 'not_configured' ? 'Il pagamento online non è ancora attivo: scarica la richiesta e inviala al club.' : out.error === 'product_unavailable' ? 'Un prodotto in lista non è più disponibile.' : 'Pagamento non avviato. Riprova o invia la richiesta al club.';
+      msg.textContent = out.error === 'disabled' || out.error === 'not_configured' ? 'Il pagamento online non è ancora attivo: scarica la richiesta e inviala al club.' : out.error === 'rate_limited' ? 'Troppi tentativi ravvicinati: riprova tra qualche minuto.' : out.error === 'product_unavailable' ? 'Un prodotto in lista non è più disponibile.' : 'Pagamento non avviato. Riprova o invia la richiesta al club.';
     } catch { msg.textContent = 'Connessione non riuscita. Riprova o invia la richiesta al club.'; }
     btn.disabled = false;
   });
