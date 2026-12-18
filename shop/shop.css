@@ -171,3 +171,6 @@ fieldset.custom-box legend,fieldset.kit-sizes legend{font-weight:850;font-size:1
 .total.pay p{grid-column:1/-1;margin:0}
 @media(max-width:560px){.total.pay{grid-template-columns:1fr}}
 .total.pay p{color:#d5dcea}
+.total.pay .ck{grid-column:1/-1;display:flex;gap:.6rem;align-items:flex-start;font-weight:400}
+.total.pay .ck input{width:24px;height:24px;flex:none;margin-top:.1rem}
+.total.pay .ck a{color:#ffda35;text-decoration:underline}
