@@ -135,3 +135,34 @@ fieldset.sw legend{font-weight:750;font-size:14px;padding:0;margin-bottom:.3rem}
 }
 @media(max-width:560px){.row2{grid-template-columns:1fr}.head-inner{padding-inline:16px}.section{padding-inline:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* kit 2027-28 */
+.kit-section{max-width:1250px;margin:auto;padding-bottom:0}
+.kit-box{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:2rem;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.4rem;box-shadow:0 18px 50px #10203010}
+.kit-art img{display:block;width:100%;height:auto;border-radius:10px;background:#e9eaec}
+.kit-copy h2{margin:.2rem 0 .6rem}
+.kit-copy>p{margin:.3rem 0;color:var(--muted)}
+.kit-lists{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin:1rem 0}
+.kit-lists h3{font-size:15px;letter-spacing:-.01em;margin-bottom:.4rem;text-transform:uppercase;color:var(--red)}
+.kit-lists ul{list-style:none;margin:0;padding:0;font-size:14px}
+.kit-lists li{display:flex;justify-content:space-between;gap:.8rem;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.kit-lists b{white-space:nowrap}
+.kit-price{margin:.4rem 0 .8rem!important;color:var(--ink)!important}
+.kit-price strong{font-size:40px;letter-spacing:-.05em;font-weight:950}
+.kit-price small{font-size:13px;color:var(--muted)}
+.pre{background:var(--gold);color:var(--deep);border-radius:3px;padding:1px 6px;letter-spacing:.06em}
+.kit-copy .actions{display:flex;gap:.6rem;flex-wrap:wrap;margin:.6rem 0}
+@media(max-width:860px){.kit-box{grid-template-columns:1fr}.kit-lists{grid-template-columns:1fr}}
+
+/* personalizzazione libera */
+fieldset.custom-box,fieldset.kit-sizes{border:1px solid #cfd5df;border-radius:10px;margin:1rem 0 0;padding:.4rem 1rem 1rem;background:#fff}
+fieldset.custom-box legend,fieldset.kit-sizes legend{font-weight:850;font-size:15px;padding:0 .4rem}
+.cust-group+.cust-group{border-top:1px dashed #cfd5df;margin-top:1rem;padding-top:.4rem}
+.cust-group h3{font-size:16px;letter-spacing:-.02em;margin-top:.6rem}
+.panel input[type=color]{height:2.6rem;padding:.15rem;cursor:pointer}
+.panel input[type=range]{padding:0;accent-color:var(--red)}
+.file-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.6rem 0 .2rem}
+.file-btn{margin:0!important;cursor:pointer}
+.file-btn:focus-within{outline:3px solid var(--red);outline-offset:3px}
+.kit-sizes-grid{display:grid;grid-template-columns:1fr 1fr;gap:.2rem .8rem}
+@media(max-width:560px){.kit-sizes-grid{grid-template-columns:1fr}}

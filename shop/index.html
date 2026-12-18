@@ -44,7 +44,8 @@
         <h1 id="h1">Vesti i colori <span>giallorossi.</span></h1>
         <p>Maglie gara, abbigliamento sportivo e accessori del Trepuzzi Rugby. Scegli un concept dalla collezione oppure disegna la tua maglia con il configuratore online.</p>
         <div class="actions">
-          <a class="btn" href="#catalogo">Sfoglia le collezioni</a>
+          <a class="btn" href="#kit">Kit 2027-28 in pre-ordine</a>
+          <a class="btn outline" href="#catalogo">Sfoglia le collezioni</a>
           <a class="btn outline" href="#studio">Crea la tua maglia</a>
         </div>
       </div>
@@ -55,6 +56,8 @@
   <section class="band notice-band" aria-label="Informazioni sul servizio">
     <p><strong>Collezione concept.</strong> Modelli, prezzi indicativi e disponibilità vanno approvati dalla società. Nessun pagamento attivo: la tua lista diventa una richiesta da inviare al club.</p>
   </section>
+
+  <section class="section kit-section" id="kit" aria-labelledby="kit-title"><div class="kit-box" id="kit-box"></div></section>
 
   <section class="section" id="catalogo" aria-labelledby="cat-title">
     <div class="section-head">
@@ -83,13 +86,45 @@
       <form class="panel" id="studio-form" autocomplete="off">
         <label>Modello <select id="model" name="model"></select></label>
         <label class="check" id="stemma-wrap"><input type="checkbox" id="stemma" name="stemma" checked> Stemma del club</label>
+        <fieldset class="kit-sizes" id="kit-sizes" hidden><legend>Taglie del kit</legend><div class="kit-sizes-grid" id="kit-sizes-grid"></div><p class="muted">Il borsone e gli altri gadget hanno taglia unica.</p></fieldset>
         <div class="row2">
           <label id="name-wrap">Nome sul retro <input id="name" name="name" maxlength="14" autocomplete="off" placeholder="es. ROSSI"></label>
           <label id="number-wrap">Numero <input id="number" name="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0-99"></label>
         </div>
         <label id="slogan-wrap">Scritta sul capo <input id="slogan" name="slogan" maxlength="24" autocomplete="off" placeholder="es. IL RUGBY È CASA"></label>
+        <fieldset class="custom-box" id="custom-box">
+          <legend>Scritte e logo personalizzati</legend>
+          <div class="cust-group">
+            <h3>Scritta libera</h3>
+            <label>Testo <input id="ctext" name="ctext" maxlength="24" autocomplete="off" placeholder="es. FORZA TREPUZZI"></label>
+            <div class="row2">
+              <label>Font <select id="cfont" name="cfont"></select></label>
+              <label>Colore <input id="ccolor" name="ccolor" type="color" value="#ffda35"></label>
+            </div>
+            <label>Dove <select id="cwhere" name="cwhere"><option value="front">Fronte</option><option value="back">Retro</option></select></label>
+            <label>Dimensione <input id="csize" name="csize" type="range" min="4" max="30" value="10"></label>
+            <label>Posizione orizzontale <input id="cx" name="cx" type="range" min="0" max="100" value="50"></label>
+            <label>Posizione verticale <input id="cy" name="cy" type="range" min="0" max="100" value="56"></label>
+          </div>
+          <div class="cust-group">
+            <h3>Logo o immagine dal tuo dispositivo</h3>
+            <div class="file-row">
+              <label class="btn small outline-dark file-btn">Carica immagine <input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+              <span id="logo-name" class="muted">Nessun file</span>
+              <button class="btn small outline-dark" type="button" id="logo-remove" hidden>Rimuovi</button>
+            </div>
+            <p class="muted">PNG, JPG, WebP o GIF fino a 5 MB. Il file resta sul tuo dispositivo e serve solo per l'anteprima: per la produzione invia l'originale al club.</p>
+            <div id="logo-controls" hidden>
+              <label>Dove <select id="lwhere" name="lwhere"><option value="front">Fronte</option><option value="back">Retro</option></select></label>
+              <label>Dimensione <input id="lsize" name="lsize" type="range" min="5" max="60" value="24"></label>
+              <label>Posizione orizzontale <input id="lx" name="lx" type="range" min="0" max="100" value="50"></label>
+              <label>Posizione verticale <input id="ly" name="ly" type="range" min="0" max="100" value="52"></label>
+            </div>
+          </div>
+          <p class="muted">Sovrapprezzo indicativo: scritta +4,00 €, logo +6,00 €.</p>
+        </fieldset>
         <div class="row2">
-          <label>Taglia <select id="size" name="size"></select></label>
+          <label id="size-wrap">Taglia <select id="size" name="size"></select></label>
           <label>Quantità <input id="qty" name="qty" type="number" min="1" max="20" value="1"></label>
         </div>
         <div class="actions">
