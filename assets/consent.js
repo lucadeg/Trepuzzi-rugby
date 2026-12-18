@@ -12,6 +12,6 @@ box.innerHTML='<h2 id="tzc-t">Cookie e privacy</h2><p>Usiamo solo ciò che serve
 box.querySelector('#tzc-s').checked=!!(cur&&cur.stats);
 const done=s=>{set(s);close()};box.querySelector('#tzc-a').onclick=()=>done(true);box.querySelector('#tzc-n').onclick=()=>done(false);box.querySelector('#tzc-c').onclick=()=>done(box.querySelector('#tzc-s').checked);
 box.addEventListener('keydown',e=>{if(e.key==='Escape'&&get())close()});document.body.append(box);box.querySelector('#tzc-a').focus()}
-function init(){fab=document.createElement('button');fab.type='button';fab.className='tzc-fab';fab.textContent='Preferenze cookie';fab.onclick=open;document.body.append(fab);if(!get()){open()}else document.dispatchEvent(new CustomEvent('tz-consent',{detail:get()}))}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-cookie-prefs]');if(t){e.preventDefault();open()}});function init(){fab=document.createElement('button');fab.type='button';fab.className='tzc-fab';fab.textContent='Preferenze cookie';fab.onclick=open;document.body.append(fab);if(!get()){open()}else document.dispatchEvent(new CustomEvent('tz-consent',{detail:get()}))}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

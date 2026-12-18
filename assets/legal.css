@@ -1,0 +1,15 @@
+/* Footer legale comune + stili delle pagine Contatti, Termini, Press kit */
+.legal{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem 1.1rem;margin:.8rem 0 0;padding:0}
+.legal a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline}
+#cform{display:grid;gap:.5rem}
+#cform label{font-weight:700}
+#cform input:not([type=checkbox]),#cform select,#cform textarea{width:100%;min-height:44px;padding:.5rem .7rem;border:2px solid #101c30;border-radius:6px;font:inherit;background:#fff;color:#101c30}
+#cform .ck{display:flex;gap:.6rem;align-items:flex-start;font-weight:400}
+#cform .ck input{width:24px;height:24px;flex:none;margin-top:.1rem}
+#cform button{min-height:44px;padding:.5rem 1.2rem;border:0;border-radius:6px;background:#101c30;color:#fff;font:inherit;font-weight:800;cursor:pointer;justify-self:start}
+#cform button:disabled{opacity:.6}
+#cform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#cform a{text-decoration:underline}
+.swatches{display:flex;flex-wrap:wrap;gap:1rem}
+.sw{display:flex;flex-direction:column;justify-content:flex-end;gap:.2rem;width:11rem;min-height:7rem;padding:.8rem;border-radius:8px}
+main section ul{padding-left:1.2rem}

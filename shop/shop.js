@@ -396,7 +396,7 @@ function renderList() {
     <form class="total pay" id="pay-form" novalidate>
       <label for="pay-email">Email per la ricevuta</label>
       <input id="pay-email" type="email" autocomplete="email" required maxlength="160">
-      <button class="btn" type="submit" id="pay-btn">Paga online · ${formatEuro(total)}</button>
+      <label class="ck" for="pay-terms"><input id="pay-terms" type="checkbox" required><span>Ho letto e accetto i <a href="../termini/" target="_blank" rel="noopener">termini e condizioni di vendita</a> (anche il recesso e i prodotti personalizzati).</span></label><button class="btn" type="submit" id="pay-btn">Paga online · ${formatEuro(total)}</button>
       <p class="muted" id="pay-msg" role="status">Pagamento sicuro con carta tramite Stripe. Prezzi IVA inclusa. Ritiro e consegna da concordare con il club. I loghi caricati vanno inviati al club.</p>
     </form>` : '');
 }
@@ -460,6 +460,7 @@ function bind() {
     e.preventDefault();
     const email = $('#pay-email').value.trim(), msg = $('#pay-msg'), btn = $('#pay-btn');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Inserisci un indirizzo email valido.'; return; }
+    if (!$('#pay-terms').checked) { msg.textContent = 'Per procedere devi accettare i termini e condizioni di vendita.'; return; }
     btn.disabled = true; msg.textContent = 'Preparo il pagamento…';
     try {
       const r = await fetch(SB_URL + '/functions/v1/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ type: 'cart', email, items: list }) });

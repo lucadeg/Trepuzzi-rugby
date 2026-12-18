@@ -20,9 +20,10 @@ Questi file vanno eseguiti nel SQL editor di Supabase, **uno alla volta e in que
 11. `admin_analytics.sql`: statistiche, registro vendite e IVA, offerte.
 12. `roles_privacy.sql`: ruoli del personale, registro attività, richieste privacy. **Eseguilo una sola volta.** Tutti gli utenti già presenti in `cms_editors` diventano titolari: controlla che ci siano solo persone di cui ti fidi.
 
-## 4. Pagamenti e newsletter
+## 4. Pagamenti, newsletter e contatti
 13. `payments.sql`: ordini dello shop (`shop_orders`) e collegamento con le vendite. Si può rieseguire senza danni.
 14. `newsletter.sql`: iscritti e disiscrizione. Si può rieseguire senza danni.
+15. `contact.sql`: messaggi del modulo contatti (letti da admin → Messaggi). Si può rieseguire senza danni.
 
 ## Dopo il database
 - Pagamenti: segui `docs/payments-setup.md` (Stripe, segreti, funzioni, webhook).

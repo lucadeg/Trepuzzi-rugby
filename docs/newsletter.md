@@ -17,3 +17,8 @@
 
 ## Eventi
 Gli eventi si gestiscono dall'admin, modulo Eventi (titolo, data e ora in UTC, descrizione, pubblicato). Quelli futuri e pubblicati compaiono in `/eventi/` con il pulsante "Aggiungi al calendario" (file .ics) e i dati strutturati per i motori di ricerca. Il luogo va scritto nella descrizione.
+
+## Modulo contatti, Termini e Press kit
+- `/contatti/`: il modulo salva i messaggi (richiede `backend/contact.sql`). Si leggono in admin → "Messaggi dal modulo contatti" (titolare ed editor), con "Rispondi", "Segna come gestito" ed "Elimina". Limite: 5 messaggi/ora per email e 200/ora in totale.
+- `/termini/` e `/press/`: i testi principali (dati del venditore, pre-ordini, consegna, abbonamenti, presentazione del club, contatti stampa) si modificano da admin → Contenuti, pagine "Termini", "Press kit" e "Contatti". Le altre clausole sono fisse nel codice.
+- Footer comune su tutte le pagine pubbliche: Contatti, Privacy, Termini e condizioni, Press kit, Preferenze cookie.
