@@ -59,7 +59,7 @@ main{max-width:1672px;margin:auto}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:clamp(.8rem,1.6vw,1.6rem);padding:clamp(1rem,3vw,2.4rem) clamp(1rem,3vw,2.4rem) clamp(1.5rem,4vw,3rem)}
 .card{display:flex;flex-direction:column;gap:.6rem;padding:1.3rem;border:1px solid #6b3a3a;border-radius:.8rem;background:linear-gradient(180deg,#1c1822,#3a1219 120%);box-shadow:0 8px 24px #0008}
 .card .ico{width:2.6rem;height:2.6rem;fill:var(--gold)}
-.card .ico.sw{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round}
+.card .ico.swords{fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round}
 .card h2{font-family:system-ui,sans-serif;font-size:1.35rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:.5rem}
 .card .lock{width:1.1rem;height:1.1rem;fill:#e8dcc5}
 .card p{margin:0;flex:1;color:#e6dfd2}
