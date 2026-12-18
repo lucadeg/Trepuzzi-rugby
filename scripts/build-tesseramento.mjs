@@ -12,6 +12,10 @@ export const BENEFITS = [
   ['Maglia ufficiale personalizzata con il tuo nome', 7900],
   ['Spese di tesseramento e gestione societaria (all’anno)', 5000],
 ];
+// Servizi inclusi senza valore economico: non entrano nei totali.
+export const INCLUDED = [
+  ['Pubblicazione del giocatore tesserato sul sito web del club (per i minorenni previo consenso dei genitori)', 'Inclusa'],
+];
 export const CATEGORIES = [
   { id: 'under18', name: 'Under 18', enrol: 15000, monthly: 999 },
   { id: 'over18', name: 'Over 18', enrol: 15000, monthly: 1499 },
@@ -32,6 +36,7 @@ const eur = (c) => {
 const BASE = 'https://lucadeg.github.io/Trepuzzi-rugby/';
 
 const FAQ = [
+  ['Come funziona la pubblicazione del giocatore sul sito?', 'Il tesseramento include la scheda del giocatore sul sito del club, con foto e dati sportivi. Per i minorenni serve il consenso scritto di chi esercita la responsabilità genitoriale; per i maggiorenni basta il consenso dell’interessato. Il consenso si può revocare in qualsiasi momento scrivendo al club e la scheda viene rimossa.'],
   ['Quanto costa davvero in un anno?', 'Il costo è l’iscrizione una tantum più dodici rate mensili, tutto con IVA al 22%. I totali esatti per la tua categoria sono nel riquadro qui sopra.'],
   ['Il piano mensile si rinnova da solo?', 'Sì: l’abbonamento mensile si rinnova finché non viene disdetto, come previsto dall’articolo 9 dei Termini e condizioni. La disdetta vale dal rinnovo successivo.'],
   ['Posso iscrivere un minorenne?', 'Sì, la richiesta per un under 18 deve essere fatta da un genitore o da chi esercita la responsabilità genitoriale.'],
@@ -51,6 +56,7 @@ ${c.id === 'over18' ? '<p class="tnote">Include un fondo cassa aggiuntivo per fe
 <a class="tbtn" href="../contatti/?tema=tesseramento&amp;cat=${c.id}">Richiedi il tesseramento ${c.name}</a></article>`;
   }).join('\n');
   const rows = BENEFITS.map(([n, c]) => `<tr><th scope="row">${n}</th><td>${eur(c)}</td></tr>`).join('');
+  const rows2 = INCLUDED.map(([n, v]) => `<tr><th scope="row">${n}</th><td>${v}</td></tr>`).join('');
   const faq = FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n');
   const ld = {
     '@context': 'https://schema.org', '@type': 'FAQPage',
@@ -64,7 +70,7 @@ ${c.id === 'over18' ? '<p class="tnote">Include un fondo cassa aggiuntivo per fe
 <p class="tlead">Unisciti al Salento XV Trepuzzi Rugby. Un unico pacchetto con attrezzatura, formazione, preparazione atletica e trasferte, con una quota di iscrizione e una rata mensile semplici da capire.</p>
 <div class="tgrid">${cards}</div>
 <section aria-labelledby="pk"><h2 id="pk">Cosa include il pacchetto</h2><p>Il pacchetto è lo stesso per entrambe le categorie. Importi in euro, valore stimato dal club.</p>
-<table class="ttable"><caption class="sr">Benefici inclusi e relativo valore</caption><thead><tr><th scope="col">Beneficio</th><th scope="col">Valore</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><th scope="row">Subtotale (imponibile)</th><td>${eur(pv.net)}</td></tr><tr><th scope="row">IVA (${IVA}%)</th><td>${eur(pv.vat)}</td></tr><tr class="tot"><th scope="row">Totale valore (IVA inclusa)</th><td>${eur(pv.gross)}</td></tr></tfoot></table></section>
+<table class="ttable"><caption class="sr">Benefici inclusi e relativo valore</caption><thead><tr><th scope="col">Beneficio</th><th scope="col">Valore</th></tr></thead><tbody>${rows}${rows2}</tbody><tfoot><tr><th scope="row">Subtotale (imponibile)</th><td>${eur(pv.net)}</td></tr><tr><th scope="row">IVA (${IVA}%)</th><td>${eur(pv.vat)}</td></tr><tr class="tot"><th scope="row">Totale valore (IVA inclusa)</th><td>${eur(pv.gross)}</td></tr></tfoot></table></section>
 <section aria-labelledby="co"><h2 id="co">Come si fa</h2><ol class="tsteps"><li><strong>Richiedi</strong> il tesseramento dal modulo: scegli la categoria e lascia i tuoi recapiti.</li><li><strong>Conferma</strong>: il club ti risponde con disponibilità, documenti e modalità di pagamento.</li><li><strong>Inizia</strong>: versi l’iscrizione, ritiri il kit e parte la rata mensile.</li></ol></section>
 <section aria-labelledby="fq"><h2 id="fq">Domande frequenti</h2>${faq}</section>
 <p class="tfine">Importi con IVA al ${IVA}%. Il piano mensile si rinnova automaticamente fino a disdetta (<a href="../termini/">Termini e condizioni</a>). I dati inviati sono trattati secondo l’<a href="../privacy/">informativa privacy</a>. I soci con tesseramento attivo accedono gratuitamente ad Academy e giochi dall’<a href="../area-riservata/">area riservata</a>.</p></main><footer>Salento XV Trepuzzi Rugby ASD<nav class="legal" aria-label="Informazioni legali e contatti"><a href="../contatti/">Contatti</a><a href="../privacy/">Privacy</a><a href="../termini/">Termini e condizioni</a><a href="../press/">Press kit</a><a href="../mappa-del-sito/">Mappa del sito</a><a href="../privacy/#cookie" data-cookie-prefs>Preferenze cookie</a></nav></footer><script src="../assets/breadcrumbs.js" defer></script><script src="../assets/consent.js" defer></script><script src="../assets/analytics.js" defer></script></body></html>
