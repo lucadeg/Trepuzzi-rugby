@@ -26,7 +26,7 @@ export function createStateCoordinator({onError=()=>{}}={}){
  if(state.snapshot().phase!=='ready'||!scope||scope!==state.snapshot().scope)throw Error('Sessione non verificata');
  const epoch=cache.snapshot().epoch;
  return Object.freeze({emit(type,version){
- if(disposed||state.snapshot().phase!=='ready'||scope!==state.snapshot().scope||epoch!==cache.snapshot().epoch)return false;
+ if(disposed||scope!==state.snapshot().scope||epoch!==cache.snapshot().epoch)return false;
  bus.emit(type,version);return true;
  }});
  },
