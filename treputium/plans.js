@@ -1,5 +1,6 @@
-import {plans} from '../assets/treputium-plans.mjs';
+import {plans,FREE_MATCHES} from '../assets/treputium-plans.mjs';
 const names={fantasy:'Fantasy Rugby',turbo:'Turbo Rugby',academy:'Rugby Academy',community:'Community','all-access':'Treputium All Access'};
 const target=document.querySelector('#plans');const fmt=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
 function render(){const interval=document.querySelector('input[name="interval"]:checked').value;target.replaceChildren();for(const p of plans.filter(p=>p.interval===interval)){const card=document.createElement('article');if(p.category==='all-access')card.dataset.all='';const h=document.createElement('h3'),price=document.createElement('p'),description=document.createElement('p');h.textContent=names[p.category];price.className='price';price.textContent=fmt.format(p.priceCents/100)+' / '+(interval==='year'?'anno':'mese');description.textContent=p.category==='all-access'?'Tutte le quattro categorie, partite illimitate.':'Categoria sbloccata e partite illimitate ove previste.';card.append(h,price,description);target.append(card)}}
+const pass=plans.find(p=>p.slug==='treputium-fantasy-month');const pp=document.querySelector('[data-pass-price]');if(pp&&pass)pp.textContent=fmt.format(pass.priceCents/100).replace(/\s/g,' ');const fm=document.querySelector('[data-free]');if(fm)fm.textContent=FREE_MATCHES;
 document.querySelectorAll('input[name="interval"]').forEach(e=>e.addEventListener('change',render));render();
