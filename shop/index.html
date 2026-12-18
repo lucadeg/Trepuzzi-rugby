@@ -68,11 +68,11 @@
   <section class="section studio-section" id="studio" aria-labelledby="studio-title">
     <div class="section-head">
       <div><p class="eyebrow dark">Jersey Studio</p><h2 id="studio-title" tabindex="-1">Configura il tuo capo</h2></div>
-      <p class="muted">Scegli capo, disegno e colori. Aggiungi nome e numero sul retro, poi salva la configurazione nella tua lista.</p>
+      <p class="muted">Scegli il modello, aggiungi nome, numero o scritta e guarda subito come sarà il capo stampato. Poi salva la configurazione nella tua lista.</p>
     </div>
     <div class="studio">
       <div class="preview" aria-label="Anteprima del capo">
-        <div class="stage" id="preview"></div>
+        <div class="stage"><canvas id="canvas" width="1024" height="1024" role="img" aria-label="Anteprima del capo"></canvas></div>
         <div class="view-toggle" role="radiogroup" aria-label="Vista">
           <label><input type="radio" name="view" value="front" checked> <span>Fronte</span></label>
           <label><input type="radio" name="view" value="back"> <span>Retro</span></label>
@@ -81,18 +81,13 @@
       </div>
 
       <form class="panel" id="studio-form" autocomplete="off">
-        <div class="row2">
-          <label>Capo <select id="type" name="type"></select></label>
-          <label>Disegno <select id="pattern" name="pattern"></select></label>
-        </div>
-        <div id="swatches"></div>
-        <label id="sleeves-wrap">Maniche <select id="sleeves" name="sleeves"></select></label>
-        <label class="check"><input type="checkbox" id="stemma" name="stemma" checked> Stemma del club</label>
+        <label>Modello <select id="model" name="model"></select></label>
+        <label class="check" id="stemma-wrap"><input type="checkbox" id="stemma" name="stemma" checked> Stemma del club</label>
         <div class="row2">
           <label id="name-wrap">Nome sul retro <input id="name" name="name" maxlength="14" autocomplete="off" placeholder="es. ROSSI"></label>
           <label id="number-wrap">Numero <input id="number" name="number" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="0-99"></label>
         </div>
-        <label>Scritta sul capo <input id="slogan" name="slogan" maxlength="24" autocomplete="off" placeholder="es. IL RUGBY È CASA"></label>
+        <label id="slogan-wrap">Scritta sul capo <input id="slogan" name="slogan" maxlength="24" autocomplete="off" placeholder="es. IL RUGBY È CASA"></label>
         <div class="row2">
           <label>Taglia <select id="size" name="size"></select></label>
           <label>Quantità <input id="qty" name="qty" type="number" min="1" max="20" value="1"></label>
@@ -100,7 +95,7 @@
         <div class="actions">
           <button class="btn" type="submit">Aggiungi alla lista</button>
           <button class="btn outline-dark" type="button" id="reset">Ripristina</button>
-          <button class="btn outline-dark" type="button" id="dl-svg">Scarica anteprima</button>
+          <button class="btn outline-dark" type="button" id="dl-img">Scarica anteprima</button>
         </div>
         <p id="status" class="muted" role="status"></p>
       </form>
