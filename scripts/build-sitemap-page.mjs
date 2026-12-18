@@ -33,7 +33,7 @@ const GROUPS = [
   ['Il club', ['', 'squadre/', 'squadre/senior/', 'eventi/', 'social/', 'press/', 'contatti/', 'newsletter/', 'referral/']],
   ['Tesseramento e servizi', ['tesseramento/', 'servizi/', 'shop/', 'area-riservata/']],
   ['Notizie e archivio', ['blog/', 'argomenti/', 'cerca/', 'live/']],
-  ['Giochi e formazione', ['treputium/', 'academy/', 'play/turbo/', 'play/fantasy/', 'fantasy/', 'fantasy/turbo.html']],
+  ['Giochi e formazione', ['treputium/', 'academy/', 'arcade/turbo/', 'arcade/fantasy/', 'fantasy/', 'fantasy/turbo.html']],
   ['Informazioni legali', ['privacy/', 'termini/']],
 ];
 const used = new Set();

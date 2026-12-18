@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/</loc><lastmod>2026-12-18</lastmod><priority>1.0</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/academy/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
+<url><loc>https://lucadeg.github.io/Trepuzzi-rugby/arcade/fantasy/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
+<url><loc>https://lucadeg.github.io/Trepuzzi-rugby/arcade/turbo/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/argomenti/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/blog/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/blog/articolo-1/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
@@ -24,8 +26,6 @@
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/eventi/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/live/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/mappa-del-sito/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
-<url><loc>https://lucadeg.github.io/Trepuzzi-rugby/play/fantasy/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
-<url><loc>https://lucadeg.github.io/Trepuzzi-rugby/play/turbo/</loc><lastmod>2026-12-18</lastmod><priority>0.6</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/press/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/privacy/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>
 <url><loc>https://lucadeg.github.io/Trepuzzi-rugby/servizi/</loc><lastmod>2026-12-18</lastmod><priority>0.8</priority></url>

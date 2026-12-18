@@ -1,6 +1,6 @@
 begin;
 -- Provision once by a database administrator. Login membership is deployment-specific.
-create role fantasy_api nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+do $role$ begin if not exists (select 1 from pg_roles where rolname='fantasy_api') then create role fantasy_api nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls; end if; end $role$;
 grant usage on schema fantasy to fantasy_api;
 -- SECURITY INVOKER procedures require underlying privileges. RLS policies are
 -- restricted to this trusted server role; end-user identity is checked by API/functions.

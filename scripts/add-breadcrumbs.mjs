@@ -7,8 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const BASE = 'https://lucadeg.github.io/Trepuzzi-rugby/';
 const SKIP = new Set(['index.html', '404.html', 'template.html', 'admin/index.html']);
 const MISSING = {
-  'play/turbo/index.html': [['Treputium', 'treputium/'], ['Turbo Rugby', 'play/turbo/']],
-  'play/fantasy/index.html': [['Treputium', 'treputium/'], ['Fantasy Rugby', 'play/fantasy/']],
+  'arcade/turbo/index.html': [['Treputium', 'treputium/'], ['Turbo Arcade', 'arcade/turbo/']],
+  'arcade/fantasy/index.html': [['Treputium', 'treputium/'], ['Fantasy Arcade', 'arcade/fantasy/']],
   'fantasy/index.html': [['Treputium', 'treputium/'], ['Fantasy Rugby online', 'fantasy/']],
   'fantasy/turbo.html': [['Treputium', 'treputium/'], ['Turbo Rugby online', 'fantasy/turbo.html']],
   'fantasy/account.html': [['Treputium', 'treputium/'], ['Account Fantasy', 'fantasy/account.html']],

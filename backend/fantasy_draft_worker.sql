@@ -1,5 +1,5 @@
 begin;
-create role fantasy_draft_worker nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+do $role$ begin if not exists (select 1 from pg_roles where rolname='fantasy_draft_worker') then create role fantasy_draft_worker nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls; end if; end $role$;
 grant usage on schema fantasy to fantasy_draft_worker;
 create function fantasy.expired_drafts(p_limit integer) returns table(league_id uuid,version bigint)
 language plpgsql security definer set search_path=pg_catalog,fantasy as $$

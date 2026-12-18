@@ -8,7 +8,10 @@
     "test:shop": "node --test shop/garments.test.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.51.1",
-    "@axe-core/playwright": "4.10.2"
+    "@axe-core/playwright": "4.10.2",
+    "@playwright/test": "1.51.1"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

@@ -1,0 +1,13 @@
+# Sito e API sulla STESSA origine (serve ai cookie di sessione __Host- e al CSRF).
+{$SITE_HOST} {
+	encode zstd gzip
+	@game path /api/fantasy/* /fantasy/* /area-riservata/academy/* /healthz
+	handle @game {
+		reverse_proxy game:8080
+	}
+	handle {
+		root * /srv/site
+		file_server
+		try_files {path} {path}/index.html /404.html
+	}
+}
