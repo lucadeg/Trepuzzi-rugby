@@ -55,3 +55,18 @@ test('public matchmaking persists actual engine snapshot and shared receipt with
  assert.equal(store.db.prepare('select count(*) as n from matches').get().n,1);
  }finally{store.close()}
 });
+
+test('concurrent joins produce exactly one persisted match for two actors',async()=>{
+ const store=new MatchStore(':memory:');try{
+ let n=0;
+ const scheduled=new ScheduledMatchService(store,{loadFixture:async()=>fixture(),eligibleOpponent:async()=>false,clock:()=>1000,entropy:()=> (++n).toString(16).padStart(48,'0')});
+ const queue=new MatchmakingQueue(store.db,{clock:()=>1000});
+ const service=new PublicMatchmakingService({queue,scheduled,eligiblePublicOpponent:async()=>true});
+ await Promise.all([service.join(actor,fixtureId,requestId),service.join(opponent,fixtureId,uuid(5)),service.join(actor,fixtureId,requestId),service.join(opponent,fixtureId,uuid(5))]);
+ const a=service.status(actor,fixtureId),b=service.status(opponent,fixtureId);
+ assert.equal(a.state,'paired');assert.equal(b.state,'paired');assert.equal(a.match_id,b.match_id);
+ assert.equal(store.db.prepare('select count(*) as n from matches').get().n,1);
+ assert.equal(store.db.prepare('select count(*) as n from challenges').get().n,1);
+ assert.ok(store.load(a.match_id));
+ }finally{store.close()}
+});
