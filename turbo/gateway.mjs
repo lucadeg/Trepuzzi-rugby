@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {createLeaderboardStreams} from './leaderboard-stream.mjs';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
@@ -24,7 +25,8 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  let b;try{b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{return send(400,{error:'INVALID_JSON'});}
  if(!b||typeof b!=='object'||Array.isArray(b)||!['grant','revoke'].includes(b.action)||Object.keys(b).some(k=>!['actor','matchId','action',...(b.action==='grant'?['expiresAt']:[])].includes(k))||![b.actor,b.matchId].every(v=>typeof v==='string'&&v.trim()&&v.length<=256)||(b.action==='grant'&&!Number.isSafeInteger(b.expiresAt)))return send(400,{error:'INVALID_REQUEST'});
  if(await authenticate(req)!==actor)return send(401,{error:'UNAUTHORIZED'});
- return send(200,await reviewerAdmin.change({userId:actor},{actor:b.actor,matchId:b.matchId,action:b.action,expiresAt:b.expiresAt}));
+ const token=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'');if(!token)return send(401,{error:'UNAUTHORIZED'});const sessionHash=createHash('sha256').update(token[1]).digest('hex');
+ return send(200,await reviewerAdmin.change({userId:actor,sessionHash},{actor:b.actor,matchId:b.matchId,action:b.action,expiresAt:b.expiresAt}));
  }
  const finalityPath=/^\/api\/turbo\/matches\/([^/]+)\/finality$/.exec(adminPath.pathname);
  if(finalityPath&&finalityService){
@@ -37,7 +39,8 @@ export function createGateway(service,{authenticate,maxBytes=16384,ipLimiter,act
  let b;try{b=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));}catch{return send(400,{error:'INVALID_JSON'});}
  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['revision','stateDigest'].includes(k))||!Number.isSafeInteger(b.revision)||b.revision<0||typeof b.stateDigest!=='string'||!/^[a-f0-9]{64}$/.test(b.stateDigest))return send(400,{error:'INVALID_REQUEST'});
  if(await authenticate(req)!==actor)return send(401,{error:'UNAUTHORIZED'});
- return send(200,await finalityService.approve({userId:actor},{matchId,revision:b.revision,stateDigest:b.stateDigest}));
+ const token=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization??'');if(!token)return send(401,{error:'UNAUTHORIZED'});const sessionHash=createHash('sha256').update(token[1]).digest('hex');
+ return send(200,await finalityService.approve({userId:actor,sessionHash},{matchId,revision:b.revision,stateDigest:b.stateDigest}));
  }
  const collectionPath=new URL(req.url,'http://localhost').pathname==='/api/turbo/collection';
  if(collectionPath&&collectionStore){if(req.method==='GET')return send(200,collectionStore.view(actor));if(req.method!=='POST')return send(405,{error:'METHOD_NOT_ALLOWED'});if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']??''))return send(415,{error:'UNSUPPORTED_MEDIA_TYPE'});let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>maxBytes)return send(413,{error:'PAYLOAD_TOO_LARGE'});chunks.push(chunk);}let b;try{b=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return send(400,{error:'INVALID_JSON'});}if(!b||!Number.isSafeInteger(b.revision)||b.revision<0)return send(400,{error:'INVALID_REQUEST'});const fields={upgrade:['cardId','operationId'],equip:['cardId','side','skinId'],open:['rewardId']};if(!Object.hasOwn(fields,b.type)||fields[b.type].some(k=>typeof b[k]!=='string'||!b[k]||b[k].length>256))return send(400,{error:'INVALID_REQUEST'});return send(200,collectionStore.change(actor,b.revision,{type:b.type,...Object.fromEntries(fields[b.type].map(k=>[k,b[k]]))}));}
