@@ -1,6 +1,9 @@
 'use strict';(()=>{
 const SB='https://lsyuurxsxyyonjhkcuxe.supabase.co',KEY='sb_publishable_ZOh89MQy_VGH2Dd7WKyNdA__6DMrTP4';
 const f=document.getElementById('cform'),s=document.getElementById('cf-s');if(!f)return;
+{const q=new URLSearchParams(location.search);if(q.get('tema')==='tesseramento'){const cat={under18:'under 18',over18:'over 18'}[q.get('cat')]||'';
+document.getElementById('cf-t2').value='info';
+document.getElementById('cf-m').value='Vorrei richiedere il tesseramento'+(cat?' (categoria '+cat+')':'')+'. Vi chiedo di ricontattarmi con disponibilità, documenti necessari e modalità di pagamento.'}}
 f.addEventListener('submit',async e=>{
   e.preventDefault();
   const v=id=>document.getElementById(id).value.trim(),btn=f.querySelector('button');
