@@ -1,4 +1,4 @@
-import { TYPES, SIZES, FONTS, DEFAULT_CONFIG, KIT_SIZE_KEYS, CUSTOM_EXTRA, normalizeConfig, formatEuro } from './garments.mjs';
+import { TYPES, SIZES, FONTS, NAME_FILLS, DEFAULT_CONFIG, KIT_SIZE_KEYS, CUSTOM_EXTRA, normalizeConfig, formatEuro } from './garments.mjs';
 import { PRODUCTS, CATEGORIES, findProduct, unitPriceCents, applyOverrides, KIT_ITEMS, KIT_GADGETS, KIT_SAVING_CENTS } from './catalog.mjs';
 const priceCents = unitPriceCents;
 
@@ -38,9 +38,36 @@ function loadImg(src) {
 const product = c => findProduct(c.model) || findProduct(DEFAULT_CONFIG.model);
 const luma = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 
+// Riempimenti ("fantasie") per nome e numero: restituiscono lo stile da usare per fillText.
+function fillStyle(g, kind, color, box) {
+  const [x0, y0, x1, y1] = box;
+  const grad = stops => { const gr = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
+  if (kind === 'giallorosso') return grad([[0, '#ffda35'], [0.5, '#f0a62c'], [1, '#bd232e']]);
+  if (kind === 'oro') return grad([[0, '#fff1a8'], [0.35, '#d4a537'], [0.55, '#8a6a12'], [0.8, '#f3c53a'], [1, '#b8892a']]);
+  if (kind === 'bande' || kind === 'squame') {
+    const t = document.createElement('canvas'); const n = Math.max(6, Math.round((y1 - y0) / 7));
+    t.width = t.height = n * 2; const q = t.getContext('2d');
+    if (kind === 'bande') {
+      q.fillStyle = '#ffda35'; q.fillRect(0, 0, n * 2, n * 2); q.fillStyle = '#bd232e'; q.fillRect(0, n, n * 2, n);
+    } else {
+      q.fillStyle = '#101c30'; q.fillRect(0, 0, n * 2, n * 2); q.lineWidth = Math.max(1.5, n * 0.18);
+      for (let r = 0; r < 2; r++) for (let c = -1; c < 3; c++) {
+        const cx = c * n + (r % 2 ? n / 2 : 0), cy = r * n;
+        q.strokeStyle = r ? '#bd232e' : '#f3c53a'; q.beginPath(); q.arc(cx + n / 2, cy, n / 2, 0, Math.PI); q.stroke();
+        q.beginPath(); q.arc(cx + n / 2, cy, n / 4, 0, Math.PI); q.stroke();
+      }
+    }
+    return g.createPattern(t, 'repeat');
+  }
+  return color;
+}
+
 // Disegna un testo "stampato" sul tessuto: contorno a contrasto, poi la trama della foto sopra l'inchiostro.
-function printText(ctx, photo, text, { x, y, w, h }, color, W, family = 'Impact, "Arial Narrow", "Arial Black", system-ui, sans-serif') {
+// opts: angle (gradi), fill (fantasia), engrave (incisione senza contorno), family (font).
+function printText(ctx, photo, text, { x, y, w, h, angle = 0 }, color, W, opts = {}) {
   if (!text) return;
+  const family = opts.family || 'Impact, "Arial Narrow", "Arial Black", system-ui, sans-serif';
+  const fill = opts.fill || 'pieno';
   const layer = document.createElement('canvas');
   layer.width = layer.height = W;
   const g = layer.getContext('2d');
@@ -54,20 +81,27 @@ function printText(ctx, photo, text, { x, y, w, h }, color, W, family = 'Impact,
   g.font = font(size);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round';
+  g.save();
+  g.translate(x * W, y * W);
+  if (angle) g.rotate(angle * Math.PI / 180);
   g.lineWidth = Math.max(2, size * 0.09);
-  g.strokeStyle = luma(color) > 0.45 ? 'rgba(16,28,48,.9)' : 'rgba(255,255,255,.92)';
-  g.strokeText(text, x * W, y * W);
-  g.fillStyle = color;
-  g.fillText(text, x * W, y * W);
+  const dark = 'rgba(16,28,48,.9)', light = 'rgba(255,255,255,.92)';
+  if (fill === 'contorno') {
+    g.lineWidth = Math.max(2, size * 0.07); g.strokeStyle = color; g.strokeText(text, 0, 0);
+  } else {
+    if (!opts.engrave) { g.strokeStyle = fill === 'pieno' ? (luma(color) > 0.45 ? dark : light) : dark; g.strokeText(text, 0, 0); }
+    g.fillStyle = fillStyle(g, fill, color, [-maxW / 2, -size / 2, maxW / 2, size / 2]);
+    g.fillText(text, 0, 0);
+  }
+  g.restore();
   // la trama del tessuto passa sopra l'inchiostro (solo dove c'è stampa)
   g.globalCompositeOperation = 'source-atop';
-  g.globalAlpha = 0.16;
+  g.globalAlpha = opts.engrave ? 0.3 : 0.16;
   try { g.filter = 'grayscale(1) contrast(1.5)'; } catch { /* senza filtro */ }
-  g.globalCompositeOperation = 'source-atop';
   g.drawImage(photo, 0, 0, W, W);
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = size * 0.03; ctx.shadowOffsetY = size * 0.015;
-  ctx.globalAlpha = 0.96;
+  ctx.globalAlpha = opts.engrave ? 0.85 : 0.96;
   ctx.drawImage(layer, 0, 0);
   ctx.restore();
 }
@@ -95,7 +129,7 @@ function drawLogo(ctx, c, W) {
 
 function drawCustom(ctx, photo, c, side, W) {
   if (c.ctext && c.cwhere === side) {
-    printText(ctx, photo, c.ctext, { x: c.cx / 100, y: c.cy / 100, w: 0.8, h: c.csize / 100 }, c.ccolor, W, FONTS[c.cfont][1]);
+    printText(ctx, photo, c.ctext, { x: c.cx / 100, y: c.cy / 100, w: 0.8, h: c.csize / 100 }, c.ccolor, W, { family: FONTS[c.cfont][1] });
   }
   if (c.lwhere === side) drawLogo(ctx, c, W);
 }
@@ -109,8 +143,9 @@ async function drawComposite(canvas, c, W = 1024) {
   ctx.drawImage(photo, 0, 0, W, W);
   const pr = p.print;
   if (back) {
-    printText(ctx, photo, c.name, pr.name, pr.color, W);
-    printText(ctx, photo, c.number, pr.number, pr.color, W);
+    const style = { family: FONTS[c.nfont][1], fill: c.nfill, engrave: Boolean(pr.engrave) };
+    for (const box of [].concat(pr.name || [])) printText(ctx, photo, c.name, box, c.ncolor || pr.nameColor || pr.color, W, style);
+    if (pr.number) printText(ctx, photo, c.number, pr.number, c.ncolor || pr.numberColor || pr.color, W, style);
     if (product(c).custom) drawCustom(ctx, photo, c, 'back', W);
     return;
   }
@@ -125,7 +160,7 @@ async function drawComposite(canvas, c, W = 1024) {
     } catch { /* stemma non disponibile */ }
   }
   if (c.slogan && pr.slogan) printText(ctx, photo, c.slogan, pr.slogan, pr.color, W);
-  if (c.type === 'shorts' && c.number && pr.number) printText(ctx, photo, c.number, pr.number, pr.color, W);
+  if (c.type === 'shorts' && c.number && pr.fnumber) printText(ctx, photo, c.number, pr.fnumber, pr.color, W, { family: FONTS[c.nfont][1], fill: c.nfill });
   if (product(c).custom) drawCustom(ctx, photo, c, 'front', W);
 }
 
@@ -169,15 +204,15 @@ function buildKitSizes() {
 }
 
 function buildFonts() {
-  const sel = $('#cfont');
-  for (const [k, [label]] of Object.entries(FONTS)) option(sel, k, label);
+  for (const id of ['cfont', 'nfont']) for (const [k, [label]] of Object.entries(FONTS)) option($('#' + id), k, label);
+  for (const [k, label] of Object.entries(NAME_FILLS)) option($('#nfill'), k, label);
 }
 
 /* ---------- stato -> interfaccia ---------- */
 function syncForm() {
   $('#model').value = product(cfg).id;
   $('#stemma').checked = cfg.stemma;
-  $('#name').value = cfg.name;
+  $('#name').value = cfg.name; $('#nfont').value = cfg.nfont; $('#nfill').value = cfg.nfill; $('#ncolor').value = cfg.ncolor || '#ffda35'; $('#ncolor-auto').checked = !cfg.ncolor;
   $('#number').value = cfg.number;
   $('#slogan').value = cfg.slogan;
   $('#qty').value = cfg.qty;
@@ -193,7 +228,8 @@ function applyVisibility() {
   const p = product(cfg);
   const hasBack = Boolean(p.photoBack);
   $('#name-wrap').hidden = !(hasBack || p.kit);
-  $('#number-wrap').hidden = !(hasBack || p.kit || cfg.type === 'shorts');
+  $('#number-wrap').hidden = !(p.print.number || p.print.fnumber);
+  $('#name-style').hidden = !(hasBack || p.kit);
   $('#slogan-wrap').hidden = !p.print.slogan;
   $('#stemma-wrap').hidden = !p.print.crest;
   $('#size-wrap').hidden = Boolean(p.kit);
@@ -209,8 +245,8 @@ function applyVisibility() {
   }
   document.querySelector('.view-toggle').hidden = !hasBack;
   document.querySelectorAll('input[name="view"]').forEach(r => { r.checked = r.value === cfg.view; });
-  $('#number-wrap').firstChild.textContent = hasBack || p.kit ? 'Numero ' : 'Numero sulla gamba ';
-  $('#name-wrap').firstChild.textContent = p.kit ? 'Nome sulla maglia ' : 'Nome sul retro ';
+  $('#number-wrap').firstChild.textContent = p.print.number ? 'Numero ' : 'Numero sulla gamba ';
+  $('#name-wrap').firstChild.textContent = p.id === 'kit-maglia-2728' ? 'Nome sulla maglia ' : 'Nome sul retro ';
 }
 
 function readForm() {
@@ -219,6 +255,7 @@ function readForm() {
   return {
     model: $('#model').value,
     stemma: $('#stemma').checked, name: $('#name').value, number: $('#number').value,
+    nfont: $('#nfont').value, nfill: $('#nfill').value, ncolor: $('#ncolor-auto').checked ? '' : $('#ncolor').value,
     slogan: $('#slogan').value, size: $('#size').value, qty: $('#qty').value,
     view: document.querySelector('input[name="view"]:checked')?.value || 'front',
     ctext: $('#ctext').value, cfont: $('#cfont').value, ccolor: $('#ccolor').value,
@@ -243,6 +280,7 @@ async function renderPreview() {
 
 function onChange(e) {
   const id = e && e.target.id;
+  if (id === 'ncolor') $('#ncolor-auto').checked = false;
   const modelChanged = id === 'model';
   const prev = cfg;
   const next = { ...cfg, ...readForm() };
@@ -253,6 +291,7 @@ function onChange(e) {
   // se si modifica un livello personalizzato, mostra il lato in cui verrà stampato
   if (id && /^c(text|font|color|size|x|y|where)$/.test(id)) next.view = next.cwhere;
   if (id && /^l(size|x|y|where)$/.test(id)) next.view = next.lwhere;
+  if (id && /^(name|nfont|nfill|ncolor|ncolor-auto)$/.test(id) && product(next).photoBack) next.view = 'back';
   cfg = normalizeConfig(next);
   if (cfg.view === 'back' && !product(cfg).photoBack) cfg.view = 'front';
   if (modelChanged) { fillSizesKeep(); syncForm(); } else if (prev.model !== cfg.model) applyVisibility();
@@ -404,7 +443,7 @@ function renderList() {
 function lineText(c) {
   const p = product(c);
   const bits = [];
-  if (c.name || c.number) bits.push([c.name, c.number && '#' + c.number].filter(Boolean).join(' '));
+  if (c.name || c.number) bits.push([c.name, c.number && '#' + c.number].filter(Boolean).join(' ') + (c.name && p.photoBack ? ` (${FONTS[c.nfont][0]}, ${NAME_FILLS[c.nfill].toLowerCase()}${c.ncolor ? ', colore ' + c.ncolor : ''})` : ''));
   if (c.slogan) bits.push('«' + c.slogan + '»');
   if (p.custom && c.ctext) bits.push(`scritta «${c.ctext}» (${FONTS[c.cfont][0]}, ${c.cwhere === 'back' ? 'retro' : 'fronte'})`);
   if (p.custom && c.logo) bits.push(`logo personale (${c.lwhere === 'back' ? 'retro' : 'fronte'}): da inviare al club`);

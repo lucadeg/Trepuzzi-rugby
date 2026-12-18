@@ -30,6 +30,15 @@ export const FONTS = Object.freeze({
   corsivo: ['Corsivo', '"Brush Script MT", "Segoe Script", "Apple Chancery", cursive'],
   fantasia: ['Fantasia', 'Papyrus, "Luminari", fantasy']
 });
+// Fantasie di riempimento per nome e numero sul retro.
+export const NAME_FILLS = Object.freeze({
+  pieno: 'Tinta unita',
+  giallorosso: 'Sfumatura giallorossa',
+  bande: 'Bande giallorosse',
+  squame: 'Squame di drago',
+  oro: 'Oro metallico',
+  contorno: 'Solo contorno'
+});
 // Sovrapprezzi indicativi della personalizzazione libera.
 export const CUSTOM_EXTRA = Object.freeze({ text: 400, logo: 600 });
 export const KIT_SIZE_KEYS = Object.freeze(['giubbotto', 'maglia', 'pantaloncino', 'calzettoni', 'guanti']);
@@ -62,7 +71,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   ctext: '', cfont: 'compatto', ccolor: '#ffda35', csize: 10, cx: 50, cy: 56, cwhere: 'front',
   logo: false, lsize: 24, lx: 50, ly: 52, lwhere: 'front', ksz: {},
   model: 'home-giallorossa', type: 'jersey', pattern: 'hoops', base: '#ffda35', alt: '#bd232e', accent: '#101c30', trim: '#101c30',
-  sleeves: 'base', stemma: true, name: '', number: '', slogan: '', view: 'front', size: 'M', qty: 1
+  sleeves: 'base', stemma: true, name: '', number: '', nfont: 'compatto', nfill: 'pieno', ncolor: '', slogan: '', view: 'front', size: 'M', qty: 1
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -105,7 +114,10 @@ export function normalizeConfig(input = {}) {
     name: String(o.name ?? '').replace(/[^\p{L}' .-]/gu, '').toUpperCase().replace(/\s+/g, ' ').trimStart().slice(0, 14),
     number: num === '' ? '' : String(Number(num)),
     slogan: String(o.slogan ?? '').replace(/[^\p{L}\p{N}' .,!?-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 24).toUpperCase(),
-    view: o.view === 'back' && TYPES[type].back ? 'back' : 'front',
+    nfont: pickKey(o.nfont, FONTS, d.nfont),
+    nfill: pickKey(o.nfill, NAME_FILLS, d.nfill),
+    ncolor: o.ncolor === '' || o.ncolor === undefined ? '' : pickColor(o.ncolor, ''),
+    view: o.view === 'back' ? 'back' : 'front',
     ctext: String(o.ctext ?? '').replace(/[^\p{L}\p{N}' .,!?&-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 24),
     cfont: pickKey(o.cfont, FONTS, d.cfont),
     ccolor: pickColor(o.ccolor, d.ccolor),

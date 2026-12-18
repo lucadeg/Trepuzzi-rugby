@@ -17,7 +17,11 @@ test('normalizeConfig rifiuta input ostili e mantiene valori sicuri', () => {
 });
 
 test('la vista retro esiste solo per i capi con retro', () => {
-  assert.equal(normalizeConfig({ type: 'shorts', view: 'back' }).view, 'front');
+  assert.equal(normalizeConfig({ type: 'shorts', view: 'back' }).view, 'back');
+  assert.equal(normalizeConfig({ type: 'shorts', view: 'altro' }).view, 'front');
+  const st = normalizeConfig({ nfont: 'x', nfill: '<b>', ncolor: 'red' });
+  assert.deepEqual([st.nfont, st.nfill, st.ncolor], ['compatto', 'pieno', '']);
+  assert.equal(normalizeConfig({ nfont: 'corsivo', nfill: 'squame', ncolor: '#FFDA35' }).ncolor, '#ffda35');
   assert.equal(normalizeConfig({ type: 'hoodie', view: 'back' }).view, 'back');
 });
 
