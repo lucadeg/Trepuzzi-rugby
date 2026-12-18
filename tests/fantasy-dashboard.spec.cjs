@@ -244,3 +244,25 @@ for(const fault of ['revision','captain','older','same-revision-other-id'])test(
  await expect(page.locator('#commandStatus')).toContainText('Dati non aggiornati');
  expect(await page.evaluate(()=>readRecovery().status)).toBe('pending');expect(exactReads).toBe(1);expect(writes).toBe(1);await expect(page.locator('#commandRetry')).toBeHidden();await expect(page.locator('#commandReadback')).toBeVisible();
 });
+test('transaction lock does not rebuild captain options on timer',async({page})=>{
+ await lineupFixture(page,{});await enableCommands(page);await openLineup(page);
+ for(let i=0;i<15;i++)await page.locator('#slot'+(i+1)).selectOption(rosterIds[i]);
+ await page.locator('#lineupCaptain').selectOption(rosterIds[0]);
+ await page.locator('#submitLineup').click();
+ await page.evaluate(()=>{window.captainMutations=0;new MutationObserver(()=>window.captainMutations++).observe(document.getElementById('lineupCaptain'),{childList:true});});
+ await page.waitForTimeout(2200);
+ expect(await page.evaluate(()=>window.captainMutations)).toBe(0);
+ await page.locator('#commandCancel').click();
+ await expect(page.locator('#lineupCaptain')).toHaveValue(rosterIds[0]);
+});
+test('round page completion cannot unlock navigation during purchase confirmation',async({page})=>{
+ await purchaseFixture(page,{});await login(page);await openMarketPanel(page);
+ let release,started;const gate=new Promise(r=>release=r),ready=new Promise(r=>started=r);
+ await page.route('**/rest/v1/fantasy_tournament_rounds?*',async route=>{started();await gate;await route.fulfill({json:[{id:rid,tournament_id:marketId,locks_at:new Date(Date.now()+3600000).toISOString()}]});});
+ await page.locator('#loadRounds').click();await ready;
+ await page.locator('[data-purchase]').first().click();
+ await expect(page.locator('#commandConfirm')).toBeVisible();
+ release();await expect(page.locator('#lineupStatus')).toHaveText('Giornate disponibili.');
+ await expect(page.locator('#roundSelect')).toBeDisabled();await expect(page.locator('#loadRounds')).toBeDisabled();
+ await page.locator('#commandCancel').click();await expect(page.locator('#roundSelect')).toBeEnabled();await expect(page.locator('#loadRounds')).toBeEnabled();
+});
