@@ -1,1 +1,123 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Treputium | Trepuzzi Rugby</title><link rel="stylesheet" href="style.css"><script type="module" src="plans.js"></script></head><body><a class="skip" href="#main">Salta al contenuto</a><header><a href="../"><img src="../assets/stemma.png" alt="Trepuzzi Rugby" width="48" height="48"> Trepuzzi Rugby</a><a href="../area-riservata/">Area personale</a></header><main id="main"><section class="banner"><p>IL GIOCO DEL RUGBY</p><h1>TREPUTIVM</h1><p>Il rugby non ha confini. Entra in campo, anche se giochi per un'altra societ&agrave;.</p><a class="cta" href="../fantasy/account.html">Accedi o registrati</a><p>10 partite gratuite al mese per account registrato. Attivazione del servizio in preparazione.</p></section><section aria-labelledby="modes"><h2 id="modes">Quattro categorie, un solo universo</h2><div class="tiles"><article><h3>Fantasy Rugby</h3><p>Squadre, mercato, campionati e classifiche.</p><a href="../fantasy/">Game Center</a></article><article><h3>Turbo Rugby</h3><p>Carte, strategie e sfide tattiche.</p><a href="../fantasy/turbo.html">Arena Turbo Rugby</a></article><article><h3>Rugby Academy</h3><p>Quiz e progressi personali.</p><a href="../area-riservata/">Area personale</a></article><article><h3>Community</h3><p>Discussioni, sfide e interazioni.</p><a href="../argomenti/">Esplora la community</a></article></div></section><section aria-labelledby="pricing"><h2 id="pricing">Scegli il tuo pass</h2><fieldset><legend>Fatturazione</legend><label><input type="radio" name="interval" value="month" checked> Mensile</label><label><input type="radio" name="interval" value="year"> Annuale anticipata, -20%</label></fieldset><div class="tiles" id="plans" aria-live="polite"></div><p role="status">Listino previsto. Acquisti non ancora disponibili.</p></section></main><footer><a href="../privacy/">Privacy</a> | <a href="../">Trepuzzi Rugby</a></footer></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treputium, il gioco del rugby | Trepuzzi Rugby</title>
+<meta name="description" content="Treputium: Fantasy Rugby, Turbo Rugby, Rugby Academy e Community in un'unica piattaforma. 10 partite gratuite al mese per ogni account registrato.">
+<link rel="canonical" href="https://lucadeg.github.io/Trepuzzi-rugby/treputium/">
+<meta property="og:title" content="Treputium, il gioco del rugby">
+<meta property="og:description" content="Sfida tutti, anche gli avversari. Fantasy, Turbo, Academy e Community.">
+<meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/treputium/banner-1672.jpg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="plans.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Salta al contenuto</a>
+
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="../">
+      <img src="../assets/stemma.png" alt="" width="44" height="58">
+      <span>TREPUZZI<br>RUGBY<small>SALENTO XV</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Principale">
+      <a href="../">Home</a>
+      <a href="./" class="is-current" aria-current="page">Treputium</a>
+      <a href="../#squadre">Squadra</a>
+      <a href="../#notizie">News</a>
+      <a href="../eventi/">Eventi</a>
+      <a href="../argomenti/">Community</a>
+    </nav>
+    <div class="head-actions">
+      <a class="btn-ghost" href="../fantasy/account.html">Accedi</a>
+      <a class="btn-red" href="../fantasy/account.html">Registrati</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <h1 class="sr">Treputium, il gioco del rugby</h1>
+
+  <section class="hero" aria-label="Presentazione di Treputium">
+    <div class="hero-inner">
+      <div class="hero-art">
+        <picture>
+          <source media="(max-width:700px)" srcset="../assets/treputium/banner-960.jpg">
+          <img src="../assets/treputium/banner-1672.jpg" width="1672" height="941" fetchpriority="high"
+               alt="Treputium, il gioco del rugby: due giocatori avvolti da fiamme gialle e rosse si affrontano davanti a un arco romano al tramonto">
+        </picture>
+        <nav class="modes" aria-label="Modalità di gioco">
+          <a href="../fantasy/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3a5 5 0 0 1-4 4.9V14h3v2H8v-2h3v-3.1A5 5 0 0 1 7 6V3zM4 4h2v2a3 3 0 0 0 1.5 2.6A7 7 0 0 1 6 6.3V6H4V4zm14 0h2v2h-2v.3a7 7 0 0 1-1.5 2.3A3 3 0 0 0 18 6V4zM9 17h6v3H9z"/></svg><span>Fantasy Rugby</span></a>
+          <a href="../fantasy/turbo.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h9a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm4.5 4.5L9.8 11l2.7 3.5 2.7-3.5-2.7-3.5zM4 7v12a2 2 0 0 0 2 2h10v-2H6V7H4z"/></svg><span>Turbo Rugby</span></a>
+          <a href="../area-riservata/academy/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.9V16h2V9L12 3zM5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8-7-3.8z"/></svg><span>Rugby Academy</span></a>
+          <a href="../argomenti/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-3 0-6 1.5-6 4v2h12v-2c0-2.5-3-4-6-4zm7 .5c-.4 0-.8 0-1.200.1 1.200 1 2.200 2.300 2.200 3.900V19h5v-2c0-2-2.700-3.500-6-3.500z"/></svg><span>Community</span></a>
+        </nav>
+      </div>
+
+      <aside class="join" aria-labelledby="join-title">
+        <h2 id="join-title">Entra in Treputium</h2>
+        <p class="lead">Il gioco del rugby che unisce strategia, competizione e passione.</p>
+        <ul class="checks">
+          <li>Sfida tutti, anche gli avversari</li>
+          <li>Più modalità di gioco in un'unica piattaforma</li>
+          <li>Cresci, colleziona, potenzia e scala le classifiche</li>
+        </ul>
+        <a class="cta" href="../fantasy/account.html">Gioca Ora Gratis</a>
+        <p class="free">Registrati e ottieni<br><strong><span data-free>10</span> partite gratuite</strong> al mese</p>
+        <div class="pass">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.500 7L21 8l-2 11H5L3 8z"/></svg>
+          <div>
+            <h3>Treputium Pass</h3>
+            <p>Partite infinite e vantaggi esclusivi</p>
+            <p class="pass-row"><span class="pass-price"><strong data-pass-price>9,99 €</strong> / mese</span> <a class="btn-gold" href="#piani">Abbonati ora</a></p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="cards" aria-label="Le categorie di Treputium">
+    <article class="card">
+      <svg class="ico sw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l12 12M12 18l6-6M17 17l3 3M19 5L7 17M6 12l6 6M7 17l-3 3"/></svg>
+      <h2>Turbo Rugby</h2>
+      <p>Battaglie tattiche, carte collezionabili e potenziamenti.</p>
+      <a class="card-btn" href="../fantasy/turbo.html">Gioca ora</a>
+    </article>
+    <article class="card">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v3a5 5 0 0 1-4 4.900V14h3v2H8v-2h3v-3.100A5 5 0 0 1 7 6V3zM4 4h2v2a3 3 0 0 0 1.500 2.600A7 7 0 0 1 6 6.300V6H4V4zm14 0h2v2h-2v.300a7 7 0 0 1-1.500 2.300A3 3 0 0 0 18 6V4zM9 17h6v3H9z"/></svg>
+      <h2>Fantasy Rugby</h2>
+      <p>Crea la tua squadra, gestisci il mercato, partecipa ai campionati.</p>
+      <a class="card-btn" href="../fantasy/">Gioca ora</a>
+    </article>
+    <article class="card">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.900V16h2V9L12 3zM5 13.200V17c0 1.700 3.100 3 7 3s7-1.300 7-3v-3.800l-7 3.800-7-3.800z"/></svg>
+      <h2>Rugby Academy <svg class="lock" viewBox="0 0 24 24" role="img" aria-label="Riservata"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg></h2>
+      <p>Quiz, formazione e badge personali. Riservata agli utenti registrati.</p>
+      <a class="card-btn" href="../area-riservata/academy/">Accedi all'area riservata</a>
+    </article>
+    <article class="card">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.600 5.300 5.900.9-4.300 4.100 1 5.800L12 14.300 6.800 17.100l1-5.800L3.500 7.200l5.900-.9L12 1zM8 18l-2 5 3.500-1.500L12 24l2.500-2.500L18 23l-2-5-4 2-4-2z"/></svg>
+      <h2>I tuoi Badge <svg class="lock" viewBox="0 0 24 24" role="img" aria-label="Riservato"><path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg></h2>
+      <p>Personalizza, sblocca e colleziona i tuoi riconoscimenti. Riservato agli utenti registrati.</p>
+      <a class="card-btn" href="../area-riservata/badge-studio/">Accedi all'area riservata</a>
+    </article>
+  </section>
+
+  <section class="plans-section" id="piani" aria-labelledby="pricing">
+    <h2 id="pricing">Scegli il tuo pass</h2>
+    <fieldset>
+      <legend>Fatturazione</legend>
+      <label><input type="radio" name="interval" value="month" checked> Mensile</label>
+      <label><input type="radio" name="interval" value="year"> Annuale anticipata, -20%</label>
+    </fieldset>
+    <div class="tiles" id="plans" aria-live="polite"></div>
+    <p class="note" role="status">Listino previsto. Acquisti non ancora disponibili: l'attivazione del servizio è in preparazione.</p>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <a href="../privacy/">Privacy</a> <span aria-hidden="true">|</span> <a href="../">Trepuzzi Rugby</a>
+</footer>
+</body>
+</html>
