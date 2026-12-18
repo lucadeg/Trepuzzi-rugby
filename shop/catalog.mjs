@@ -98,9 +98,9 @@ const PHOTO = { 'kit-giubbotto-2728': 'kit-giubbotto', 'kit-maglia-2728': 'kit-m
 export const KIT_ITEMS = Object.freeze(['kit-giubbotto-2728', 'kit-maglia-2728', 'kit-pantaloncino-2728', 'kit-calzettoni-2728', 'kit-borsone-2728']);
 export const KIT_GADGETS = Object.freeze(['gadget-portachiavi', 'gadget-penne', 'gadget-spille', 'gadget-cappello', 'gadget-guanti', 'gadget-borraccia']);
 
-export const PRODUCTS = Object.freeze(raw.map(p => {
+export const PRODUCTS = raw.map(p => {
   const print = PRINT[p.id] || {};
-  return Object.freeze({
+  return ({
     ...p,
     photo: `assets/shop/${PHOTO[p.id] || p.id}.webp`,
     photoBack: print.back ? `assets/shop/${PHOTO[p.id] || p.id}-back.webp` : null,
@@ -109,7 +109,7 @@ export const PRODUCTS = Object.freeze(raw.map(p => {
     cfg: Object.freeze(normalizeConfig({ ...p.cfg, model: p.id })),
     priceCents: p.price ?? priceCents(p.cfg)
   });
-}));
+});
 export const findProduct = id => PRODUCTS.find(p => p.id === id) || null;
 
 

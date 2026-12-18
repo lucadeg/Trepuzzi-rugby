@@ -6,6 +6,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const STORE = 'trepuzzi-shop-list-v1';
 const ASSETS = '../assets/';
+const ph = u => (/^https:\/\//.test(u) ? u : '../' + u);
 
 let cfg = normalizeConfig(DEFAULT_CONFIG);
 let list = loadList();
@@ -26,7 +27,7 @@ const imgCache = new Map();
 function loadImg(src) {
   if (!imgCache.has(src)) {
     imgCache.set(src, new Promise((ok, ko) => {
-      const i = new Image();
+      const i = new Image(); if (/^https:/.test(src)) i.crossOrigin = 'anonymous';
       i.onload = () => ok(i); i.onerror = ko; i.src = src;
     }));
   }
@@ -100,7 +101,7 @@ function drawCustom(ctx, photo, c, side, W) {
 async function drawComposite(canvas, c, W = 1024) {
   const p = product(c);
   const back = c.view === 'back' && p.photoBack;
-  const photo = await loadImg(ASSETS + (back ? p.photoBack : p.photo).replace(/^assets\//, ''));
+  const photo = await loadImg(ph(back ? p.photoBack : p.photo));
   canvas.width = canvas.height = W;
   const ctx = canvas.getContext('2d');
   ctx.drawImage(photo, 0, 0, W, W);
@@ -130,14 +131,17 @@ async function drawComposite(canvas, c, W = 1024) {
 function option(sel, value, text, parent = sel) { const o = document.createElement('option'); o.value = value; o.textContent = text; parent.append(o); }
 function buildControls() {
   const sel = $('#model');
+  const keepModel = sel.value;
+  sel.replaceChildren();
   for (const [k, label] of Object.entries(CATEGORIES)) {
     if (k === 'all') continue;
-    const items = PRODUCTS.filter(p => p.category === k);
+    const items = PRODUCTS.filter(p => !p.hidden && p.category === k);
     if (!items.length) continue;
     const g = document.createElement('optgroup'); g.label = label;
     for (const p of items) option(sel, p.id, p.name, g);
     sel.append(g);
   }
+  if (keepModel && [...sel.options].some(o => o.value === keepModel)) sel.value = keepModel;
 }
 
 function fillSizes() {
@@ -295,10 +299,10 @@ function renderChips() {
 
 function renderGrid() {
   const grid = $('#grid');
-  const items = PRODUCTS.filter(p => filter === 'all' || p.category === filter);
+  const items = PRODUCTS.filter(p => !p.hidden && (filter === 'all' || p.category === filter));
   grid.innerHTML = items.map(p => `
     <article class="card" data-id="${p.id}">
-      <div class="thumb"><img src="../${p.photo}" width="1024" height="1024" loading="lazy" decoding="async" alt="${p.name}: ${p.desc}"></div>
+      <div class="thumb"><img src="${ph(p.photo)}" width="1024" height="1024" loading="lazy" decoding="async" alt="${p.name}: ${p.desc}"></div>
       <div class="body">
         <span class="tag">${CATEGORIES[p.category]}${p.preorder ? ' · <b class="pre">Pre-order</b>' : ''}</span>
         <h3>${p.name}</h3>
@@ -317,7 +321,7 @@ function renderKit() {
   const bundle = findProduct('kit-completo-2728');
   const rows = ids => ids.map(id => { const p = findProduct(id); return `<li><span>${p.name}</span><b>${formatEuro(p.price)}</b></li>`; }).join('');
   $('#kit-box').innerHTML = `
-    <div class="kit-art"><img src="../${bundle.photo}" width="1024" height="1024" loading="lazy" decoding="async" alt="Kit completo 2027-28: giubbotto, maglia, pantaloncino, calzettoni, borsone e gadget con la fantasia Drago giallorossa"></div>
+    <div class="kit-art"><img src="${ph(bundle.photo)}" width="1024" height="1024" loading="lazy" decoding="async" alt="Kit completo 2027-28: giubbotto, maglia, pantaloncino, calzettoni, borsone e gadget con la fantasia Drago giallorossa"></div>
     <div class="kit-copy">
       <p class="eyebrow dark">Pre-ordine stagione 2027-28 · fantasia Drago</p>
       <h2 id="kit-title">Il kit completo del Drago</h2>
@@ -370,7 +374,7 @@ function renderList() {
   const total = list.reduce((n, c) => n + priceCents(c) * c.qty, 0);
   box.innerHTML = list.map((c, i) => `
     <div class="item" data-i="${i}">
-      <div class="mini"><img src="../${product(c).photo}" width="1024" height="1024" loading="lazy" alt=""></div>
+      <div class="mini"><img src="${ph(product(c).photo)}" width="1024" height="1024" loading="lazy" alt=""></div>
       <div><h3>${product(c).name}</h3><p>${lineText(c)}</p></div>
       <div class="ctrl">
         <label>Quantità <input type="number" min="1" max="20" value="${c.qty}" data-act="qty" aria-label="Quantità riga ${i + 1}"></label>
@@ -469,7 +473,7 @@ function bind() {
 /* ---------- avvio ---------- */
 function heroArt() {
   const ids = ['home-giallorossa', 'felpa-terzo-tempo', 'shorts-home'];
-  $('#hero-art').innerHTML = ids.map(id => `<img src="../${findProduct(id).photo}" width="1024" height="1024" alt="" decoding="async">`).join('');
+  $('#hero-art').innerHTML = ids.map(id => `<img src="${ph(findProduct(id).photo)}" width="1024" height="1024" alt="" decoding="async">`).join('');
 }
 
 buildControls();
@@ -484,3 +488,27 @@ const wanted = new URLSearchParams(location.search).get('modello');
 const preset = wanted && findProduct(wanted);
 loadConfig(preset ? preset.cfg : DEFAULT_CONFIG);
 renderList();
+
+/* ---------- override dal pannello admin (best effort, il catalogo statico resta il default) ---------- */
+(async () => {
+  try {
+    const SB = 'https://lsyuurxsxyyonjhkcuxe.supabase.co', KEY = 'sb_publishable_ZOh89MQy_VGH2Dd7WKyNdA__6DMrTP4';
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch(SB + '/rest/v1/shop_overrides?select=*', { headers: { apikey: KEY }, signal: ctl.signal });
+    clearTimeout(to);
+    const rows = r.ok ? await r.json() : [];
+    if (!Array.isArray(rows) || !rows.length) return;
+    for (const o of rows) {
+      const p = PRODUCTS.find(x => x.id === o.product_id); if (!p) continue;
+      if (o.name) p.name = o.name;
+      if (o.description) p.desc = o.description;
+      if (Number.isInteger(o.price_cents) && o.price_cents >= 0) {
+        p.price = p.price != null ? o.price_cents : TYPES[p.cfg.type].base + (o.price_cents - p.priceCents);
+        p.priceCents = o.price_cents;
+      }
+      if (typeof o.photo_url === 'string' && /^https:\/\//.test(o.photo_url)) p.photo = o.photo_url;
+      if (o.hidden) p.hidden = true;
+    }
+    buildControls(); renderGrid(); renderKit(); renderList(); heroArt(); syncForm();
+  } catch (e) { console.warn("override shop non applicati", e); }
+})();
