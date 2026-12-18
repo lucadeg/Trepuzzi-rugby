@@ -37,7 +37,7 @@ export const SIZES = Object.freeze({
 });
 
 export const DEFAULT_CONFIG = Object.freeze({
-  type: 'jersey', pattern: 'hoops', base: '#ffda35', alt: '#bd232e', accent: '#101c30', trim: '#101c30',
+  model: 'home-giallorossa', type: 'jersey', pattern: 'hoops', base: '#ffda35', alt: '#bd232e', accent: '#101c30', trim: '#101c30',
   sleeves: 'base', stemma: true, name: '', number: '', slogan: '', view: 'front', size: 'M', qty: 1
 });
 
@@ -57,6 +57,7 @@ export function normalizeConfig(input = {}) {
   const sizes = SIZES[TYPES[type].sizes];
   const num = String(o.number ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 2);
   const cfg = {
+    model: typeof o.model === 'string' && /^[a-z0-9-]{1,40}$/.test(o.model) ? o.model : '',
     type,
     pattern: pickKey(o.pattern, PATTERNS, d.pattern),
     base: pickColor(o.base, d.base),

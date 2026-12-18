@@ -34,5 +34,39 @@ const raw = [
   { id: 'berretto-salento-xv', category: 'fan', name: 'Berretto Salento XV', desc: 'Berretto invernale blu notte con risvolto giallo.', cfg: { type: 'beanie', pattern: 'solid', base: N, alt: Y, accent: Y, trim: Y } }
 ];
 
-export const PRODUCTS = Object.freeze(raw.map(p => Object.freeze({ ...p, cfg: Object.freeze(normalizeConfig(p.cfg)), priceCents: priceCents(p.cfg) })));
+// Foto realistiche (assets/shop/<id>.webp, retro: <id>-back.webp) e posizioni di stampa, in frazioni dell'immagine.
+const GOLD = '#f3c53a';
+const JERSEY_PRINT = { crest: { x: .60, y: .285, w: .085 }, name: { x: .5, y: .235, w: .30 }, number: { x: .5, y: .40, h: .19 } };
+const PRINT = {
+  'home-giallorossa': { ...JERSEY_PRINT, color: N, back: true },
+  'away-notte-salentina': { ...JERSEY_PRINT, color: GOLD, back: true },
+  'third-torre': { ...JERSEY_PRINT, color: N, back: true },
+  'heritage-1997': { ...JERSEY_PRINT, color: Y, back: true },
+  'gala-serie-b': { ...JERSEY_PRINT, color: GOLD, back: true },
+  'treputium-legio': { ...JERSEY_PRINT, color: K, back: true },
+  'treputium-nera': { ...JERSEY_PRINT, color: Y, back: true },
+  'felpa-treputium': { crest: { x: .64, y: .395, w: .075 }, slogan: { x: .5, y: .535, w: .34 }, color: GOLD },
+  'allenamento-tecnica': { crest: { x: .60, y: .285, w: .085 }, color: W },
+  'tee-allenamento': { crest: { x: .62, y: .235, w: .065 }, slogan: { x: .5, y: .35, w: .40 }, color: N },
+  'shorts-home': { number: { x: .25, y: .66, h: .13 }, color: Y },
+  'calzettoni-home': {},
+  'polo-rappresentanza': { crest: { x: .61, y: .30, w: .07 }, slogan: { x: .5, y: .47, w: .34 }, color: GOLD },
+  'felpa-terzo-tempo': { crest: { x: .62, y: .36, w: .075 }, slogan: { x: .5, y: .43, w: .36 }, color: GOLD },
+  'giacca-capitano': { crest: { x: .64, y: .30, w: .075 }, slogan: { x: .5, y: .50, w: .30 }, color: Y },
+  'tee-rugby-casa': { crest: { x: .62, y: .235, w: .065 }, slogan: { x: .5, y: .33, w: .42 }, color: N },
+  'sciarpa-giallorossa': {},
+  'berretto-salento-xv': { crest: { x: .5, y: .70, w: .12 }, color: N }
+};
+
+export const PRODUCTS = Object.freeze(raw.map(p => {
+  const print = PRINT[p.id] || {};
+  return Object.freeze({
+    ...p,
+    photo: `assets/shop/${p.id}.webp`,
+    photoBack: print.back ? `assets/shop/${p.id}-back.webp` : null,
+    print: Object.freeze(print),
+    cfg: Object.freeze(normalizeConfig({ ...p.cfg, model: p.id })),
+    priceCents: priceCents(p.cfg)
+  });
+}));
 export const findProduct = id => PRODUCTS.find(p => p.id === id) || null;

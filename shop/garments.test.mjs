@@ -67,3 +67,12 @@ test('catalogo: prodotti unici, completi e disegnabili', () => {
 test('contrasto: nero su bianco ≈ 21', () => {
   assert.ok(contrastRatio('#000000', '#ffffff') > 20.9);
 });
+
+import { existsSync } from 'node:fs';
+test('catalogo: ogni prodotto ha la foto (e il retro se stampabile)', () => {
+  for (const p of PRODUCTS) {
+    assert.ok(existsSync(new URL('../' + p.photo, import.meta.url)), p.id + ' foto mancante');
+    if (p.photoBack) assert.ok(existsSync(new URL('../' + p.photoBack, import.meta.url)), p.id + ' retro mancante');
+    assert.equal(p.cfg.model, p.id);
+  }
+});

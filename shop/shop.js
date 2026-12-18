@@ -1,18 +1,10 @@
-import {
-  TYPES, PATTERNS, SLEEVES, PALETTE, SIZES, DEFAULT_CONFIG,
-  normalizeConfig, renderGarment, priceCents, formatEuro, describe, summaryLine
-} from './garments.mjs';
+import { TYPES, SIZES, DEFAULT_CONFIG, normalizeConfig, priceCents, formatEuro } from './garments.mjs';
 import { PRODUCTS, CATEGORIES, findProduct } from './catalog.mjs';
 
 const $ = (s, r = document) => r.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const STORE = 'trepuzzi-shop-list-v1';
 const ASSETS = '../assets/';
-const TOP_TYPES = ['jersey', 'tee', 'polo', 'hoodie', 'jacket'];
-const COLOR_GROUPS = [
-  ['base', 'Colore base'], ['alt', 'Colore secondario (righe e fasce)'],
-  ['accent', 'Numeri e scritte'], ['trim', 'Finiture (colletto, polsini, bordi)']
-];
 
 let cfg = normalizeConfig(DEFAULT_CONFIG);
 let list = loadList();
@@ -28,26 +20,92 @@ function loadList() {
 function saveList() { try { localStorage.setItem(STORE, JSON.stringify(list)); } catch { /* storage non disponibile */ } }
 function say(msg) { const s = $('#status'); s.textContent = ''; setTimeout(() => { s.textContent = msg; }, 30); }
 
+/* ---------- foto e stampa realistica ---------- */
+const imgCache = new Map();
+function loadImg(src) {
+  if (!imgCache.has(src)) {
+    imgCache.set(src, new Promise((ok, ko) => {
+      const i = new Image();
+      i.onload = () => ok(i); i.onerror = ko; i.src = src;
+    }));
+  }
+  return imgCache.get(src);
+}
+const product = c => findProduct(c.model) || findProduct(DEFAULT_CONFIG.model);
+const luma = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+
+// Disegna un testo "stampato" sul tessuto: contorno a contrasto, poi la trama della foto sopra l'inchiostro.
+function printText(ctx, photo, text, { x, y, w, h }, color, W) {
+  if (!text) return;
+  const layer = document.createElement('canvas');
+  layer.width = layer.height = W;
+  const g = layer.getContext('2d');
+  let size = h ? h * W : 0.12 * W;
+  const font = px => `900 ${px}px Impact, "Arial Narrow", "Arial Black", system-ui, sans-serif`;
+  g.font = font(size);
+  try { g.letterSpacing = text.length > 3 ? `${size * 0.06}px` : '0px'; } catch { /* non supportato */ }
+  const maxW = (w || 0.5) * W;
+  const m = g.measureText(text).width;
+  if (!h || m > maxW) size = Math.min(size || 1e9, size * (maxW / m) || 1e9);
+  g.font = font(size);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = Math.max(2, size * 0.09);
+  g.strokeStyle = luma(color) > 0.45 ? 'rgba(16,28,48,.9)' : 'rgba(255,255,255,.92)';
+  g.strokeText(text, x * W, y * W);
+  g.fillStyle = color;
+  g.fillText(text, x * W, y * W);
+  // la trama del tessuto passa sopra l'inchiostro (solo dove c'è stampa)
+  g.globalCompositeOperation = 'source-atop';
+  g.globalAlpha = 0.16;
+  try { g.filter = 'grayscale(1) contrast(1.5)'; } catch { /* senza filtro */ }
+  g.globalCompositeOperation = 'source-atop';
+  g.drawImage(photo, 0, 0, W, W);
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = size * 0.03; ctx.shadowOffsetY = size * 0.015;
+  ctx.globalAlpha = 0.96;
+  ctx.drawImage(layer, 0, 0);
+  ctx.restore();
+}
+
+async function drawComposite(canvas, c, W = 1024) {
+  const p = product(c);
+  const back = c.view === 'back' && p.photoBack;
+  const photo = await loadImg(ASSETS + (back ? p.photoBack : p.photo).replace(/^assets\//, ''));
+  canvas.width = canvas.height = W;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(photo, 0, 0, W, W);
+  const pr = p.print;
+  if (back) {
+    printText(ctx, photo, c.name, pr.name, pr.color, W);
+    printText(ctx, photo, c.number, pr.number, pr.color, W);
+    return;
+  }
+  if (c.stemma && pr.crest) {
+    try {
+      const crest = await loadImg(ASSETS + 'stemma.png');
+      const cw = pr.crest.w * W, ch = cw * (crest.naturalHeight / crest.naturalWidth);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = cw * 0.06; ctx.shadowOffsetY = cw * 0.03;
+      ctx.drawImage(crest, pr.crest.x * W - cw / 2, pr.crest.y * W - ch / 2, cw, ch);
+      ctx.restore();
+    } catch { /* stemma non disponibile */ }
+  }
+  if (c.slogan && pr.slogan) printText(ctx, photo, c.slogan, pr.slogan, pr.color, W);
+  if (c.type === 'shorts' && c.number && pr.number) printText(ctx, photo, c.number, pr.number, pr.color, W);
+}
+
 /* ---------- costruzione controlli ---------- */
-function option(sel, value, text) { const o = document.createElement('option'); o.value = value; o.textContent = text; sel.append(o); }
+function option(sel, value, text, parent = sel) { const o = document.createElement('option'); o.value = value; o.textContent = text; parent.append(o); }
 function buildControls() {
-  for (const [k, v] of Object.entries(TYPES)) option($('#type'), k, v.label);
-  for (const [k, v] of Object.entries(PATTERNS)) option($('#pattern'), k, v);
-  for (const [k, v] of Object.entries(SLEEVES)) option($('#sleeves'), k, v);
-  const box = $('#swatches');
-  for (const [key, title] of COLOR_GROUPS) {
-    const fs = document.createElement('fieldset');
-    fs.className = 'sw'; fs.id = 'sw-' + key;
-    const lg = document.createElement('legend'); lg.textContent = title; fs.append(lg);
-    const row = document.createElement('div'); row.className = 'sw-row';
-    for (const [hex, name] of PALETTE) {
-      const l = document.createElement('label');
-      const i = document.createElement('input');
-      i.type = 'radio'; i.name = key; i.value = hex; i.setAttribute('aria-label', name); i.title = name;
-      const sp = document.createElement('span'); sp.style.setProperty('--c', hex);
-      l.append(i, sp); row.append(l);
-    }
-    fs.append(row); box.append(fs);
+  const sel = $('#model');
+  for (const [k, label] of Object.entries(CATEGORIES)) {
+    if (k === 'all') continue;
+    const items = PRODUCTS.filter(p => p.category === k);
+    if (!items.length) continue;
+    const g = document.createElement('optgroup'); g.label = label;
+    for (const p of items) option(sel, p.id, p.name, g);
+    sel.append(g);
   }
 }
 
@@ -61,65 +119,59 @@ function fillSizes() {
 
 /* ---------- stato -> interfaccia ---------- */
 function syncForm() {
-  const f = $('#studio-form');
-  $('#type').value = cfg.type;
-  $('#pattern').value = cfg.pattern;
-  $('#sleeves').value = cfg.sleeves;
+  $('#model').value = product(cfg).id;
   $('#stemma').checked = cfg.stemma;
   $('#name').value = cfg.name;
   $('#number').value = cfg.number;
   $('#slogan').value = cfg.slogan;
   $('#qty').value = cfg.qty;
   fillSizes();
-  for (const [key] of COLOR_GROUPS) {
-    const r = f.querySelector(`input[name="${key}"][value="${cfg[key]}"]`);
-    if (r) r.checked = true;
-  }
   applyVisibility();
 }
 
 function applyVisibility() {
-  const t = TYPES[cfg.type];
-  $('#sleeves-wrap').hidden = !TOP_TYPES.includes(cfg.type);
-  $('#sw-alt').hidden = cfg.pattern === 'solid';
-  $('#name-wrap').hidden = !t.back;
-  $('#number-wrap').hidden = !(t.back || cfg.type === 'shorts');
-  document.querySelectorAll('input[name="view"]').forEach(r => {
-    r.disabled = r.value === 'back' && !t.back;
-    r.checked = r.value === cfg.view;
-  });
-  $('#number-wrap').firstChild.textContent = t.back ? 'Numero ' : 'Numero sulla gamba ';
+  const p = product(cfg);
+  const hasBack = Boolean(p.photoBack);
+  $('#name-wrap').hidden = !hasBack;
+  $('#number-wrap').hidden = !(hasBack || cfg.type === 'shorts');
+  $('#slogan-wrap').hidden = !p.print.slogan;
+  $('#stemma-wrap').hidden = !p.print.crest;
+  document.querySelector('.view-toggle').hidden = !hasBack;
+  document.querySelectorAll('input[name="view"]').forEach(r => { r.checked = r.value === cfg.view; });
+  $('#number-wrap').firstChild.textContent = hasBack ? 'Numero ' : 'Numero sulla gamba ';
 }
 
 function readForm() {
-  const f = $('#studio-form');
-  const pick = k => f.querySelector(`input[name="${k}"]:checked`)?.value;
   return {
-    type: $('#type').value, pattern: $('#pattern').value, sleeves: $('#sleeves').value,
-    base: pick('base'), alt: pick('alt'), accent: pick('accent'), trim: pick('trim'),
+    model: $('#model').value,
     stemma: $('#stemma').checked, name: $('#name').value, number: $('#number').value,
     slogan: $('#slogan').value, size: $('#size').value, qty: $('#qty').value,
     view: document.querySelector('input[name="view"]:checked')?.value || 'front'
   };
 }
 
-function renderPreview() {
-  $('#preview').innerHTML = renderGarment(cfg, { uid: 'pv', assetBase: ASSETS });
+let drawToken = 0;
+async function renderPreview() {
+  const token = ++drawToken;
+  const p = product(cfg);
+  $('#canvas').setAttribute('aria-label', `Anteprima: ${p.name}${cfg.view === 'back' ? ', retro' : ''}${cfg.name || cfg.number ? `, stampa ${[cfg.name, cfg.number].filter(Boolean).join(' ')}` : ''}`);
   $('#price').textContent = formatEuro(priceCents(cfg));
+  try {
+    await drawComposite($('#canvas'), cfg);
+    if (token !== drawToken) return;
+  } catch { say('Anteprima non disponibile: ricarica la pagina.'); }
 }
 
 function onChange(e) {
-  const typeChanged = e && e.target.id === 'type';
+  const modelChanged = e && e.target.id === 'model';
   const prev = cfg;
-  cfg = normalizeConfig({ ...cfg, ...readForm() });
-  if (typeChanged) {
-    // al cambio di capo manteniamo i colori ma ripuliamo i campi non supportati
-    fillSizes();
-    if (!TYPES[cfg.type].back) { cfg.name = ''; if (cfg.type !== 'shorts') cfg.number = ''; }
-    $('#name').value = cfg.name; $('#number').value = cfg.number;
-    $('#size').value = cfg.size;
+  const next = { ...cfg, ...readForm() };
+  if (modelChanged) {
+    const p = findProduct(next.model);
+    Object.assign(next, { type: p.cfg.type, name: p.photoBack ? next.name : '', number: (p.photoBack || p.cfg.type === 'shorts') ? next.number : '', slogan: p.print.slogan ? (next.slogan || p.cfg.slogan) : '', view: 'front' });
   }
-  if (prev.type !== cfg.type || prev.pattern !== cfg.pattern) applyVisibility();
+  cfg = normalizeConfig(next);
+  if (modelChanged) { syncForm(); } else if (prev.model !== cfg.model) applyVisibility();
   else document.querySelectorAll('input[name="view"]').forEach(r => { r.checked = r.value === cfg.view; });
   renderPreview();
 }
@@ -141,7 +193,7 @@ function renderGrid() {
   const items = PRODUCTS.filter(p => filter === 'all' || p.category === filter);
   grid.innerHTML = items.map(p => `
     <article class="card" data-id="${p.id}">
-      <div class="thumb">${renderGarment(p.cfg, { uid: 'c-' + p.id, assetBase: ASSETS, label: p.name + ': ' + describe(p.cfg) })}</div>
+      <div class="thumb"><img src="../${p.photo}" width="1024" height="1024" loading="lazy" decoding="async" alt="${p.name}: ${p.desc}"></div>
       <div class="body">
         <span class="tag">${CATEGORIES[p.category]}</span>
         <h3>${p.name}</h3>
@@ -185,8 +237,8 @@ function renderList() {
   const total = list.reduce((n, c) => n + priceCents(c) * c.qty, 0);
   box.innerHTML = list.map((c, i) => `
     <div class="item" data-i="${i}">
-      <div class="mini">${renderGarment(c, { uid: 'l' + i, assetBase: ASSETS })}</div>
-      <div><h3>${TYPES[c.type].label}</h3><p>${summaryLine(c).replace(/^[^·]*· /, '')}</p></div>
+      <div class="mini"><img src="../${product(c).photo}" width="1024" height="1024" loading="lazy" alt=""></div>
+      <div><h3>${product(c).name}</h3><p>${lineText(c)}</p></div>
       <div class="ctrl">
         <label>Quantità <input type="number" min="1" max="20" value="${c.qty}" data-act="qty" aria-label="Quantità riga ${i + 1}"></label>
         <span class="line-total">${formatEuro(priceCents(c) * c.qty)}</span>
@@ -204,8 +256,16 @@ function renderList() {
     </div>`;
 }
 
+function lineText(c) {
+  const bits = [];
+  if (c.name || c.number) bits.push([c.name, c.number && '#' + c.number].filter(Boolean).join(' '));
+  if (c.slogan) bits.push('«' + c.slogan + '»');
+  bits.push('Taglia ' + c.size + ' × ' + c.qty);
+  return bits.join(' · ');
+}
+
 function requestText() {
-  const lines = list.map((c, i) => `${i + 1}. ${summaryLine(c)} — ${formatEuro(priceCents(c) * c.qty)}`);
+  const lines = list.map((c, i) => `${i + 1}. ${product(c).name} · ${lineText(c)} — ${formatEuro(priceCents(c) * c.qty)}`);
   const total = list.reduce((n, c) => n + priceCents(c) * c.qty, 0);
   return `Richiesta Fan Shop Trepuzzi Rugby (stima indicativa, non è un ordine)\n\n${lines.join('\n')}\n\nTotale indicativo: ${formatEuro(total)}`;
 }
@@ -217,16 +277,6 @@ function download(name, type, data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function embeddedSvg() {
-  let svg = renderGarment(cfg, { uid: 'dl', assetBase: ASSETS });
-  try {
-    const blob = await (await fetch(ASSETS + 'stemma.png')).blob();
-    const url = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
-    svg = svg.split(`href="${ASSETS}stemma.png"`).join(`href="${url}"`);
-  } catch { /* senza stemma incorporato */ }
-  return svg;
-}
-
 /* ---------- eventi ---------- */
 function bind() {
   const form = $('#studio-form');
@@ -236,10 +286,13 @@ function bind() {
   form.addEventListener('submit', e => {
     e.preventDefault();
     addToList(cfg);
-    say('Aggiunto alla lista: ' + TYPES[cfg.type].label + '.');
+    say('Aggiunto alla lista: ' + product(cfg).name + '.');
   });
   $('#reset').onclick = () => { loadConfig(DEFAULT_CONFIG); say('Configurazione ripristinata.'); };
-  $('#dl-svg').onclick = async () => download('anteprima-' + cfg.type + '.svg', 'image/svg+xml', await embeddedSvg());
+  $('#dl-img').onclick = async () => {
+    await drawComposite($('#canvas'), cfg);
+    $('#canvas').toBlob(b => b && download('anteprima-' + cfg.model + (cfg.view === 'back' ? '-retro' : '') + '.png', 'image/png', b), 'image/png');
+  };
 
   $('#grid').addEventListener('click', e => {
     const btn = e.target.closest('button[data-act]');
@@ -276,7 +329,7 @@ function bind() {
 /* ---------- avvio ---------- */
 function heroArt() {
   const ids = ['home-giallorossa', 'felpa-terzo-tempo', 'shorts-home'];
-  $('#hero-art').innerHTML = ids.map(id => renderGarment(findProduct(id).cfg, { uid: 'h-' + id, assetBase: ASSETS, label: '' })).join('');
+  $('#hero-art').innerHTML = ids.map(id => `<img src="../${findProduct(id).photo}" width="1024" height="1024" alt="" decoding="async">`).join('');
 }
 
 buildControls();
