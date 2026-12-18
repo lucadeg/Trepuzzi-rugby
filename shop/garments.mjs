@@ -10,8 +10,29 @@ export const TYPES = Object.freeze({
   shorts: { label: 'Pantaloncini', base: 3500, back: false, sizes: 'adult' },
   socks: { label: 'Calzettoni', base: 1200, back: false, sizes: 'socks' },
   scarf: { label: 'Sciarpa', base: 1800, back: false, sizes: 'one' },
-  beanie: { label: 'Berretto', base: 1600, back: false, sizes: 'one' }
+  beanie: { label: 'Berretto', base: 1600, back: false, sizes: 'one' },
+  bag: { label: 'Borsone', base: 3999, back: false, sizes: 'one' },
+  keychain: { label: 'Portachiavi', base: 499, back: false, sizes: 'one' },
+  pen: { label: 'Penne', base: 399, back: false, sizes: 'one' },
+  pin: { label: 'Spille', base: 599, back: false, sizes: 'one' },
+  cap: { label: 'Cappello', base: 1499, back: false, sizes: 'one' },
+  gloves: { label: 'Guanti', base: 1299, back: false, sizes: 'gloves' },
+  bottle: { label: 'Borraccia', base: 999, back: false, sizes: 'one' }
 });
+
+// Font disponibili per le scritte personalizzate (solo famiglie di sistema: nessun download, nessun tracciamento).
+export const FONTS = Object.freeze({
+  compatto: ['Compatto', 'Impact, "Arial Narrow", "Haettenschweiler", sans-serif'],
+  moderno: ['Moderno', '"Trebuchet MS", "Segoe UI", system-ui, sans-serif'],
+  nero: ['Nero pieno', '"Arial Black", "Helvetica Neue", Arial, sans-serif'],
+  classico: ['Classico serif', 'Georgia, "Times New Roman", serif'],
+  macchina: ['Macchina da scrivere', '"Courier New", Courier, monospace'],
+  corsivo: ['Corsivo', '"Brush Script MT", "Segoe Script", "Apple Chancery", cursive'],
+  fantasia: ['Fantasia', 'Papyrus, "Luminari", fantasy']
+});
+// Sovrapprezzi indicativi della personalizzazione libera.
+export const CUSTOM_EXTRA = Object.freeze({ text: 400, logo: 600 });
+export const KIT_SIZE_KEYS = Object.freeze(['giubbotto', 'maglia', 'pantaloncino', 'calzettoni', 'guanti']);
 
 export const PATTERNS = Object.freeze({
   hoops: 'Righe orizzontali',
@@ -33,10 +54,13 @@ export const PALETTE = Object.freeze([
 export const SIZES = Object.freeze({
   adult: ['Junior 6-8', 'Junior 10-12', 'Junior 14', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'],
   socks: ['EU 35-38', 'EU 39-42', 'EU 43-46'],
-  one: ['Unica']
+  one: ['Unica'],
+  gloves: ['S/M', 'L/XL']
 });
 
 export const DEFAULT_CONFIG = Object.freeze({
+  ctext: '', cfont: 'compatto', ccolor: '#ffda35', csize: 10, cx: 50, cy: 56, cwhere: 'front',
+  logo: false, lsize: 24, lx: 50, ly: 52, lwhere: 'front', ksz: {},
   model: 'home-giallorossa', type: 'jersey', pattern: 'hoops', base: '#ffda35', alt: '#bd232e', accent: '#101c30', trim: '#101c30',
   sleeves: 'base', stemma: true, name: '', number: '', slogan: '', view: 'front', size: 'M', qty: 1
 });
@@ -44,6 +68,18 @@ export const DEFAULT_CONFIG = Object.freeze({
 const HEX = /^#[0-9a-f]{6}$/i;
 const pickColor = (v, fb) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : fb);
 const pickKey = (v, table, fb) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(table, v) ? v : fb);
+
+const clampNum = (v, lo, hi, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : fb; };
+const KIT_ALLOWED = { giubbotto: 'adult', maglia: 'adult', pantaloncino: 'adult', calzettoni: 'socks', guanti: 'gloves' };
+function cleanKit(k) {
+  const out = {};
+  const src = k && typeof k === 'object' ? k : {};
+  for (const [key, table] of Object.entries(KIT_ALLOWED)) {
+    const list = SIZES[table];
+    out[key] = list.includes(src[key]) ? src[key] : (list.includes('M') ? 'M' : list[Math.min(1, list.length - 1)]);
+  }
+  return out;
+}
 
 export function escapeXml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,6 +106,15 @@ export function normalizeConfig(input = {}) {
     number: num === '' ? '' : String(Number(num)),
     slogan: String(o.slogan ?? '').replace(/[^\p{L}\p{N}' .,!?-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 24).toUpperCase(),
     view: o.view === 'back' && TYPES[type].back ? 'back' : 'front',
+    ctext: String(o.ctext ?? '').replace(/[^\p{L}\p{N}' .,!?&-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 24),
+    cfont: pickKey(o.cfont, FONTS, d.cfont),
+    ccolor: pickColor(o.ccolor, d.ccolor),
+    csize: clampNum(o.csize, 4, 30, d.csize), cx: clampNum(o.cx, 0, 100, d.cx), cy: clampNum(o.cy, 0, 100, d.cy),
+    cwhere: o.cwhere === 'back' ? 'back' : 'front',
+    logo: Boolean(o.logo),
+    lsize: clampNum(o.lsize, 5, 60, d.lsize), lx: clampNum(o.lx, 0, 100, d.lx), ly: clampNum(o.ly, 0, 100, d.ly),
+    lwhere: o.lwhere === 'back' ? 'back' : 'front',
+    ksz: cleanKit(o.ksz),
     size: sizes.includes(o.size) ? o.size : (sizes.includes('M') ? 'M' : sizes[0]),
     qty: Math.min(20, Math.max(1, Math.trunc(Number(o.qty)) || 1))
   };

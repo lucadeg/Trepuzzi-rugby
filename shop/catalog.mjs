@@ -1,18 +1,22 @@
 // Catalogo concept del Fan Shop: ogni prodotto è una configurazione del Jersey Studio.
 // Prezzi indicativi, modelli da approvare dalla società prima della produzione.
-import { normalizeConfig, priceCents } from './garments.mjs';
+import { normalizeConfig, priceCents, TYPES, CUSTOM_EXTRA } from './garments.mjs';
 
 export const CATEGORIES = Object.freeze({
   all: 'Tutto',
+  kit: 'Kit 2027-28',
   gara: 'Maglie gara',
+  fantasie: 'Fantasie speciali',
   allenamento: 'Allenamento',
   abbigliamento: 'Abbigliamento',
   fan: 'Fan e accessori',
-  treputium: 'Treputium'
+  treputium: 'Treputium',
+  gadget: 'Gadget'
 });
 
 const Y = '#ffda35', R = '#bd232e', N = '#101c30', B = '#154c88', W = '#ffffff', K = '#111111', G = '#d4a537', S = '#8d97a6', P = '#f1e6cf';
 
+const KIT_NOTE = 'Pre-ordine stagione 2027-28.';
 const raw = [
   { id: 'home-giallorossa', category: 'gara', name: 'Maglia Home Giallorossa', desc: 'Le righe storiche giallorosse, colletto a V e finiture blu notte.', cfg: { type: 'jersey', pattern: 'hoops', base: Y, alt: R, accent: N, trim: N, number: '9', name: 'TREPUZZI' } },
   { id: 'away-notte-salentina', category: 'gara', name: 'Maglia Away Notte Salentina', desc: 'Blu notte con fascia oro: la trasferta elegante.', cfg: { type: 'jersey', pattern: 'chest', base: N, alt: G, accent: G, trim: Y, number: '10', name: 'SALENTO' } },
@@ -31,7 +35,25 @@ const raw = [
   { id: 'giacca-capitano', category: 'abbigliamento', name: 'Giacca Antipioggia Capitano', desc: 'Rosso e nero con zip frontale: per il bordo campo.', cfg: { type: 'jacket', pattern: 'halves', base: R, alt: K, accent: Y, trim: K } },
   { id: 'tee-rugby-casa', category: 'fan', name: 'T-shirt Il rugby è casa', desc: 'T-shirt panna con lo slogan del club.', cfg: { type: 'tee', pattern: 'solid', base: P, alt: P, accent: N, trim: R, slogan: 'IL RUGBY È CASA' } },
   { id: 'sciarpa-giallorossa', category: 'fan', name: 'Sciarpa Giallorossa', desc: 'Righe giallorosse con frange, per il tifo sugli spalti.', cfg: { type: 'scarf', pattern: 'hoops', base: Y, alt: R, accent: N, trim: N } },
-  { id: 'berretto-salento-xv', category: 'fan', name: 'Berretto Salento XV', desc: 'Berretto invernale blu notte con risvolto giallo.', cfg: { type: 'beanie', pattern: 'solid', base: N, alt: Y, accent: Y, trim: Y } }
+  { id: 'berretto-salento-xv', category: 'fan', name: 'Berretto Salento XV', desc: 'Berretto invernale blu notte con risvolto giallo.', cfg: { type: 'beanie', pattern: 'solid', base: N, alt: Y, accent: Y, trim: Y } },
+  { id: 'drago', category: 'fantasie', name: 'Maglia Drago', desc: 'Squame di drago tono su tono e un\'ala dorata e cremisi che attraversa il petto.', cfg: { type: 'jersey' } },
+  { id: 'piovra', category: 'fantasie', name: 'Maglia Piovra', desc: 'Tentacoli blu e oro che risalgono dall\'orlo: il mare del Salento in versione feroce.', cfg: { type: 'jersey' } },
+  { id: 'tarantola', category: 'fantasie', name: 'Maglia Tarantola', desc: 'Nera con una ragnatela dorata che nasce dalla spalla, omaggio alla pizzica.', cfg: { type: 'jersey' } },
+  { id: 'onda-salentina', category: 'fantasie', name: 'Maglia Onda Salentina', desc: 'Onde concentriche gialle su blu mare che sfumano nel rosso.', cfg: { type: 'jersey' } },
+  { id: 'ulivo', category: 'fantasie', name: 'Maglia Ulivo', desc: 'Rami d\'ulivo dorati con olive rosse su blu notte, collo crema.', cfg: { type: 'jersey' } },
+  { id: 'tramontana', category: 'fantasie', name: 'Maglia Tramontana', desc: 'Gialla con schegge di fulmine rosse e blu: il vento che spinge la mischia.', cfg: { type: 'jersey' } },
+  { id: 'kit-giubbotto-2728', category: 'kit', preorder: true, price: 5999, name: 'Giubbotto invernale 2027-28', desc: 'Imbottito, blu notte con maniche e fianchi a squame di drago giallorosse. ' + KIT_NOTE, cfg: { type: 'jacket' } },
+  { id: 'kit-maglia-2728', category: 'kit', preorder: true, price: 2499, name: 'Maglia tecnica allenamento 2027-28', desc: 'Traspirante, con pannelli laterali a squame di drago. ' + KIT_NOTE, cfg: { type: 'tee' } },
+  { id: 'kit-pantaloncino-2728', category: 'kit', preorder: true, price: 1499, name: 'Pantaloncino tecnico 2027-28', desc: 'Leggero, blu notte con fasce laterali a squame. ' + KIT_NOTE, cfg: { type: 'shorts' } },
+  { id: 'kit-calzettoni-2728', category: 'kit', preorder: true, price: 999, name: 'Calzettoni 2027-28', desc: 'Blu notte con fascia a squame al polpaccio e risvolto rosso. ' + KIT_NOTE, cfg: { type: 'socks' } },
+  { id: 'kit-borsone-2728', category: 'kit', preorder: true, price: 3999, name: 'Borsone 2027-28', desc: 'Capiente, con tasca laterale e pannello a squame di drago. ' + KIT_NOTE, cfg: { type: 'bag' } },
+  { id: 'kit-completo-2728', category: 'kit', preorder: true, price: 18999, kit: true, name: 'Kit completo 2027-28 + gadget', desc: 'Giubbotto, maglia, pantaloncino, calzettoni, borsone e tutti i gadget in un unico pre-ordine.', cfg: { type: 'bag' } },
+  { id: 'gadget-portachiavi', category: 'gadget', price: 499, name: 'Portachiavi smaltato', desc: 'Metallo e smalto con drago dorato su blu notte.', cfg: { type: 'keychain' } },
+  { id: 'gadget-penne', category: 'gadget', price: 399, name: 'Set 2 penne', desc: 'Blu notte e rosso con clip dorata e trama a squame.', cfg: { type: 'pen' } },
+  { id: 'gadget-spille', category: 'gadget', price: 599, name: 'Set 3 spille', desc: 'Drago, piovra e torre dello stemma in smalto dorato.', cfg: { type: 'pin' } },
+  { id: 'gadget-cappello', category: 'gadget', price: 1499, name: 'Cappello con visiera', desc: 'Blu notte con visiera e pannelli a squame di drago.', cfg: { type: 'cap' } },
+  { id: 'gadget-guanti', category: 'gadget', price: 1299, name: 'Guanti in lana', desc: 'Blu notte con fascia a squame e polsino rosso.', cfg: { type: 'gloves' } },
+  { id: 'gadget-borraccia', category: 'gadget', price: 999, name: 'Borraccia termica', desc: 'Acciaio, blu notte con squame di drago sfumate.', cfg: { type: 'bottle' } }
 ];
 
 // Foto realistiche (assets/shop/<id>.webp, retro: <id>-back.webp) e posizioni di stampa, in frazioni dell'immagine.
@@ -55,18 +77,54 @@ const PRINT = {
   'giacca-capitano': { crest: { x: .64, y: .30, w: .075 }, slogan: { x: .5, y: .50, w: .30 }, color: Y },
   'tee-rugby-casa': { crest: { x: .62, y: .235, w: .065 }, slogan: { x: .5, y: .33, w: .42 }, color: N },
   'sciarpa-giallorossa': {},
-  'berretto-salento-xv': { crest: { x: .5, y: .70, w: .12 }, color: N }
+  'berretto-salento-xv': { crest: { x: .5, y: .70, w: .12 }, color: N },
+  'drago': { ...JERSEY_PRINT, color: GOLD, back: true },
+  'piovra': { ...JERSEY_PRINT, color: Y, back: true },
+  'tarantola': { ...JERSEY_PRINT, color: GOLD, back: true },
+  'onda-salentina': { ...JERSEY_PRINT, color: Y, back: true },
+  'ulivo': { ...JERSEY_PRINT, color: GOLD, back: true },
+  'tramontana': { ...JERSEY_PRINT, color: N, back: true },
+  'kit-giubbotto-2728': { crest: { x: .64, y: .30, w: .07 }, color: GOLD },
+  'kit-maglia-2728': { crest: { x: .60, y: .285, w: .085 }, name: { x: .5, y: .235, w: .30 }, number: { x: .5, y: .40, h: .19 }, color: GOLD, back: true },
+  'kit-pantaloncino-2728': {},
+  'kit-calzettoni-2728': {},
+  'kit-borsone-2728': {},
+  'kit-completo-2728': {},
+  'gadget-portachiavi': {}, 'gadget-penne': {}, 'gadget-spille': {}, 'gadget-cappello': {}, 'gadget-guanti': {}, 'gadget-borraccia': {}
 };
+
+// Foto particolari: alcuni file non seguono la regola <id>.webp
+const PHOTO = { 'kit-giubbotto-2728': 'kit-giubbotto', 'kit-maglia-2728': 'kit-maglia', 'kit-pantaloncino-2728': 'kit-pantaloncino', 'kit-calzettoni-2728': 'kit-calzettoni', 'kit-borsone-2728': 'kit-borsone', 'kit-completo-2728': 'kit-completo' };
+export const KIT_ITEMS = Object.freeze(['kit-giubbotto-2728', 'kit-maglia-2728', 'kit-pantaloncino-2728', 'kit-calzettoni-2728', 'kit-borsone-2728']);
+export const KIT_GADGETS = Object.freeze(['gadget-portachiavi', 'gadget-penne', 'gadget-spille', 'gadget-cappello', 'gadget-guanti', 'gadget-borraccia']);
 
 export const PRODUCTS = Object.freeze(raw.map(p => {
   const print = PRINT[p.id] || {};
   return Object.freeze({
     ...p,
-    photo: `assets/shop/${p.id}.webp`,
-    photoBack: print.back ? `assets/shop/${p.id}-back.webp` : null,
+    photo: `assets/shop/${PHOTO[p.id] || p.id}.webp`,
+    photoBack: print.back ? `assets/shop/${PHOTO[p.id] || p.id}-back.webp` : null,
+    custom: !['keychain', 'pen', 'pin'].includes(p.cfg.type) && !p.kit,
     print: Object.freeze(print),
     cfg: Object.freeze(normalizeConfig({ ...p.cfg, model: p.id })),
-    priceCents: priceCents(p.cfg)
+    priceCents: p.price ?? priceCents(p.cfg)
   });
 }));
 export const findProduct = id => PRODUCTS.find(p => p.id === id) || null;
+
+
+/** Prezzo unitario indicativo in centesimi: prezzo fisso del prodotto (se c'è) + opzioni di stampa e personalizzazione. */
+export function unitPriceCents(cfgIn) {
+  const c = normalizeConfig(cfgIn);
+  const p = findProduct(c.model);
+  if (p && p.kit) return p.price;
+  const extras = priceCents(c) - TYPES[c.type].base;
+  let total = (p && p.price != null ? p.price : TYPES[c.type].base) + extras;
+  if (p && p.custom) {
+    if (c.ctext) total += CUSTOM_EXTRA.text;
+    if (c.logo) total += CUSTOM_EXTRA.logo;
+  }
+  return total;
+}
+
+export const KIT_SAVING_CENTS = KIT_ITEMS.concat(KIT_GADGETS).reduce((n, id) => n + findProduct(id).price, 0) - findProduct('kit-completo-2728').price;

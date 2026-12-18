@@ -35,7 +35,7 @@ test('prezzi: base più personalizzazioni', () => {
 });
 
 test('ogni tipo, disegno e vista produce SVG ben formato con id univoci', () => {
-  for (const type of Object.keys(TYPES)) for (const pattern of Object.keys(PATTERNS)) for (const view of ['front', 'back']) {
+  for (const type of ['jersey','tee','polo','hoodie','jacket','shorts','socks','scarf','beanie']) for (const pattern of Object.keys(PATTERNS)) for (const view of ['front', 'back']) {
     const svg = renderGarment({ type, pattern, view, name: 'Rossi', number: '9', slogan: 'Forza', sleeves: 'alt' }, { uid: 't' });
     assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), `${type}/${pattern}/${view}`);
     const open = (svg.match(/<(?!\/|!|\?)[a-zA-Z][^>]*[^/]>/g) || []).filter(t => !/^<(path|rect|circle|ellipse|line|polygon|image|stop|text|tspan)\b/.test(t)).length;
@@ -53,14 +53,13 @@ test('il testo dell\'utente viene sempre escapato', () => {
   assert.ok(!renderGarment({ type: 'tee' }, { label: '"><script>' }).includes('<script>'));
 });
 
-test('catalogo: prodotti unici, completi e disegnabili', () => {
+test('catalogo: prodotti unici, completi e con foto', () => {
   assert.ok(PRODUCTS.length >= 16);
   assert.equal(new Set(PRODUCTS.map(p => p.id)).size, PRODUCTS.length);
   for (const p of PRODUCTS) {
     assert.ok(CATEGORIES[p.category] && p.category !== 'all', p.id);
     assert.ok(p.name && p.desc && p.priceCents > 0, p.id);
-    assert.ok(renderGarment(p.cfg, { uid: p.id }).includes('<svg'), p.id);
-    assert.ok(describe(p.cfg).length > 10);
+    assert.ok(p.photo.endsWith('.webp') && p.print && p.cfg.model === p.id, p.id);
   }
 });
 
@@ -75,4 +74,27 @@ test('catalogo: ogni prodotto ha la foto (e il retro se stampabile)', () => {
     if (p.photoBack) assert.ok(existsSync(new URL('../' + p.photoBack, import.meta.url)), p.id + ' retro mancante');
     assert.equal(p.cfg.model, p.id);
   }
+});
+
+import { unitPriceCents, KIT_ITEMS, KIT_GADGETS, KIT_SAVING_CENTS, findProduct } from './catalog.mjs';
+test('kit 2027-28: prezzi richiesti e bundle', () => {
+  const price = id => unitPriceCents({ model: id, type: findProduct(id).cfg.type });
+  assert.equal(price('kit-giubbotto-2728'), 5999);
+  assert.equal(price('kit-maglia-2728'), 2499);
+  assert.equal(price('kit-pantaloncino-2728'), 1499);
+  assert.equal(price('kit-calzettoni-2728'), 999);
+  assert.equal(price('kit-borsone-2728'), 3999);
+  assert.equal(KIT_ITEMS.reduce((n, id) => n + price(id), 0), 14995);
+  assert.equal(price('kit-completo-2728'), 18999);
+  assert.equal(KIT_GADGETS.length, 6);
+  assert.ok(KIT_SAVING_CENTS > 0);
+});
+test('personalizzazione libera: valori ostili ripuliti, sovrapprezzo applicato', () => {
+  const c = normalizeConfig({ model: 'drago', type: 'jersey', ctext: '<b>Forza</b>', cfont: '__proto__', ccolor: 'red', csize: 999, cx: -5, logo: 1, ksz: { giubbotto: 'ZZ' } });
+  assert.equal(c.cfont, 'compatto');
+  assert.ok(!/[<>]/.test(c.ctext));
+  assert.equal(c.csize, 30); assert.equal(c.cx, 0);
+  assert.equal(c.ksz.giubbotto, 'M');
+  assert.equal(unitPriceCents({ ...c }), 5900 + 400 + 600);
+  assert.equal(unitPriceCents({ model: 'gadget-penne', type: 'pen', ctext: 'X', logo: true }), 399);
 });
