@@ -1,0 +1,87 @@
+{
+  "schema": "mvx-hammer.pipeline/v1",
+  "project": "trepuzzi-rugby",
+  "repository": "lucadeg/Trepuzzi-rugby",
+  "revision": "8b1a20a441b5cb9f4cb5abe125b002415ef517f2",
+  "jobs": [
+    {
+      "id": "arcade-turbo-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "arcade/turbo-engine.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "arcade-fantasy-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "arcade/fantasy-engine.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "arcade-labels-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "arcade/game-labels.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "arcade-matches-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "arcade/matches-catalog.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "arcade-live-feed-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "arcade/live-feed.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "serie-b-lineups-tests",
+      "needs": [],
+      "profile": "node-test",
+      "entry": "scripts/fetch-serie-b-lineups.test.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    },
+    {
+      "id": "serie-b-lineups-ingest",
+      "needs": [
+        "serie-b-lineups-tests"
+      ],
+      "profile": "node-entry",
+      "entry": "scripts/fetch-serie-b-lineups.mjs",
+      "backend": "native",
+      "lifecycle": "temporary",
+      "platform": "windows",
+      "retries": 0,
+      "timeout_seconds": 120
+    }
+  ]
+}
