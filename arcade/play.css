@@ -80,3 +80,33 @@ body .tzc-fab[hidden]{display:none}
   .table-scroll th,.table-scroll td{padding:.5rem .35rem}
   #tname,#cap,#pf{width:100%}
 }
+
+.meter-scale{display:flex;justify-content:space-between;font-size:.75rem;color:var(--mut);margin:-.45rem .1rem .6rem;padding-right:.1rem}
+.meter-scale span:nth-child(3){padding-left:20%}
+.cards button.boosted{border-color:var(--gold);background:#3a2414}
+.cards button .hint{font-size:.78rem;line-height:1.25;margin-top:.25rem;opacity:.9}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin:1rem 0;text-align:left}
+.stats-grid>div{background:#241619;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .75rem}
+.stats-grid dt{font-size:.8rem;color:var(--mut)}
+.stats-grid dd{margin:.15rem 0 0;font-size:1.15rem;font-weight:800;color:var(--ink)}
+
+.comp-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.75rem;padding:0;list-style:none;margin:1rem 0 0}
+.match-card{background:#241619;border:1px solid var(--line);border-radius:.7rem;padding:.85rem;display:flex;flex-direction:column;gap:.5rem}
+.match-meta{display:flex;justify-content:space-between;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.82rem;color:var(--mut)}
+.match-teams{font-weight:800;font-size:1.05rem;line-height:1.25}
+.tag.official{border-color:var(--gold);color:var(--gold)}
+.live-board{display:flex;align-items:center;justify-content:center;gap:1.25rem;background:#241619;border:1px solid var(--line);border-radius:.8rem;padding:1rem;margin:.75rem 0}
+.live-team{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1}
+.live-team span{font-size:.9rem;color:var(--mut)}
+.live-team strong{font-size:2.4rem;color:var(--gold);font-family:Georgia,serif;line-height:1.1}
+.live-sep{font-size:1.8rem;color:var(--mut)}
+.ev-try{color:var(--ink)}
+.ev-card{color:var(--gold)}
+#live-stats table th[scope=row]{text-align:center;background:transparent;position:static}
+#live-stats table td{text-align:center;font-weight:700}
+
+.tag.live-now{border-color:var(--ok);color:var(--ok);font-weight:800}
+#pl-auto{width:20px;height:20px;accent-color:var(--red)}
+
+.lineups-box{background:#241619;border:1px solid var(--line);border-radius:.65rem;padding:.7rem .9rem;margin:.6rem 0}

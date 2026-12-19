@@ -1,12 +1,27 @@
 (function () {
   'use strict';
   var E = window.TurboEngine, $ = function (id) { return document.getElementById(id); };
-  var KEY = 'trepuzzi.turbo.v1', R = { played: 0, won: 0, drawn: 0, best: 0 }, st = null, busy = false;
+  var KEY = 'trepuzzi.turbo.v1', R = { played: 0, won: 0, drawn: 0, best: 0, streak: 0, bestStreak: 0 }, st = null, busy = false;
+  var HINTS = {
+    atk: { P: 'Batte Pressione e Copertura · teme Muro', A: 'Batte Muro · teme Pressione', C: 'Batte Muro e Pressione · teme Copertura' },
+    def: { M: 'Ferma Pick & Go · teme Ampiezza', R: 'Ferma Ampiezza · teme Pick & Go', V: 'Ferma Calcio tattico · teme Pick & Go' }
+  };
   const friendly = window.ArcadeFriendly;
   const invite = friendly.invite;
+  const qp = new URLSearchParams(location.search);
+  const safeText = v => (v || '').replace(/[\r\n<>]/g, '').trim().slice(0, 40);
+  const matchCtx = (!invite && safeText(qp.get('home')) && safeText(qp.get('away')))
+    ? { home: safeText(qp.get('home')), away: safeText(qp.get('away')), comp: safeText(qp.get('comp')) }
+    : null;
   if (invite) {
     $('lvl').value = invite.level;
     $('lvl').disabled = true;
+  } else if (matchCtx) {
+    const reqLvl = qp.get('lvl');
+    if (E.LEVELS.includes(reqLvl)) $('lvl').value = reqLvl;
+    const banner = el('p', { 'class': 'note', id: 'match-ctx' },
+      (matchCtx.comp ? matchCtx.comp + ' · ' : '') + matchCtx.home + ' vs ' + matchCtx.away);
+    $('setup').prepend(banner);
   }
   const matchKey = 'trepuzzi.turbo.match.v1';
   let moves = '', saved = null;
@@ -38,12 +53,17 @@
       }
     } catch { warn(); }
   }
-  function rec() { $('rec').textContent = R.played ? 'Le tue partite: ' + R.played + ' · vittorie ' + R.won + ' · pareggi ' + R.drawn + ' · miglior margine +' + R.best + '.' : 'Ancora nessuna partita giocata.'; }
+  function rec() {
+    if (!R.played) { $('rec').textContent = 'Ancora nessuna partita giocata.'; return; }
+    $('rec').textContent = 'Le tue partite: ' + R.played + ' · vittorie ' + R.won + ' · pareggi ' + R.drawn +
+      ' · miglior margine +' + R.best + (R.bestStreak > 1 ? ' · striscia record ' + R.bestStreak : '') + '.';
+  }
   function el(t, a, txt) { var n = document.createElement(t); for (var k in a || {}) n.setAttribute(k, a[k]); if (txt) n.textContent = txt; return n; }
   rec();
 
   function render() {
-    $('sy').textContent = 'Tu ' + st.score.you; $('sc').textContent = 'CPU ' + st.score.cpu;
+    $('sy').textContent = (matchCtx ? matchCtx.home : 'Tu') + ' ' + st.score.you;
+    $('sc').textContent = (matchCtx ? matchCtx.away : 'CPU') + ' ' + st.score.cpu;
     $('turn').textContent = 'Turno ' + Math.min(st.turn + 1, st.maxTurns) + '/' + st.maxTurns;
     var youAtt = st.possession === 'you', pos = Math.max(0, Math.min(100, st.pos));
     // la barra è sempre dal punto di vista di chi attacca verso la meta avversaria
@@ -52,9 +72,12 @@
     $('mfill').style.background = youAtt ? '#2f8a46' : '#8a2f2f';
     $('role').textContent = youAtt ? 'Attacchi (fase ' + (st.phase + 1) + ' di 3): scegli la tattica.' : 'Difendi: scegli come fermare la CPU (fase ' + (st.phase + 1) + ' di 3).';
     var role = youAtt ? 'atk' : 'def', names = youAtt ? E.ATT : E.DEF, h = $('hand'); h.replaceChildren();
+    var boosted = $('boost').checked && st.boost.you > 0;
     st.hands.you[role].forEach(function (c, i) {
-      var li = el('li'), b = el('button', { type: 'button' }, names[c.kind]);
-      b.appendChild(el('small', {}, 'Forza ' + c.power.toFixed(2).replace('.', ',')));
+      var li = el('li'), b = el('button', { type: 'button', 'class': boosted ? 'boosted' : '' }, names[c.kind]);
+      var pTxt = 'Forza ' + c.power.toFixed(2).replace('.', ',') + (boosted ? ' → ' + (c.power * 1.5).toFixed(2).replace('.', ',') : '');
+      b.appendChild(el('small', {}, pTxt));
+      b.appendChild(el('small', { 'class': 'hint' }, HINTS[role][c.kind]));
       b.addEventListener('click', function () { turn(i); }); li.appendChild(b); h.appendChild(li);
     });
     $('bleft').textContent = st.boost.you + ' rimasti'; $('boost').disabled = st.boost.you <= 0;
@@ -72,10 +95,11 @@
   }
   function describe(ev) {
     const attacking = ev.attacker === 'you';
-    $('last').textContent = 'Tu: ' + (attacking ? E.ATT : E.DEF)[ev.cardYou] + ' · CPU: ' +
+    const tag = ev.boostYou ? ' [Turbo]' : '';
+    $('last').textContent = 'Tu: ' + (attacking ? E.ATT : E.DEF)[ev.cardYou] + tag + ' · CPU: ' +
       (attacking ? E.DEF : E.ATT)[ev.cardCpu] + ' → ' + ev.text + '.';
     const li = el('li');
-    li.append(el('strong', {}, 'T' + ev.turn + ' '), (attacking ? 'Tu attacchi' : 'CPU attacca') + ': ' + ev.text);
+    li.append(el('strong', {}, 'T' + ev.turn + ' '), (attacking ? 'Tu attacchi' : 'CPU attacca') + tag + ': ' + ev.text);
     $('log').prepend(li);
   }
   function persistTurn() {
@@ -86,10 +110,33 @@
   }
   function finish() {
     var w = E.winner(st), m = st.score.you - st.score.cpu;
-    R.played++; if (w === 'you') { R.won++; if (m > R.best) R.best = m; } else if (w === 'draw') R.drawn++; persist(); rec();
+    R.played++;
+    if (w === 'you') {
+      R.won++; R.streak++;
+      if (m > R.best) R.best = m;
+      if (R.streak > R.bestStreak) R.bestStreak = R.streak;
+    } else {
+      if (w === 'draw') R.drawn++;
+      R.streak = 0;
+    }
+    persist(); rec();
     $('game').hidden = true; var e = $('end'); e.hidden = false; e.replaceChildren();
     e.appendChild(el('h2', {}, w === 'you' ? 'Hai vinto!' : w === 'cpu' ? 'Ha vinto la CPU' : 'Pareggio'));
     e.appendChild(el('div', { 'class': 'big' }, st.score.you + ' – ' + st.score.cpu));
+    var ms = E.stats(st), grid = el('dl', { 'class': 'stats-grid', 'aria-label': 'Riepilogo partita' });
+    [
+      ['Meta', ms.tries + (ms.conversions ? ' (' + ms.conversions + ' trasf.)' : '')],
+      ['Calci +3', String(ms.penalties)],
+      ['Palle recuperate', String(ms.turnoversWon)],
+      ['Palle perse', String(ms.turnoversLost)],
+      ['Turbo usati', ms.boostsUsed + '/2'],
+      ['Miglior avanzamento', ms.bestGain > 0 ? '+' + ms.bestGain + ' m' : '0 m']
+    ].forEach(function (pair) {
+      var item = el('div', {});
+      item.append(el('dt', {}, pair[0]), el('dd', {}, pair[1]));
+      grid.appendChild(item);
+    });
+    e.appendChild(grid);
     if (invite) {
       const outcome = m === invite.margin ? 'Sfida pareggiata' : m > invite.margin ? 'Sfida vinta' : 'Sfida persa';
       e.appendChild(el('p', { id: 'challenge-result' }, outcome + ' · Scarto tuo ' + m + ', avversario ' + invite.margin));
@@ -132,5 +179,6 @@
     if (saved && !confirm('Iniziare una nuova partita e sostituire quella salvata?')) return;
     start();
   });
+  $('boost').addEventListener('change', () => { if (st && !st.over) render(); });
   $('resume').addEventListener('click', () => { if (saved) start(saved); });
 })();

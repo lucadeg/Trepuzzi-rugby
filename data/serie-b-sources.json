@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-19",
+  "policy": "Solo fonti pubbliche ufficiali di prime squadre senior. Nessun bypass di login/CAPTCHA su social network. Nessun dato individuale di minori.",
+  "registries": [
+    {
+      "id": "fir-serie-b",
+      "name": "Federazione Italiana Rugby (FIR) · Comunicati Serie B",
+      "url": "https://www.federugby.it/",
+      "sourceType": "fir_bulletin",
+      "autoEligible": true
+    },
+    {
+      "id": "onrugby-serie-b",
+      "name": "OnRugby · Classifiche e tabellini Serie B 2026/27",
+      "url": "https://www.onrugby.it/classifica/serie-b/2027/",
+      "sourceType": "website",
+      "autoEligible": true
+    }
+  ],
+  "clubs": [
+    {
+      "teamId": "trepuzzi",
+      "url": "https://salentoxvtrepuzzirugby.org/",
+      "sourceType": "website",
+      "autoEligible": true
+    },
+    {
+      "teamId": "partenope",
+      "url": "https://partenoperugby.it/",
+      "sourceType": "website",
+      "autoEligible": true
+    },
+    {
+      "teamId": "appia",
+      "url": "https://www.appiarugbybrindisi.it/",
+      "sourceType": "website",
+      "autoEligible": true
+    },
+    {
+      "teamId": "messina",
+      "url": "https://www.messinarugby.it/",
+      "sourceType": "website",
+      "autoEligible": true
+    },
+    {
+      "teamId": "social-instagram-facebook",
+      "url": null,
+      "sourceType": "social_manual",
+      "autoEligible": false,
+      "note": "Instagram/Facebook richiedono Meta Graph API autorizzata o inserimento editoriale manuale."
+    }
+  ]
+}

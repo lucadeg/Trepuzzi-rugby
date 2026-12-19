@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match Center Live &amp; Simulatore Tornei | Trepuzzi Rugby</title>
+<meta name="description" content="Simula partite di 80 minuti di Serie B Girone 6, Serie A Elite, Sei Nazioni e tornei internazionali nel browser. Cronaca live, statistiche e lancio diretto in Turbo Arcade.">
+<link rel="canonical" href="https://lucadeg.github.io/Trepuzzi-rugby/arcade/live/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Match Center Live &amp; Simulatore Tornei">
+<meta property="og:description" content="Serie B Girone 6, Serie A Elite, Sei Nazioni e tornei internazionali: simulazioni live 0'-80' e sfida in Turbo Arcade.">
+<meta property="og:image" content="https://lucadeg.github.io/Trepuzzi-rugby/assets/treputium/banner-1672.jpg">
+<meta property="og:locale" content="it_IT">
+<meta name="theme-color" content="#0d0709">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="../play.css?v=play6">
+<link rel="stylesheet" href="../../assets/legal.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://lucadeg.github.io/Trepuzzi-rugby/"},{"@type":"ListItem","position":2,"name":"Treputium","item":"https://lucadeg.github.io/Trepuzzi-rugby/treputium/"},{"@type":"ListItem","position":3,"name":"Match Center & Simulatore","item":"https://lucadeg.github.io/Trepuzzi-rugby/arcade/live/"}]}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Salta al contenuto</a>
+<header class="head"><a class="brand" href="../../"><img src="../../assets/stemma.png" alt="" width="44" height="58"><span>TREPUZZI RUGBY<small>SALENTO XV</small></span></a>
+<nav aria-label="Principale"><a href="../../">Home</a><a href="../../treputium/">Treputium</a><a href="./" aria-current="page">Live &amp; Tornei</a><a href="../turbo/">Turbo Arcade</a><a href="../fantasy/">Fantasy Arcade</a><a href="../../academy/">Academy</a></nav></header>
+<main id="main" tabindex="-1">
+  <h1>Match Center &amp; Simulatore</h1>
+  <p class="intro">Scegli una partita di <strong>Serie B · Girone 6</strong>, <strong>Serie A Elite</strong>, <strong>Sei Nazioni</strong> o tornei internazionali: avvia la simulazione live (0’–80’) oppure scendi in campo con <strong>Turbo Arcade</strong>.</p>
+
+  <section class="panel" id="public-live-panel" aria-labelledby="plt">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="plt">Partite live pubbliche</h2>
+      <span class="tag" id="pl-status" role="status">Caricamento…</span>
+    </div>
+    <p class="note">Risultati e partite in diretta da feed pubblico (sola lettura: 6 Nazioni, URC, Champions Cup, Top 14, Premiership, Rugby Championship, Super Rugby). Puoi lanciare ogni partita in <strong>Turbo Arcade</strong> o simularne la rivincita.</p>
+    <div class="row">
+      <button class="btn go" id="btn-pl-refresh" type="button">Aggiorna live</button>
+      <label><input type="checkbox" id="pl-auto"> Auto-aggiorna (60s)</label>
+    </div>
+    <nav class="comp-tabs" id="pl-tabs" aria-label="Filtra tornei live"></nav>
+    <ul class="match-grid" id="pl-list" role="list"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="ct">
+    <h2 id="ct">1. Scegli competizione</h2>
+    <nav class="comp-tabs" id="comp-tabs" aria-label="Competizioni"></nav>
+    <p class="note" id="comp-desc"></p>
+    <ul class="match-grid" id="match-list" role="list"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="ft">
+    <h2 id="ft">2. Oppure crea la tua sfida libera</h2>
+    <div class="row">
+      <label for="sel-home">Casa</label>
+      <select id="sel-home"></select>
+      <span class="tag" aria-hidden="true">vs</span>
+      <label for="sel-away">Ospite</label>
+      <select id="sel-away"></select>
+      <label for="sel-speed">Velocità</label>
+      <select id="sel-speed">
+        <option value="220">Veloce</option>
+        <option value="650" selected>Live</option>
+        <option value="0">Istantanea</option>
+      </select>
+    </div>
+    <p class="note" id="matchup-info"></p>
+    <div id="lineups-panel" class="lineups-box" hidden aria-live="polite"></div>
+    <div class="row">
+      <button class="btn go" id="btn-sim" type="button">Avvia simulazione live</button>
+      <a class="btn alt" id="btn-turbo" href="../turbo/">Gioca in Turbo Arcade</a>
+    </div>
+    <p class="note" id="sim-error" role="alert" hidden></p>
+  </section>
+
+  <section class="panel" id="live-panel" hidden aria-labelledby="lt">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="lt">Simulazione live</h2>
+      <span class="tag" id="live-clock">0’ / 80’</span>
+    </div>
+    <div class="live-board" aria-live="polite">
+      <div class="live-team"><span id="lb-home-name">Casa</span><strong id="lb-home-score">0</strong></div>
+      <div class="live-sep">–</div>
+      <div class="live-team"><span id="lb-away-name">Ospite</span><strong id="lb-away-score">0</strong></div>
+    </div>
+    <div class="meter" role="img" id="live-meter" aria-label="Avanzamento del match"><i id="live-fill"></i></div>
+    <div class="row">
+      <button class="btn alt" id="btn-pause" type="button">Pausa</button>
+      <button class="btn alt" id="btn-skip" type="button">Vai al finale</button>
+      <button class="btn go" id="btn-rerun" type="button">Nuova simulazione</button>
+      <a class="btn alt" id="btn-live-turbo" href="../turbo/">Rivincita in Turbo Arcade</a>
+    </div>
+    <h3>Telecronaca</h3>
+    <ol class="log" id="live-log" tabindex="0" aria-label="Telecronaca della simulazione" reversed></ol>
+    <div id="live-stats" hidden></div>
+  </section>
+
+  <section class="panel" id="history-panel" hidden aria-labelledby="ht">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="ht">Ultime simulazioni</h2>
+      <button class="btn alt" id="btn-clear-hist" type="button">Svuota storico</button>
+    </div>
+    <ul class="log" id="hist-list" style="list-style:none;padding-left:0"></ul>
+  </section>
+
+  <p class="note" id="storage-note" role="status" hidden></p>
+  <p class="note">Nota trasparenza: tutte le simulazioni di questa pagina sono generate nel browser solo a scopo di divertimento (nessuna scommessa, nessun premio). I punteggi indicati come <strong>Ufficiale</strong> provengono dai risultati registrati di Serie B Girone 6 (<code>fixtures-2026-27.json</code>, fonti FIR / OnRugby). Per i dati live ufficiali consulta i canali delle rispettive leghe.</p>
+</main>
+<nav class="legal" aria-label="Informazioni legali e contatti"><a href="../../contatti/">Contatti</a><a href="../../privacy/">Privacy</a><a href="../../termini/">Termini e condizioni</a><a href="../../press/">Press kit</a><a href="../../tesseramento/">Tesseramento</a><a href="../../mappa-del-sito/">Mappa del sito</a><a href="../../privacy/#cookie" data-cookie-prefs>Preferenze cookie</a></nav>
+<script src="../matches-catalog.js?v=play7"></script>
+<script src="../live-feed.js?v=play6"></script>
+<script src="../live.js?v=play7" defer></script>
+<script src="../../assets/consent.js" defer></script><script src="../../assets/analytics.js" defer></script>
+<script src="../../assets/breadcrumbs.js" defer></script>
+</body>
+</html>
