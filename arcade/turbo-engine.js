@@ -47,7 +47,7 @@
     if (st.over) throw new Error('partita conclusa');
     var att = st.possession, def = other(att), youAtt = att === 'you';
     var roleYou = youAtt ? 'atk' : 'def', roleCpu = youAtt ? 'def' : 'atk';
-    if (!(idx >= 0 && idx < 3)) throw new Error('carta non valida');
+    if (!Number.isInteger(idx) || idx < 0 || idx >= 3) throw new Error('carta non valida');
     var iCpu = cpuPick(st, roleCpu), cY = st.hands.you[roleYou][idx], cC = st.hands.cpu[roleCpu][iCpu];
     var boostYou = !!useBoost && st.boost.you > 0; if (boostYou) st.boost.you--;
     var boostCpu = st.boost.cpu > 0 && st.r() < 0.25; if (boostCpu) st.boost.cpu--;
@@ -72,6 +72,19 @@
     st.log.push(ev); return ev;
   }
   function winner(st) { return st.score.you > st.score.cpu ? 'you' : st.score.you < st.score.cpu ? 'cpu' : 'draw'; }
-  var api = { newMatch: newMatch, play: play, winner: winner, gain: gain, ATT: ATT, DEF: DEF, BASE: BASE, LEVELS: Object.keys(LEVEL), rng: rng };
+  // Rebuild the RNG, deck and score from decisions, never from a saved scoreboard.
+  function replay(seed, difficulty, moves) {
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff ||
+        !Object.hasOwn(LEVEL, difficulty) || typeof moves !== 'string' ||
+        moves.length > MAX_TURNS || /[^0-5]/.test(moves)) return null;
+    const match = newMatch(seed, difficulty);
+    for (const move of moves) {
+      const boosted = Number(move) >= 3;
+      if (boosted && !match.boost.you) return null;
+      play(match, Number(move) % 3, boosted);
+    }
+    return match;
+  }
+  var api = { replay, newMatch: newMatch, play: play, winner: winner, gain: gain, ATT: ATT, DEF: DEF, BASE: BASE, LEVELS: Object.keys(LEVEL), rng: rng };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TurboEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,7 +34,7 @@ Sito ufficiale del **Salento XV Trepuzzi Rugby ASD** (Trepuzzi, Lecce): notizie,
 | Area riservata | `/area-riservata/` | Accesso soci, badge, notifiche, Academy per tesserati, dirigenti e collaboratori. |
 | Treputium | `/treputium/` | Hub del gioco del rugby: giochi completi, modalità Arcade, Academy, piani. |
 | Rugby Academy | `/academy/` | 500 quiz sul regolamento, 9 lezioni, 15 scenari da arbitro. |
-| **Arcade** | `/arcade/turbo/`, `/arcade/fantasy/` | Versioni semplificate in solitaria, senza server. |
+| **Arcade** | `/arcade/turbo/`, `/arcade/fantasy/` | Partite contro il computer e sfide asincrone via link, senza account. |
 | Informazioni | `/contatti/`, `/privacy/`, `/termini/`, `/press/`, `/newsletter/`, `/mappa-del-sito/` | Modulo contatti, privacy e cookie, termini di vendita, press kit, newsletter, mappa del sito. |
 | Admin | `/admin/` | Slideshow Senior, testi del sito, shop e prezzi, tesserati, vendite e IVA, statistiche, messaggi, ruoli, richieste privacy. |
 
@@ -125,7 +125,7 @@ Senza Supabase le sezioni dinamiche mostrano i dati locali di riserva.
 node --test $(git ls-files -co --exclude-standard | grep -E '\.test\.mjs$' | grep -v -E 'postgres|integration')
 ```
 
-Ultimo risultato completo: oltre 900 test superati; 1 fallimento noto (`fantasy/turbo-queue-browser.test.mjs`, richiede Playwright installato).
+Per provare i giochi pubblici, avvia il sito su `127.0.0.1:8765` ed esegui `npm run test:games` con Chromium di Playwright installato. Per collaudare un altro ambiente imposta `SITE_URL` con lo slash finale, compreso il percorso del progetto. Le prove usano contesti browser isolati. Vedi `docs/games.md`.
 
 - Prezzi del tesseramento: `scripts/build-tesseramento.test.mjs`.
 - Arcade: `node --test arcade/*.test.mjs`.
@@ -165,7 +165,7 @@ Ruoli dell'admin: titolare, editor, finanza, analista; con registro delle attivi
 Tre famiglie diverse, descritte in `docs/games.md`:
 
 1. **Giochi completi** (Fantasy Rugby con leghe, mercato, draft, H2H, coppe, punteggi; Turbo Rugby con mazzi, aste, matchmaking, tornei): server, account e salvataggio dati per ogni utente. Codice completo, **non ancora in linea**.
-2. **Modalità Arcade** (`/arcade/`): Turbo Arcade e Fantasy Arcade, versioni semplificate in solitaria. **In linea**, senza account né server.
+2. **Modalità Arcade** (`/arcade/`): Turbo Arcade e Fantasy Arcade, partite contro il computer e sfide asincrone tramite link. **In linea**, senza account né server.
 3. **Rugby Academy**: quiz e formazione sul regolamento; progressi su account per i soci.
 
 Regole per tutti: nessuna scommessa, nessun premio in denaro, crediti solo virtuali, giocatori fittizi dove non ci sono dati ufficiali verificati.

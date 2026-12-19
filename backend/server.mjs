@@ -10,6 +10,7 @@ import { createQuotaMaintenance } from '../engine/quota-maintenance.mjs';
 import { createMaintenanceScheduler } from '../engine/maintenance-scheduler.mjs';
 import { createTurboAdmissionAdapter } from './treputium-turbo-admission.mjs';
 import { createScheduledMatchAdapters } from './treputium-scheduled-match.mjs';
+import { createPublicAuthProvider } from './treputium-public-identity.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const flag = (env, k) => ['1', 'true', 'on', 'yes'].includes(String(env[k] ?? '').toLowerCase());
@@ -23,6 +24,13 @@ export function readConfig(env = process.env) {
   const secret = Buffer.from(need('SESSION_SECRET'), 'base64');
   if (secret.length < 32) throw new Error('SESSION_SECRET: servono almeno 32 byte in base64 (openssl rand -base64 48)');
   if (flag(env, 'TURBO_ENABLED') && (!env.TURBO_DATABASE || env.TURBO_DATABASE === ':memory:')) throw new Error('TURBO_ENABLED richiede TURBO_DATABASE: percorso di un file SQLite persistente (es. /data/turbo.db)');
+  const publicAuthEnabled = flag(env, 'PUBLIC_AUTH_ENABLED');
+  const publicAuthSiteKey = publicAuthEnabled ? need('TURNSTILE_SITE_KEY') : undefined;
+  if (publicAuthEnabled && !/^[A-Za-z0-9_-]{1,100}$/.test(publicAuthSiteKey)) {
+    throw new Error('Invalid TURNSTILE_SITE_KEY');
+  }
+  const loginPerMinute = Number(env.LOGIN_PER_MINUTE ?? 10);
+  if (!Number.isSafeInteger(loginPerMinute) || loginPerMinute < 1) throw new Error('Invalid LOGIN_PER_MINUTE');
   return {
     origin,
     port: Number(env.PORT ?? 8080),
@@ -33,7 +41,9 @@ export function readConfig(env = process.env) {
     secret,
     root: resolve(env.SITE_ROOT ?? resolve(dirname(fileURLToPath(import.meta.url)), '..')),
     trustProxy: flag(env, 'TRUST_PROXY'),
-    loginPerMinute: Number(env.LOGIN_PER_MINUTE ?? 10),
+    loginPerMinute,
+    publicAuthEnabled,
+    publicAuthSiteKey,
     sessionTtl: Number(env.SESSION_TTL_SECONDS ?? 3600),
     academyEnabled: flag(env, 'ACADEMY_ENABLED'),
     academyAccountEnabled: flag(env, 'ACADEMY_ACCOUNT_ENABLED'),
@@ -73,8 +83,13 @@ async function makePools(c, env) {
   return { api: mk(ROLES.api, Number(env.DB_POOL_MAX ?? 10)), draft: mk(ROLES.draft, 1), maint: mk(ROLES.maint, 1) };
 }
 
-export async function start(env = process.env, { pools: injected, log = console.log } = {}) {
+export async function start(env = process.env, { pools: injected, log = console.log, fetchImpl = fetch } = {}) {
   const c = readConfig(env);
+  // Validate the provider before opening database connections or starting workers.
+  const publicAuthProvider = c.publicAuthEnabled ? createPublicAuthProvider({
+    url: c.supabaseUrl, publishableKey: c.supabaseKey, fetcher: fetchImpl,
+  }) : undefined;
+  const allowLogin = loginLimiter({ perMinute: c.loginPerMinute, trustProxy: c.trustProxy });
   const pools = injected ?? await makePools(c, env);
   const query = (sql, args) => pools.api.query(sql, args);
   // Turbo: partite salvate in SQLite (volume persistente) + ammissione per account nel database.
@@ -94,10 +109,14 @@ export async function start(env = process.env, { pools: injected, log = console.
   const app = createFantasyApplication({
     ...turbo,
     origin: c.origin, root: c.root, query,
-    verifyIdentity: supabaseIdentity(c),
+    verifyIdentity: supabaseIdentity({ ...c, fetchImpl }),
+    publicAuthEnabled: c.publicAuthEnabled,
+    publicAuthSiteKey: c.publicAuthSiteKey,
+    publicAuthProvider,
+    allowPublicAuth: allowLogin,
     resolveTeam: async (userId) => (await query('select id from fantasy.teams where owner_id=$1 order by id limit 1', [userId])).rows[0]?.id ?? null,
     sessionSecret: c.secret, ttlSeconds: c.sessionTtl,
-    allowLogin: loginLimiter({ perMinute: c.loginPerMinute, trustProxy: c.trustProxy }),
+    allowLogin,
     academyEnabled: c.academyEnabled, academyAccountEnabled: c.academyAccountEnabled,
   });
   // /healthz: risponde 200 solo se il database risponde.

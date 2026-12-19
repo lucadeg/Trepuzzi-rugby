@@ -5,3 +5,7 @@ node_modules/
 !.env.example
 deploy/.env
 deploy/site-dist/
+
+.qa/
+test-results/
+playwright-report/

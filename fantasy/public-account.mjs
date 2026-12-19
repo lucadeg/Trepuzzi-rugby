@@ -1,4 +1,8 @@
 ﻿import {createSessionClient} from './session-client.mjs';
+// A static host cannot issue game sessions. Only use fixed, same-site destinations.
+if (!document.querySelector('meta[name="fantasy-api"]')?.content) {
+  location.replace('../treputium/#arcade');
+}
 const $=id=>document.getElementById(id),status=$('account-status'),form=$('public-auth'),tools=$('account-tools');
 const base=document.querySelector('meta[name="fantasy-api"]')?.content,sitekey=document.querySelector('meta[name="treputium-turnstile"]')?.content;
 let client,session,widget,captchaToken='',busy=false,closed=false;
