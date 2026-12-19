@@ -26,3 +26,41 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 
 /* WCAG 1.4.3: senior roster metadata on dark cards */
 #senior-track article small{color:#d5deeb!important}
+
+/* Spinning rugby ball cursor (desktop / fine pointer only) */
+@media (pointer: fine) {
+  html.has-rugby-cursor, html.has-rugby-cursor body,
+  html.has-rugby-cursor a, html.has-rugby-cursor button,
+  html.has-rugby-cursor summary, html.has-rugby-cursor select,
+  html.has-rugby-cursor label, html.has-rugby-cursor [role="button"] {
+    cursor: none !important;
+  }
+  html.has-rugby-cursor input[type="text"],
+  html.has-rugby-cursor input[type="email"],
+  html.has-rugby-cursor input[type="password"],
+  html.has-rugby-cursor input[type="tel"],
+  html.has-rugby-cursor input[type="number"],
+  html.has-rugby-cursor input[type="url"],
+  html.has-rugby-cursor textarea {
+    cursor: text !important;
+  }
+}
+.rugby-spin-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  z-index: 2147483647;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+  transition: opacity 0.14s ease;
+}
+.rugby-spin-cursor.is-visible { opacity: 1; }
+.rugby-spin-cursor.is-text { opacity: 0.22; }
+.rugby-spin-cursor.is-hover .rb-body { fill: #bd232e; stroke: #ffda35; }
+@media (pointer: coarse) {
+  .rugby-spin-cursor { display: none !important; }
+}
