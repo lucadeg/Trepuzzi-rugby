@@ -3,6 +3,30 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const E = createRequire(import.meta.url)('./turbo-engine.js');
 
+test('replay restores both hands, possession, AI choices and score at each turn', () => {
+  for (const level of E.LEVELS) {
+    const original = E.newMatch(123, level);
+    let moves = '';
+    while (!original.over) {
+      const card = (original.turn + 1) % 3;
+      const boost = [1, 7].includes(original.turn);
+      moves += String(card + (boost ? 3 : 0));
+      E.play(original, card, boost);
+      const replay = E.replay(123, level, moves);
+      assert.deepEqual(JSON.parse(JSON.stringify(replay)), JSON.parse(JSON.stringify(original)));
+    }
+  }
+});
+
+test('replay rejects invalid turns, seeds, difficulty and boost use', () => {
+  for (const moves of ['6', '12345', '0'.repeat(19), {}, [3], '00354']) {
+    assert.equal(E.replay(1, 'normale', moves), null);
+  }
+  assert.equal(E.replay(-1, 'facile', ''), null);
+  assert.equal(E.replay(1, 'unknown', ''), null);
+  assert.throws(() => E.play(E.newMatch(1, 'normale'), 1.5, false));
+});
+
 test('ogni attacco ha una difesa che lo ferma e una che lo batte', () => {
   for (const a of Object.keys(E.ATT)) {
     const v = Object.values(E.BASE[a]);

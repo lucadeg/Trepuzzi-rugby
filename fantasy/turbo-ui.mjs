@@ -1,4 +1,8 @@
 ﻿import {createTurboClient} from './turbo-client.mjs';
+// A static host cannot issue game sessions. Only use fixed, same-site destinations.
+if (!document.querySelector('meta[name="fantasy-api"]')?.content) {
+  location.replace('../arcade/turbo/');
+}
 const $=id=>document.getElementById(id),status=$('turbo-status'),form=$('match-form'),view=$('match-view'),action=$('action-form');
 const base=document.querySelector('meta[name="fantasy-api"]')?.content;
 const messages={OPTIONS_UNAVAILABLE:'Elenco incontri non disponibile.',CHALLENGES_DISABLED:'Creazione sfide non configurata.',FIXTURE_UNAVAILABLE:'Incontro non disponibile o non programmato.',ROSTER_UNAVAILABLE:'Formazioni ufficiali complete non disponibili.',CHALLENGE_EXISTS:'Una sfida per questo incontro e avversario esiste gia.',REQUEST_CONFLICT:'Richiesta incompatibile con una sfida precedente.',SESSION:'Accedi al tuo account.',TURBO_DISABLED:'Turbo Rugby non ancora attivo.',MONTHLY_LIMIT:'Hai esaurito le 10 partite gratuite. Consulta i pass Treputium.',ADMISSION_REQUIRED:'Entra prima nella partita.',FORBIDDEN:'Partita non assegnata al tuo account.',MATCH_NOT_FOUND:'Partita non trovata.',MATCH_NOT_LIVE:'Partita non attiva.',SESSION_CHANGED:'Sessione cambiata. Ricarica la pagina.',REVISION_CONFLICT:'Partita aggiornata: verifica lo stato prima di riprovare.'};

@@ -29,8 +29,19 @@
   /* ---------- progressi ---------- */
   var S = { xp: 0, ans: 0, ok: 0, streak: 0, last: '', best: { surv: 0, time: 0 }, badges: {}, laws: {}, daily: '', scen: {} };
   function load() {
-    if (CLOUD) { var r0 = CLOUD.initial; if (r0 && typeof r0 === 'object') for (var k0 in S) if (r0[k0] !== undefined) S[k0] = r0[k0]; return; }
-    try { var r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r === 'object') for (var k in S) if (r[k] !== undefined) S[k] = r[k]; } catch (e) { /* storage non disponibile */ } }
+    let record;
+    try { record = CLOUD ? CLOUD.initial : JSON.parse(localStorage.getItem(KEY) || 'null'); }
+    catch { return; }
+    if (!record || typeof record !== 'object') return;
+    const count = v => Number.isSafeInteger(v) && v >= 0;
+    for (const key of ['xp', 'ans', 'ok', 'streak']) if (count(record[key])) S[key] = record[key];
+    for (const key of ['surv', 'time']) if (count(record.best?.[key])) S.best[key] = record.best[key];
+    for (const key of ['last', 'daily']) if (typeof record[key] === 'string') S[key] = record[key];
+    for (const key of ['badges', 'laws', 'scen']) {
+      const value = record[key];
+      if (value && typeof value === 'object' && !Array.isArray(value)) S[key] = value;
+    }
+  }
   function save() { if (CLOUD) { CLOUD.push(S); return; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora */ } }
   function level() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
   var BADGES = [
@@ -101,6 +112,9 @@
     });
     box.appendChild(ul); box.appendChild(fb);
     var s = stage(); s.textContent = ''; s.appendChild(box);
+    const question = $('qtext');
+    question.tabIndex = -1;
+    question.focus();
     return { btns: btns };
   }
 
@@ -203,13 +217,31 @@
     s.appendChild(el('div', { 'class': 'row' }, [el('button', { 'class': 'btn go', type: 'button', text: 'Inizia', onclick: function () {
       var order = shuffle(D.questions, rng(Date.now())), i = 0, score = 0, left = 60, seed = String(Date.now()), over = false;
       var clock = el('span', { text: 'Tempo: 60 s' });
-      timer = setInterval(function () { left--; clock.textContent = 'Tempo: ' + Math.max(left, 0) + ' s'; if (left <= 0) { over = true; stopTimer(); end(); } }, 1000);
+      const deadline = Date.now() + 60000;
+      timer = setInterval(function () {
+        left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        clock.textContent = 'Tempo: ' + left + ' s';
+        if (!left) end();
+      }, 250);
       function next() {
         if (over) return;
-        askQuestion(prep(order[i], seed), { hud: '', last: false, onDone: function (g) { if (g) score++; i++; next(); } });
-        var h = stage().querySelector('.hud span'); h.textContent = 'Punti: ' + score; h.parentNode.insertBefore(clock, h.nextSibling);
+        if (i >= order.length || Date.now() >= deadline) return end();
+        askQuestion(prep(order[i], seed), {
+          hud: 'Punti: ' + score,
+          onAnswer: function (good) {
+            if (Date.now() >= deadline) return end();
+            if (good) score++;
+            h.textContent = 'Punti: ' + score;
+          },
+          onDone: function () { i++; next(); }
+        });
+        const h = stage().querySelector('.hud span');
+        h.parentNode.insertBefore(clock, h.nextSibling);
       }
       function end() {
+        if (over) return;
+        over = true;
+        stopTimer();
         if (score > S.best.time) S.best.time = score; checkBadges(); save();
         result('Contro il tempo', String(score), 'Tempo scaduto! Record: ' + S.best.time + '.');
       }
@@ -330,9 +362,10 @@
   fetch(SRC ? new URL('../data/academy.json', SRC).href : '../data/academy.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     D = d; renderStats();
     var h = (location.hash || '').slice(1);
-    show(MODES[h] ? h : 'train');
-    window.addEventListener('hashchange', function () { var k = (location.hash || '').slice(1); if (MODES[k] && k !== cur) show(k); });
+    show(Object.hasOwn(MODES, h) ? h : 'train');
+    window.addEventListener('hashchange', function () { var k = (location.hash || '').slice(1); if (Object.hasOwn(MODES, k) && k !== cur) show(k); });
   }).catch(function () {
-    stage().textContent = 'Impossibile caricare i quiz. Riprova più tardi.';
+    stage().replaceChildren(el('p', { role: 'alert', text: 'Impossibile caricare i quiz.' }),
+      el('button', { type: 'button', 'class': 'btn go', 'data-i18n': 'academy.retry', text: 'Riprova', onclick: () => location.reload() }));
   });
 })();

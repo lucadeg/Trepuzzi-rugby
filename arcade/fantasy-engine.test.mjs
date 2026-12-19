@@ -3,6 +3,44 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const F = createRequire(import.meta.url)('./fantasy-engine.js');
 
+test('every enabled purchase leaves a valid path to a full roster', () => {
+  const ids = [];
+  for (let i = 0; i < 15; i++) {
+    const choices = F.pool().filter(p => F.canComplete([...ids, p.id]));
+    assert.ok(choices.length);
+    for (const p of choices) assert.equal(F.check(F.autoFill([...ids, p.id])), null);
+    ids.push(choices.sort((a, b) => b.price - a.price)[0].id);
+  }
+  assert.equal(F.check(ids), null);
+  assert.equal(F.canComplete([ids[0], ids[0]]), false);
+  assert.equal(F.canComplete(['no-player']), false);
+  assert.equal(F.canComplete(F.pool().filter(p => p.pos === 'PIL').map(p => p.id)), false);
+});
+
+test('saved seasons keep the original points after changing captain and transferring a player', () => {
+  const ids = F.autoFill([]);
+  const league = F.newLeague('season', ids, ids[0]);
+  F.playRound(league);
+  const first = league.history[0];
+  assert.equal(Object.values(first.playerPoints).reduce((a,b) => a+b, 0), first.scores[0]);
+  assert.equal(first.playerPoints[ids[0]], 2 * F.points(league.seed, 0, F.byId(ids[0])));
+  const replacement = F.pool().find(p => p.pos === F.byId(ids[0]).pos && !ids.includes(p.id) && p.price <= F.byId(ids[0]).price);
+  const snapshot = JSON.stringify(first);
+  F.transfer(league, ids[0], replacement.id);
+  assert.equal(league.teams[0].captain, replacement.id);
+  assert.equal(JSON.stringify(first), snapshot);
+  assert.equal(F.validLeague(JSON.parse(JSON.stringify(league))), true);
+  assert.equal(F.validLeague({...league, history: [{results: [null]}]}), false);
+  assert.equal(F.validLeague({...league, teams: []}), false);
+  while (league.round < F.ROUNDS) F.playRound(league);
+  assert.throws(() => F.transfer(league, replacement.id, ids[0]), /conclusa/);
+});
+
+test('each league pair has exactly one home and one away match', () => {
+  const games = Array.from({length: F.ROUNDS}, (_, r) => F.fixtures(r)).flat();
+  assert.equal(new Set(games.map(pair => pair.join('-'))).size, 30);
+});
+
 const autoSquad = () => {
   const ids = []; let left = F.BUDGET;
   const order = Object.entries(F.SLOTS).flatMap(([k, n]) => Array(n).fill(k));

@@ -8,6 +8,12 @@ import {renderCommunity} from './social.mjs';
 import {createActions} from './actions.mjs';
 import {renderMarket,renderLineup} from './controls.mjs';
 import {renderLeagueForm} from './league-form.mjs';
+
+// A static host cannot issue game sessions. Only use fixed, same-site destinations.
+if (!document.querySelector('meta[name="fantasy-api"]')?.content) {
+  location.replace(location.hash === '#academy' ? '../academy/' : '../arcade/fantasy/');
+}
+
 const routes={'academy-account':['Progressi su account',null],'academy-registered':['Valutazione registrata',null],academy:['Rugby Academy',null],notifiche:['Notifiche','notifications'],squadra:['La mia squadra','teams'],mercato:['Mercato giocatori','players'],formazione:['Formazione','lineups'],leghe:['Competizioni','leagues'],classifica:['Classifica','standings'],social:['Community','community']};
 const status=document.querySelector('#status'),content=document.querySelector('#content'),heading=document.querySelector('#heading'),retry=document.querySelector('#retry');let request,session=null,sessionClient=null,loggingOut=false,logoutUncertain=false,selectedTeam=null,selectedRound=null;const logout=document.querySelector('#logout');
 function clearSession(){selectedTeam=null;selectedRound=null;session=null;logout.hidden=true;logoutUncertain=false;}

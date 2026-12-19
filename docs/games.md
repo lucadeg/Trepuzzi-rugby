@@ -7,7 +7,7 @@ Tre famiglie, da non confondere.
 | Dove | `fantasy/`, `fantasy/turbo.html` | `arcade/turbo/`, `arcade/fantasy/` | `academy/`, `area-riservata/academy/` |
 | Server | Sì (`backend/server.mjs`) | **No**, tutto nel browser | Pubblica: no. Con account: sì |
 | Account | Sì, ogni dato è legato all'utente | No | Opzionale (soci) |
-| Avversari | Altri utenti, leghe, tornei | CPU | — |
+| Avversari | Altri utenti, leghe, tornei | CPU e sfide asincrone via link | — |
 | Dati | Postgres (+ SQLite per Turbo) | `localStorage` del browser | `localStorage`; soci: tabella `academy_progress` |
 | Stato oggi | **Codice completo e provato su Postgres locale; non ancora in linea** (serve dominio e hosting, vedi `game-server.md`) | **In linea** | **In linea** |
 
@@ -47,11 +47,21 @@ Accesso: **10 partite gratuite al mese** per tutti dal lancio delle sfide online
 
 ## Modalità Arcade
 
-Versioni **semplificate e diverse** dai giochi completi, per giocare subito. Non usano account né server e non alimentano classifiche o leghe.
+Versioni **semplificate** per giocare subito. Non usano account né server e non alimentano classifiche o leghe.
 
-- **Turbo Arcade** (`arcade/turbo/`, motore `arcade/turbo-engine.js`): duello a carte contro la CPU, 18 turni; tattiche d'attacco (Pick & Go, Ampiezza, Calcio tattico) contro difese (Muro, Pressione, Copertura); 2 boost; 3 difficoltà, con la CPU che impara dalle tue scelte. Record in `localStorage` (`trepuzzi.turbo.v1`).
+- **Turbo Arcade** (`arcade/turbo/`, motore `arcade/turbo-engine.js`): duello a carte contro la CPU, 18 turni; tattiche d'attacco (Pick & Go, Ampiezza, Calcio tattico) contro difese (Muro, Pressione, Copertura); 2 boost; 3 difficoltà, con la CPU che impara dalle tue scelte. Record in `localStorage` (`trepuzzi.turbo.v1`). Le decisioni in `trepuzzi.turbo.match.v1` permettono di riprendere la stessa mano dopo una ricarica.
 - **Fantasy Arcade** (`arcade/fantasy/`, motore `arcade/fantasy-engine.js`): rosa da 15 con 200 crediti virtuali, capitano, stagione di 10 giornate contro 5 squadre CPU, 2 trasferimenti per giornata. **50 giocatori fittizi**. Stato in `localStorage` (`trepuzzi.fantasy.v1`).
-- Test: `node --test arcade/*.test.mjs`.
+- Test dei motori con `node --test arcade/*.test.mjs` e dei percorsi nel browser con `npm run test:games`.
+
+### Sfide tra amici
+
+In Turbo scegli **Sfida un amico** dopo il fischio finale. Il link contiene il valore iniziale del generatore, la difficoltà e le 18 mosse. Il browser ricalcola il risultato e propone la stessa situazione iniziale. Si confrontano gli scarti di punteggio.
+
+In Fantasy apri **Sfida un amico** nella stagione. Il link fissa la formazione di quel momento e il capitano. Chi lo riceve gioca contro il XV ospite nelle giornate 1 e 6 e contro altre quattro squadre controllate dal computer.
+
+Il link non include nomi di squadra, account o dati personali. Le scelte di gioco sono leggibili e modificabili nel frammento URL. La sfida è amichevole, senza premi o classifiche ufficiali. Ogni gioco conserva soltanto l’ultima sfida della scheda in `sessionStorage`, separata dalla partita personale. Chiudi la scheda per terminare la sessione.
+
+Su GitHub Pages i vecchi indirizzi di Fantasy, Turbo e dell’account rimandano rispettivamente ai due giochi Arcade e alla scelta dei giochi. Se il server inserisce la configurazione `fantasy-api`, i client con account mantengono il proprio flusso.
 
 ## Rugby Academy
 

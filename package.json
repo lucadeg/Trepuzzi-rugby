@@ -3,12 +3,14 @@
   "private": true,
   "scripts": {
     "test": "playwright test tests/accessibility.spec.cjs",
+    "test:games": "playwright test tests/games.spec.cjs --workers=1",
     "test:academy": "playwright test tests/academy.spec.cjs",
     "test:academy:unit": "node --test fantasy/academy.test.mjs fantasy/academy-practice.test.mjs fantasy/academy-registered.test.mjs backend/fantasy-academy.test.mjs fantasy/academy-visual.test.mjs fantasy/academy-achievements.test.mjs",
     "test:shop": "node --test shop/garments.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.10.2",
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.51.1"
   },
   "dependencies": {
