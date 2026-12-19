@@ -17,7 +17,8 @@
     plFilter: 'all',
     plMatches: [],
     plTimer: null,
-    customMatch: null
+    customMatch: null,
+    lineups: {}
   };
 
   function el(tag, attrs, kids) {
@@ -91,15 +92,18 @@
     return '../turbo/?' + params.toString();
   }
 
-  function updateSelectors() {
+  function updateSelectors(rebuild) {
     var h = $('sel-home'), a = $('sel-away');
-    if (!h.options.length) {
+    if (rebuild || !h.options.length) {
+      h.replaceChildren();
+      a.replaceChildren();
       C.COMPETITIONS.forEach(function (comp) {
         var gh = el('optgroup', { label: comp.name });
         var ga = el('optgroup', { label: comp.name });
         C.teamsByCompetition(comp.id).forEach(function (t) {
-          gh.appendChild(el('option', { value: t.id, text: t.name + ' (' + Math.round(C.overall(t)) + ')' }));
-          ga.appendChild(el('option', { value: t.id, text: t.name + ' (' + Math.round(C.overall(t)) + ')' }));
+          var gTag = (comp.id === 'serie-b' && t.girone) ? ' [G' + t.girone + ']' : '';
+          gh.appendChild(el('option', { value: t.id, text: t.name + gTag + ' (' + Math.round(C.overall(t)) + ')' }));
+          ga.appendChild(el('option', { value: t.id, text: t.name + gTag + ' (' + Math.round(C.overall(t)) + ')' }));
         });
         h.appendChild(gh);
         a.appendChild(ga);
@@ -108,6 +112,31 @@
     h.value = state.homeId;
     a.value = state.awayId;
     updateMatchupInfo();
+  }
+
+  function renderLineupStatus(home, away) {
+    var box = $('lineups-panel');
+    if (!box) return;
+    box.replaceChildren();
+    var hasAny = home.comp === 'serie-b' || away.comp === 'serie-b';
+    if (!hasAny) { box.hidden = true; return; }
+    box.hidden = false;
+    box.appendChild(el('strong', { text: 'Formazioni ufficiali Serie B (fonti pubbliche)' }));
+    [home, away].forEach(function (team) {
+      if (team.comp !== 'serie-b') return;
+      var rec = state.lineups[team.id];
+      var p = el('p', { 'class': 'note', style: 'margin:.35rem 0 0' });
+      if (rec && rec.status === 'verified' && Array.isArray(rec.xv) && rec.xv.length === 15) {
+        p.textContent = team.short + ': XV ufficiale pubblicato (' + rec.xv.map(function (x) { return x.number + ' ' + x.name; }).join(', ') + ').';
+      } else {
+        var label = rec && rec.status === 'manual_review' ? 'In verifica editoriale' : 'In attesa di pubblicazione sui canali ufficiali';
+        p.append(document.createTextNode(team.short + ': ' + label));
+        if (rec && rec.source && rec.source.indexOf('https://') === 0) {
+          p.append(document.createTextNode(' · '), el('a', { href: rec.source, rel: 'noopener', target: '_blank', text: 'Fonte' }));
+        }
+      }
+      box.appendChild(p);
+    });
   }
 
   function updateMatchupInfo() {
@@ -129,6 +158,7 @@
       away.short + ' (mischia ' + away.pack + ', trequarti ' + away.backs + ', difesa ' + away.defense + ') · ' +
       'Difficoltà consigliata in Turbo: ' + lvl + '.';
     $('btn-turbo').href = turboHref(home, away, compId);
+    renderLineupStatus(home, away);
   }
 
   function renderTabs() {
@@ -367,6 +397,25 @@
   renderMatches();
   updateSelectors();
   renderHistory();
+
+  // Carica tutti i 6 gironi nazionali Serie B (60 squadre) e lo stato delle formazioni ufficiali
+  fetch('../../data/serie-b-gironi.json')
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (!data || !Array.isArray(data.teams)) return;
+      C.registerTeams(data.teams);
+      updateSelectors(true);
+    })
+    .catch(function () { /* fallback silenzioso al Girone 6 integrato */ });
+
+  fetch('../../data/serie-b-lineups.json')
+    .then(function (res) { return res.ok ? res.json() : null; })
+    .then(function (data) {
+      if (!data || !data.lineups) return;
+      state.lineups = data.lineups;
+      updateMatchupInfo();
+    })
+    .catch(function () { /* fallback silenzioso */ });
 
   // Sincronizza automaticamente il calendario ufficiale Serie B Girone 6
   fetch('../../fixtures-2026-27.json')

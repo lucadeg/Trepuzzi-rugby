@@ -108,3 +108,5 @@ body .tzc-fab[hidden]{display:none}
 
 .tag.live-now{border-color:var(--ok);color:var(--ok);font-weight:800}
 #pl-auto{width:20px;height:20px;accent-color:var(--red)}
+
+.lineups-box{background:#241619;border:1px solid var(--line);border-radius:.65rem;padding:.7rem .9rem;margin:.6rem 0}

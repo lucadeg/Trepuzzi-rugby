@@ -188,6 +188,31 @@
     return mapped;
   }
 
+  function registerTeams(extraTeams) {
+    if (!Array.isArray(extraTeams)) return TEAMS.length;
+    var existing = {};
+    TEAMS.forEach(function (t) { existing[t.id] = true; });
+    extraTeams.forEach(function (t) {
+      if (!t || typeof t.id !== 'string' || typeof t.name !== 'string' || existing[t.id]) return;
+      if (t.comp !== 'serie-b' && t.comp !== 'serie-a-elite' && t.comp !== 'six-nations' && t.comp !== 'major') return;
+      TEAMS.push({
+        id: t.id,
+        comp: t.comp,
+        girone: Number.isSafeInteger(t.girone) ? t.girone : null,
+        name: t.name,
+        short: t.short || t.name.slice(0, 14),
+        color: t.color || '#555555',
+        pack: Number.isFinite(t.pack) ? t.pack : 68,
+        backs: Number.isFinite(t.backs) ? t.backs : 67,
+        defense: Number.isFinite(t.defense) ? t.defense : 66,
+        kicking: Number.isFinite(t.kicking) ? t.kicking : 65,
+        discipline: Number.isFinite(t.discipline) ? t.discipline : 68
+      });
+      existing[t.id] = true;
+    });
+    return TEAMS.length;
+  }
+
   function suggestedDifficulty(home, away) {
     var diff = overall(away) - overall(home);
     if (diff >= 10) return 'difficile';
@@ -349,6 +374,7 @@
     matchesByCompetition: matchesByCompetition,
     resolveOpponentId: resolveOpponentId,
     mergeOfficialFixtures: mergeOfficialFixtures,
+    registerTeams: registerTeams,
     suggestedDifficulty: suggestedDifficulty,
     simulateMatch: simulateMatch
   };

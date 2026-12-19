@@ -1,0 +1,42 @@
+{
+  "updatedAt": "2026-12-19T12:20:00.000Z",
+  "policy": "Solo formazioni ufficiali senior pubblicamente annunciate. Nessun nome inventato, nessun dato di minori.",
+  "lineups": {
+    "trepuzzi": {
+      "teamId": "trepuzzi",
+      "status": "pending_source",
+      "source": "https://salentoxvtrepuzzirugby.org/",
+      "sourceType": "website",
+      "publishedAt": null,
+      "match": null,
+      "xv": []
+    },
+    "partenope": {
+      "teamId": "partenope",
+      "status": "pending_source",
+      "source": "https://partenoperugby.it/",
+      "sourceType": "website",
+      "publishedAt": null,
+      "match": null,
+      "xv": []
+    },
+    "appia": {
+      "teamId": "appia",
+      "status": "pending_source",
+      "source": "https://www.appiarugbybrindisi.it/",
+      "sourceType": "website",
+      "publishedAt": null,
+      "match": null,
+      "xv": []
+    },
+    "messina": {
+      "teamId": "messina",
+      "status": "pending_source",
+      "source": "https://www.messinarugby.it/",
+      "sourceType": "website",
+      "publishedAt": null,
+      "match": null,
+      "xv": []
+    }
+  }
+}
