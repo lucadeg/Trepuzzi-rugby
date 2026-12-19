@@ -44,39 +44,47 @@
   function squadPoints(seed, round, ids, captain) {
     return ids.reduce(function (s, id) { var v = points(seed, round, byId(id)); return s + (id === captain ? v * 2 : v); }, 0);
   }
+  // Reserve the cheapest valid players *after* each proposed purchase.
+  function canComplete(ids) {
+    if (!Array.isArray(ids) || ids.length > 15 || new Set(ids).size !== ids.length) return false;
+    var need = Object.assign({}, SLOTS), left = BUDGET;
+    for (const id of ids) {
+      const player = byId(id);
+      if (!player || --need[player.pos] < 0) return false;
+      left -= player.price;
+    }
+    for (const player of cheapest) {
+      if (need[player.pos] && !ids.includes(player.id)) {
+        need[player.pos]--;
+        left -= player.price;
+      }
+    }
+    return left >= 0 && Object.values(need).every(n => n === 0);
+  }
+  const cheapest = pool().slice().sort((a, b) => a.price - b.price);
+  function fillSquad(have, choose) {
+    if (!canComplete(have)) throw new Error('Rosa non completabile con i crediti rimasti');
+    const ids = have.slice();
+    for (const [role, count] of Object.entries(SLOTS)) {
+      const selected = ids.filter(id => byId(id).pos === role).length;
+      for (let slot = selected; slot < count; slot++) {
+        const choices = pool().filter(p => p.pos === role && !ids.includes(p.id) && canComplete([...ids, p.id]))
+          .sort((a, b) => b.rating - a.rating);
+        ids.push(choose(choices).id);
+      }
+    }
+    return ids;
+  }
   function cpuSquad(strategy, seed) {
-    var r = rng(hash('cpu' + strategy + seed)), ids = [], left = BUDGET, P = pool();
-    var order = Object.keys(SLOTS).reduce(function (a, k) { for (var i = 0; i < SLOTS[k]; i++) a.push(k); return a; }, []);
-    order.forEach(function (k, i) {
-      var rem = {}; order.slice(i + 1).forEach(function (q) { rem[q] = (rem[q] || 0) + 1; });
-      var reserve = 0; // costo minimo per completare i ruoli rimanenti con giocatori ancora liberi
-      for (var q in rem) { var cheap = P.filter(function (p) { return p.pos === q && ids.indexOf(p.id) < 0; }).map(function (p) { return p.price; }).sort(function (x, y) { return x - y; }); for (var m = 0; m < rem[q]; m++) reserve += cheap[m]; }
-      var cand = P.filter(function (p) { return p.pos === k && ids.indexOf(p.id) < 0 && p.price <= left - reserve; });
-      cand.sort(function (a, b) { return b.rating - a.rating; });
-      var pickIdx = Math.min(cand.length - 1, Math.floor(r() * strategy * cand.length)); // strategy alto = scelte più casuali
-      var pick = cand[Math.max(0, pickIdx)]; ids.push(pick.id); left -= pick.price;
-    });
-    return ids;
+    const random = rng(hash('cpu' + strategy + seed));
+    return fillSquad([], choices => choices[Math.min(choices.length - 1, Math.floor(random() * strategy * choices.length))]);
   }
-  /** Completa una rosa parziale con i migliori giocatori ancora acquistabili, rispettando budget e ruoli. */
-  function autoFill(have) {
-    var ids = have.slice(), P = pool(), cnt = {};
-    ids.forEach(function (id) { var p = byId(id); cnt[p.pos] = (cnt[p.pos] || 0) + 1; });
-    var missing = []; Object.keys(SLOTS).forEach(function (k) { for (var i = (cnt[k] || 0); i < SLOTS[k]; i++) missing.push(k); });
-    missing.forEach(function (k, i) {
-      var left = BUDGET - cost(ids), rem = {}; missing.slice(i + 1).forEach(function (q) { rem[q] = (rem[q] || 0) + 1; });
-      var reserve = 0; for (var q in rem) { var ch = P.filter(function (p) { return p.pos === q && ids.indexOf(p.id) < 0; }).map(function (p) { return p.price; }).sort(function (x, y) { return x - y; }); for (var m = 0; m < rem[q]; m++) reserve += ch[m]; }
-      var c = P.filter(function (p) { return p.pos === k && ids.indexOf(p.id) < 0 && p.price <= left - reserve; }).sort(function (a, b) { return b.rating - a.rating; })[0];
-      if (!c) throw new Error('Budget insufficiente per completare la rosa');
-      ids.push(c.id);
-    });
-    return ids;
-  }
+  function autoFill(have) { return fillSquad(have, choices => choices[0]); }
   var TEAMS = [['Salento Warriors', 0.35], ['Torre Rossa', 0.5], ['Lupi del Tavoliere', 0.65], ['Ulivi Rugby', 0.8], ['Murgia XV', 0.95]];
   function fixtures(round) { // girone all'italiana a 6 squadre: 5 turni, poi ritorno
     var n = 6, arr = [0, 1, 2, 3, 4, 5], rr = round % 5, out = [];
     var rot = [arr[0]].concat(arr.slice(1).map(function (_, i) { return arr[1 + (i + rr) % 5]; }));
-    for (var i = 0; i < 3; i++) out.push([rot[i], rot[n - 1 - i]]);
+    for (var i = 0; i < 3; i++) out.push(round < 5 ? [rot[i], rot[n - 1 - i]] : [rot[n - 1 - i], rot[i]]);
     return out;
   }
   function newLeague(seed, squad, captain, teamName) {
@@ -95,9 +103,12 @@
       if (sc[a] > sc[b]) { ta.w++; tb.l++; ta.pts += 3; } else if (sc[a] < sc[b]) { tb.w++; ta.l++; tb.pts += 3; } else { ta.d++; tb.d++; ta.pts++; tb.pts++; }
       res.push({ a: a, b: b, sa: sc[a], sb: sc[b] });
     });
-    lg.history.push({ round: lg.round + 1, scores: sc, results: res }); lg.round++; lg.transfers = TRANSFERS; return res;
+    const lineup = lg.teams[0];
+    const playerPoints = Object.fromEntries(lineup.ids.map(id => [id, points(lg.seed, lg.round, byId(id)) * (id === lineup.captain ? 2 : 1)]));
+    lg.history.push({ round: lg.round + 1, scores: sc, results: res, playerPoints }); lg.round++; lg.transfers = TRANSFERS; return res;
   }
   function transfer(lg, outId, inId) {
+    if (lg.round >= ROUNDS) throw new Error('Stagione conclusa');
     var me = lg.teams[0]; if (lg.transfers <= 0) throw new Error('Nessun trasferimento rimasto in questa giornata');
     var o = byId(outId), i = byId(inId); if (!o || !i || me.ids.indexOf(outId) < 0 || me.ids.indexOf(inId) >= 0) throw new Error('Trasferimento non valido');
     if (o.pos !== i.pos) throw new Error('Devi sostituire un giocatore con uno dello stesso ruolo');
@@ -108,6 +119,21 @@
     return lg.teams.map(function (t, i) { return { i: i, name: t.name, you: !!t.you, s: lg.table[i] }; })
       .sort(function (x, y) { return y.s.pts - x.s.pts || (y.s.pf - y.s.pa) - (x.s.pf - x.s.pa) || y.s.pf - x.s.pf; });
   }
-  var api = { BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
+  // Loading an old save must not prevent starting a game. Validate before rendering.
+  function validLeague(lg) {
+    const uint = n => Number.isSafeInteger(n) && n >= 0;
+    const validTeam = team => team && typeof team.name === 'string' && !check(team.ids) && team.ids.includes(team.captain);
+    const validTable = row => row && ['p', 'w', 'd', 'l', 'pf', 'pa', 'pts'].every(k => uint(row[k]));
+    const validGame = game => game && [game.a, game.b].every(i => uint(i) && i < 6) &&
+      Number.isSafeInteger(game.sa) && Number.isSafeInteger(game.sb);
+    const validRound = (round, i) => round && round.round === i + 1 && Array.isArray(round.results) &&
+      round.results.length === 3 && round.results.every(validGame);
+    return !!lg && typeof lg.seed === 'string' && uint(lg.round) && lg.round <= ROUNDS &&
+      uint(lg.transfers) && lg.transfers <= TRANSFERS &&
+      Array.isArray(lg.teams) && lg.teams.length === 6 && lg.teams.every(validTeam) && lg.teams[0].you === true &&
+      Array.isArray(lg.table) && lg.table.length === 6 && lg.table.every(validTable) &&
+      Array.isArray(lg.history) && lg.history.length === lg.round && lg.history.every(validRound);
+  }
+  var api = { canComplete, validLeague, BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FantasyEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

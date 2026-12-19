@@ -22,7 +22,12 @@ main{max-width:1000px;margin:auto;padding:1.5rem max(1rem,3vw) 2rem}
 .tabs button[aria-pressed=true]{background:var(--red);border-color:#e0626c}
 .btn.go{background:var(--red);border-color:#e0626c}.btn.alt{background:transparent}
 .stage{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:clamp(1rem,3vw,1.8rem);min-height:20rem}
-.stage:focus{outline:none}
+.stage:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.stage button,.stage select,.q{scroll-margin-block:4rem}
+.stage,.stats{overflow-wrap:anywhere}
+.laws{max-width:100%}
+body .tzc-fab{position:static;display:block;margin:1rem auto;min-height:44px}
+body .tzc-fab[hidden]{display:none}
 .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}
 label{display:block;font-weight:600;margin:.4rem 0 .2rem}
 select{font:inherit;color:#fff;background:#120c0e;border:1.5px solid var(--line);border-radius:.5rem;padding:.55rem .7rem;min-height:44px;max-width:100%}

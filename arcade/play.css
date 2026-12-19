@@ -35,5 +35,48 @@ tr.me td{color:var(--gold);font-weight:700}
 .slot{background:#241619;border:1.5px dashed var(--line);border-radius:.6rem;padding:.5rem .7rem;min-height:3.6rem}.slot.full{border-style:solid;border-color:#7a5a3d}
 @media (prefers-reduced-motion:reduce){.meter i{transition:none}}
 
-.arcade-note{background:#fff4c2;border:2px solid #ffda35;border-radius:8px;padding:.7rem .9rem;margin:.6rem 0 1rem;color:#101c30}
-.arcade-note a{color:#101c30;font-weight:700;text-decoration:underline}
+.intro{margin:.5rem 0;max-width:65ch}
+main{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+input,select,button{min-width:0;max-width:100%}
+input,select,.btn,.cards button,.slot{scroll-margin-block:4rem}
+summary,.row label:has(input){display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer}
+summary{display:list-item;padding-block:.625rem}
+#boost{width:24px;height:24px;accent-color:var(--red)}
+.btn:enabled:hover,select:focus,.slot:focus-within{border-color:var(--gold)}
+.pl{grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}
+.table-scroll{overflow:auto;max-inline-size:100%;margin-block:1rem}
+.table-scroll table{border-collapse:separate;border-spacing:0}
+.table-scroll th[scope=row]{position:sticky;inset-inline-start:0;background:var(--card);max-width:14rem;min-width:7rem}
+.table-scroll tr.me th{color:var(--gold)}
+.table-scroll td{font-variant-numeric:tabular-nums}
+.table-scroll caption{padding-bottom:.5rem;text-align:left}
+.table-scroll table{overflow-wrap:normal;white-space:nowrap}
+.table-scroll th[scope=row],.table-scroll td:first-child,.table-scroll tr:not(:has(th)) td:nth-child(3),.table-scroll caption{white-space:normal;overflow-wrap:anywhere}
+.table-scroll td:nth-child(2),.table-scroll td:nth-child(4){white-space:nowrap}
+.challenge{font-size:.94rem;text-align:left}
+.challenge summary{color:var(--gold);font-weight:700}
+.challenge p{margin:0 0 .75rem}
+.challenge input{font:inherit;width:100%;padding:.5rem .75rem;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:.5rem}
+.challenge button{margin:.75rem .75rem 0 0}
+.friendly-note{border-inline-start:4px solid var(--gold);padding:.75rem 1rem;background:var(--card)}
+.friendly-note h2{font-size:1.25rem}
+.friendly-note p{margin:.5rem 0}
+.friendly-note a{display:inline-flex;align-items:center;min-height:44px}
+body .tzc-fab{position:static;display:block;margin:1rem auto;min-height:44px}
+body .tzc-fab[hidden]{display:none}
+#storage-note{color:var(--gold)}
+@media(max-width:600px){
+  .head{padding:.5rem 1rem;gap:.25rem}
+  .head nav{gap:0}
+  .head nav a{padding:.5rem;font-size:.875rem}
+  main{padding-block-start:.75rem}
+  .score{gap:.25rem;font-size:1.05rem;align-items:center}
+  .row{gap:.5rem}
+  .row .btn{flex-grow:1}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:.375rem}
+  .cards button{padding:.5rem .25rem;text-align:center;min-height:100px;height:100%;font-size:.875rem;font-weight:700;line-height:1.25}
+  .cards button small{margin-top:.5rem;font-size:.8rem;font-weight:400}
+  .table-scroll th,.table-scroll td{padding:.5rem .35rem}
+  #tname,#cap,#pf{width:100%}
+}
