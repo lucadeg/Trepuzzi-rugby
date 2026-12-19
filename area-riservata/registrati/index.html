@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Registrati | Trepuzzi Rugby</title>
+<meta name="description" content="Crea il tuo account Trepuzzi Rugby Salento XV. Per i minorenni è richiesta l'autorizzazione firmata di un genitore o tutore.">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<meta name="theme-color" content="#101c30">
+<link rel="stylesheet" href="register.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Salta al contenuto</a>
+<header class="reg-head">
+  <a class="reg-brand" href="../../"><img src="../../assets/stemma.png" alt="" width="38" height="50"><span>TREPUZZI RUGBY<small>SALENTO XV</small></span></a>
+  <nav aria-label="Principale">
+    <a href="../../">Home</a>
+    <a href="../../tesseramento/">Tesseramento</a>
+    <a href="../#login">Login</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <h1>Registrati</h1>
+  <p class="lead">Crea il tuo account per accedere all'area riservata del club. Dopo l'invio riceverai un'<strong>email di conferma</strong> per attivare il profilo.</p>
+
+  <section class="panel" id="form-panel">
+    <form id="register-form" novalidate>
+      <div class="grid">
+        <div class="field">
+          <label for="first_name">Nome <span class="req">*</span></label>
+          <input id="first_name" name="first_name" type="text" autocomplete="given-name" required maxlength="60">
+        </div>
+        <div class="field">
+          <label for="last_name">Cognome <span class="req">*</span></label>
+          <input id="last_name" name="last_name" type="text" autocomplete="family-name" required maxlength="60">
+        </div>
+        <div class="field">
+          <label for="username">Nome utente <span class="req">*</span></label>
+          <input id="username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]{3,24}" placeholder="es. mario.rossi">
+        </div>
+        <div class="field">
+          <label for="email">Email <span class="req">*</span></label>
+          <input id="email" name="email" type="email" autocomplete="email" required maxlength="120">
+        </div>
+        <div class="field">
+          <label for="password">Password <span class="req">*</span></label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Minimo 8 caratteri">
+        </div>
+        <div class="field">
+          <label for="password_confirm">Conferma password <span class="req">*</span></label>
+          <input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        </div>
+        <div class="field">
+          <label for="phone">Numero di telefono <span class="req">*</span></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="25" placeholder="+39 ...">
+        </div>
+        <div class="field">
+          <label for="city">Città di residenza <span class="req">*</span></label>
+          <input id="city" name="city" type="text" autocomplete="address-level2" required maxlength="80">
+        </div>
+        <div class="field">
+          <label for="age">Età <span class="req">*</span></label>
+          <input id="age" name="age" type="number" inputmode="numeric" required min="5" max="100">
+        </div>
+        <div class="field">
+          <label for="team">Squadra di appartenenza <span class="opt">(opzionale)</span></label>
+          <input id="team" name="team" type="text" maxlength="80" placeholder="es. Salento XV Trepuzzi">
+        </div>
+        <div class="field full">
+          <label for="card_number">N° di tesserino FIR <span class="opt">(opzionale)</span></label>
+          <input id="card_number" name="card_number" type="text" maxlength="40">
+        </div>
+
+        <section class="minor-box" id="minor-section" hidden aria-labelledby="minor-title">
+          <h2 id="minor-title">Autorizzazione dei genitori (obbligatoria per minorenni)</h2>
+          <p>Hai indicato un'età inferiore a 18 anni. Per la tutela dei minori è obbligatorio indicare un genitore o tutore legale e allegare l'autorizzazione firmata (PDF, PNG, JPEG o WebP, max 5 MB). I dati dei minori non vengono mai resi pubblici.</p>
+          <div class="grid">
+            <div class="field">
+              <label for="guardian_name">Nome e cognome genitore/tutore <span class="req">*</span></label>
+              <input id="guardian_name" name="guardian_name" type="text" maxlength="100">
+            </div>
+            <div class="field">
+              <label for="guardian_contact">Email o telefono genitore/tutore <span class="req">*</span></label>
+              <input id="guardian_contact" name="guardian_contact" type="text" maxlength="120">
+            </div>
+            <div class="field full">
+              <label for="guardian_file">Allega autorizzazione firmata <span class="req">*</span></label>
+              <input id="guardian_file" name="guardian_file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="checks">
+        <label class="check"><input id="accept_terms" type="checkbox" required><span>Accetto i <a href="../../termini/" target="_blank" rel="noopener">Termini e condizioni</a> del servizio <span class="req">*</span></span></label>
+        <label class="check"><input id="accept_privacy" type="checkbox" required><span>Ho letto e accetto l'<a href="../../privacy/" target="_blank" rel="noopener">Informativa sulla privacy</a> (GDPR) <span class="req">*</span></span></label>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="submit-btn" type="submit">Crea account</button>
+        <a class="btn alt" href="../#login">Hai già un account? Accedi</a>
+      </div>
+      <p class="status" id="reg-status" role="status" aria-live="polite"></p>
+      <p class="note">La conferma email viene inviata tramite Supabase Auth (e, se configurato dal club, tramite Resend gratuito).</p>
+    </form>
+  </section>
+
+  <section class="panel" id="confirm-panel" hidden aria-labelledby="confirm-title">
+    <h2 id="confirm-title" style="color:var(--ok);margin:0 0 .5rem">Controlla la tua email</h2>
+    <p id="confirm-msg"></p>
+    <div class="actions">
+      <button class="btn alt" id="resend-btn" type="button">Reinvia email di conferma</button>
+      <a class="btn" href="../#login">Vai al Login</a>
+    </div>
+    <p class="status" id="resend-status" role="status" aria-live="polite"></p>
+  </section>
+</main>
+<script src="register.js" defer></script>
+</body>
+</html>
