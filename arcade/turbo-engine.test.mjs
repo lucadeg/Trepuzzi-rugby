@@ -52,3 +52,14 @@ test('carte e mani sempre valide, potenziamento limitato a 2 usi', () => {
   while (!s.over) { const before = s.boost.you; E.play(s, 0, true); used += before - s.boost.you; assert.ok(s.hands.you.atk.every(c => c.power >= 0.9 && c.power <= 1.4)); }
   assert.equal(used, 2);
 });
+
+test('stats summarizes tries, penalties, turnovers and boosts consistently', () => {
+  const s = E.newMatch(99, 'normale');
+  while (!s.over) E.play(s, s.turn % 3, s.turn === 0 || s.turn === 3);
+  const st = E.stats(s);
+  assert.equal(st.attackTurns + st.defenseTurns, 18);
+  assert.equal(st.boostsUsed, 2);
+  assert.equal(st.tries * 5 + st.conversions * 2 + st.penalties * 3, s.score.you);
+  assert.ok(st.cpuTries * 5 + st.cpuPenalties * 3 <= s.score.cpu);
+  assert.ok(st.bestGain >= 0);
+});

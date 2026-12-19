@@ -90,3 +90,22 @@ test('autoFill completa rose parziali, anche costose, restando nel budget', () =
   const full = F.autoFill(star); assert.equal(F.check(full), null); assert.ok(star.every(id => full.includes(id)));
   const keep = F.autoFill([]).slice(0, 5); assert.equal(F.check(F.autoFill(keep)), null);
 });
+
+test('seasonTotals aggregates player scores and upcomingFixtures stops after round 10', () => {
+  const s = F.autoFill([]);
+  const lg = F.newLeague('stats-test', s, s[0], 'Stats XV');
+  assert.equal(F.upcomingFixtures(lg).length, 3);
+  F.playRound(lg);
+  F.playRound(lg);
+  const totals = F.seasonTotals(lg);
+  assert.equal(Object.keys(totals).length, 15);
+  const sum = Object.values(totals).reduce((acc, item) => acc + item.total, 0);
+  assert.equal(sum, lg.history[0].scores[0] + lg.history[1].scores[0]);
+  assert.ok(Object.values(totals).every(item => item.games === 2 && item.avg === Math.round((item.total / 2) * 10) / 10));
+  while (lg.round < F.ROUNDS) F.playRound(lg);
+  assert.deepEqual(F.upcomingFixtures(lg), []);
+  // Legacy round entries without playerPoints do not crash aggregation
+  lg.history.push({ round: 11, scores: [0, 0, 0, 0, 0, 0], results: [] });
+  assert.equal(Object.values(F.seasonTotals(lg)).reduce((acc, item) => acc + item.total, 0),
+    lg.history.slice(0, F.ROUNDS).reduce((acc, h) => acc + h.scores[0], 0));
+});

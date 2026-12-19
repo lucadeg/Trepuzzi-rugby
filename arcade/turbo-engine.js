@@ -55,21 +55,41 @@
     var g = gain(a, d, youAtt ? boostYou : boostCpu);
     if (!youAtt && boostYou) g = BASE[a.kind][d.kind] >= 0 ? Math.round(g / 1.5 * 10) / 10 : Math.round(g * 1.5 * 10) / 10; // difesa potenziata
     st.seen[youAtt ? 'atk' : 'def'][cY.kind]++; // abitudini del giocatore, usate dalla CPU
-    var ev = { turn: st.turn + 1, attacker: att, atk: a.kind, def: d.kind, gain: g, cardYou: cY.kind, cardCpu: cC.kind, text: '', points: 0 };
+    var ev = { turn: st.turn + 1, attacker: att, atk: a.kind, def: d.kind, gain: g, cardYou: cY.kind, cardCpu: cC.kind, boostYou: boostYou, boostCpu: boostCpu, text: '', points: 0, kind: 'gain' };
     refill(st, 'you', roleYou, idx); refill(st, 'cpu', roleCpu, iCpu);
     st.turn++; st.phase++; st.pos += g;
     if (st.pos >= 100) {
-      var conv = st.r() < 0.7; st.score[att] += 5 + (conv ? 2 : 0); ev.points = 5 + (conv ? 2 : 0);
+      var conv = st.r() < 0.7; st.score[att] += 5 + (conv ? 2 : 0); ev.points = 5 + (conv ? 2 : 0); ev.kind = 'try'; ev.converted = conv;
       ev.text = 'Meta! ' + (conv ? '+7 con trasformazione' : '+5, trasformazione sbagliata'); st.possession = def; st.pos = 50; st.phase = 0;
     } else if (g < 0) {
+      ev.kind = 'turnover';
       ev.text = 'Palla persa: ' + DEF[d.kind] + ' ferma ' + ATT[a.kind]; st.possession = def; st.pos = Math.min(70, 50 + Math.round(-g)); st.phase = 0;
     } else if (st.phase >= PHASES) {
-      if (st.pos >= 70 && st.r() < 0.6) { st.score[att] += 3; ev.points = 3; ev.text = 'Calcio piazzato dalla linea dei 22: +3'; }
-      else ev.text = 'Calcio di liberazione: possesso agli avversari';
+      if (st.pos >= 70 && st.r() < 0.6) { st.score[att] += 3; ev.points = 3; ev.kind = 'penalty'; ev.text = 'Calcio piazzato dalla linea dei 22: +3'; }
+      else { ev.kind = 'kick'; ev.text = 'Calcio di liberazione: possesso agli avversari'; }
       st.possession = def; st.pos = ev.points ? 50 : 40; st.phase = 0;
     } else ev.text = ATT[a.kind] + ' contro ' + DEF[d.kind] + ': +' + g + ' metri di campo';
     if (st.turn >= st.maxTurns) { st.over = true; ev.text += ' · Fischio finale'; }
     st.log.push(ev); return ev;
+  }
+  function stats(st) {
+    var s = { tries: 0, conversions: 0, penalties: 0, cpuTries: 0, cpuPenalties: 0, turnoversWon: 0, turnoversLost: 0, boostsUsed: 0, attackTurns: 0, defenseTurns: 0, bestGain: 0 };
+    (st.log || []).forEach(function (ev) {
+      if (ev.boostYou) s.boostsUsed++;
+      if (ev.attacker === 'you') {
+        s.attackTurns++;
+        if (ev.gain > s.bestGain) s.bestGain = ev.gain;
+        if (ev.kind === 'try') { s.tries++; if (ev.converted) s.conversions++; }
+        else if (ev.kind === 'penalty') s.penalties++;
+        else if (ev.kind === 'turnover') s.turnoversLost++;
+      } else {
+        s.defenseTurns++;
+        if (ev.kind === 'try') s.cpuTries++;
+        else if (ev.kind === 'penalty') s.cpuPenalties++;
+        else if (ev.kind === 'turnover') s.turnoversWon++;
+      }
+    });
+    return s;
   }
   function winner(st) { return st.score.you > st.score.cpu ? 'you' : st.score.you < st.score.cpu ? 'cpu' : 'draw'; }
   // Rebuild the RNG, deck and score from decisions, never from a saved scoreboard.
@@ -85,6 +105,6 @@
     }
     return match;
   }
-  var api = { replay, newMatch: newMatch, play: play, winner: winner, gain: gain, ATT: ATT, DEF: DEF, BASE: BASE, LEVELS: Object.keys(LEVEL), rng: rng };
+  var api = { replay, stats, newMatch: newMatch, play: play, winner: winner, gain: gain, ATT: ATT, DEF: DEF, BASE: BASE, LEVELS: Object.keys(LEVEL), rng: rng };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.TurboEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

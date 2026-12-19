@@ -260,3 +260,48 @@ test('play continues when the browser disallows persistent storage', async ({ pa
   await expect(page.locator('#turn')).toHaveText('Turno 2/18');
   await expect(page.locator('#storage-note')).toBeVisible();
 });
+
+test('Match Center simulates Serie B and Six Nations matches and launches Turbo with context', async ({ page }) => {
+  await open(page, 'arcade/live/');
+  await fits(page);
+  await expect(page.locator('#match-list .match-card').first()).toBeVisible();
+  await page.locator('#sel-speed').selectOption('0');
+  await page.locator('#btn-sim').tap();
+  await expect(page.locator('#live-clock')).toContainText('80');
+  await expect(page.locator('#live-stats table')).toBeVisible();
+  await expect(page.locator('#history-panel')).toBeVisible();
+  await button(page, 'Sei Nazioni').tap();
+  await expect(page.locator('#match-list')).toContainText('Italia vs Francia');
+  await page.locator('#match-list .match-card').first().getByRole('link', { name: 'Gioca in Turbo' }).tap();
+  await expect(page.locator('#match-ctx')).toContainText('ITA vs FRA');
+  await button(page, 'Calcio d’inizio').tap();
+  await expect(page.locator('#sy')).toContainText('ITA');
+  await expect(page.locator('#sc')).toContainText('FRA');
+});
+
+test('public live feed renders live matches and launches Turbo safely', async ({ page }) => {
+  await page.route('https://site.api.espn.com/**', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      leagues: [{ name: 'United Rugby Championship' }],
+      events: [{
+        id: '9001',
+        date: '2026-12-19T13:00Z',
+        status: { displayClock: "35'", type: { state: 'in', shortDetail: "35'" } },
+        competitions: [{
+          venue: { fullName: 'Stadio Monigo' },
+          competitors: [
+            { homeAway: 'home', score: '14', team: { id: '1', displayName: 'Benetton', abbreviation: 'BEN' } },
+            { homeAway: 'away', score: '10', team: { id: '2', displayName: 'Zebre', abbreviation: 'ZEB' } }
+          ]
+        }]
+      }]
+    })
+  }));
+  await open(page, 'arcade/live/');
+  await expect(page.locator('#pl-list')).toContainText('Benetton 14–10 Zebre');
+  await expect(page.locator('#pl-list .live-now').first()).toContainText('LIVE');
+  await page.locator('#pl-list .match-card').first().getByRole('link', { name: 'Gioca in Turbo' }).tap();
+  await expect(page.locator('#match-ctx')).toContainText('BEN vs ZEB');
+});

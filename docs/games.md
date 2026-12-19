@@ -50,7 +50,8 @@ Accesso: **10 partite gratuite al mese** per tutti dal lancio delle sfide online
 Versioni **semplificate** per giocare subito. Non usano account né server e non alimentano classifiche o leghe.
 
 - **Turbo Arcade** (`arcade/turbo/`, motore `arcade/turbo-engine.js`): duello a carte contro la CPU, 18 turni; tattiche d'attacco (Pick & Go, Ampiezza, Calcio tattico) contro difese (Muro, Pressione, Copertura); 2 boost; 3 difficoltà, con la CPU che impara dalle tue scelte. Record in `localStorage` (`trepuzzi.turbo.v1`). Le decisioni in `trepuzzi.turbo.match.v1` permettono di riprendere la stessa mano dopo una ricarica.
-- **Fantasy Arcade** (`arcade/fantasy/`, motore `arcade/fantasy-engine.js`): rosa da 15 con 200 crediti virtuali, capitano, stagione di 10 giornate contro 5 squadre CPU, 2 trasferimenti per giornata. **50 giocatori fittizi**. Stato in `localStorage` (`trepuzzi.fantasy.v1`).
+- **Fantasy Arcade** (`arcade/fantasy/`, motore `arcade/fantasy-engine.js`): rosa da 15 con 200 crediti virtuali, capitano, stagione di 10 giornate contro 5 squadre CPU, 2 trasferimenti per giornata, storico giornate, medie/totali stagionali e MVP. **50 giocatori fittizi**. Stato in `localStorage` (`trepuzzi.fantasy.v1`).
+- **Match Center & Simulatore Tornei** (`arcade/live/`, motore `arcade/matches-catalog.js`): simulazione deterministica di 80 minuti (cronaca live, statistiche, storico locale `trepuzzi.sim.history.v1`) per **Serie B Girone 6** (club e risultati registrati da `fixtures-2026-27.json`), **Serie A Elite**, **Sei Nazioni** e **tornei internazionali**. Lancio diretto di qualsiasi sfida in Turbo Arcade.
 - Test dei motori con `node --test arcade/*.test.mjs` e dei percorsi nel browser con `npm run test:games`.
 
 ### Sfide tra amici

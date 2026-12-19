@@ -3,7 +3,7 @@
   var F = window.FantasyEngine, app = document.getElementById('app'), KEY = 'trepuzzi.fantasy.v1';
   const friendly = window.ArcadeFriendly;
   const emptyDraft = () => ({ ids: [], captain: '', name: 'La tua squadra' });
-  const S = { draft: emptyDraft(), league: null, view: 'giornata', filter: 'ALL', swap: null };
+  const S = { draft: emptyDraft(), league: null, view: 'giornata', filter: 'ALL', swap: null, roundView: null };
   function notice(message) {
     const note = document.getElementById('storage-note');
     note.textContent = message;
@@ -31,8 +31,9 @@
   function btn(text, cls, fn, dis, label) { var b = el('button', { type: 'button', 'class': 'btn ' + (cls || ''), text: text }); if (Object.hasOwn(labels, text)) b.dataset.i18n = labels[text]; if (dis) b.disabled = true; if (label) b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
   function say(t) { var s = document.getElementById('fmsg'); if (s) s.textContent = t; }
   function draw(focusId) { app.replaceChildren(); (S.league ? season : build)(); if (focusId) { var f = document.getElementById(focusId); if (f) f.focus(); } }
-  function playerLi(p, extra, sel, last) {
-    var li = el('li', { 'class': sel ? 'sel' : '' }, [el('strong', { text: p.name }), el('div', { 'class': 'note', text: F.POS[p.pos] + ' · valore ' + p.rating + ' · ' + p.price + ' cr' + (last != null ? ' · ultima giornata ' + last + ' pt' : '') })]);
+  function playerLi(p, extra, sel, last, tot) {
+    var stat = (last != null ? ' · ultima ' + last + ' pt' : '') + (tot ? ' · media ' + tot.avg.toFixed(1).replace('.', ',') + ' (' + tot.total + ' tot)' : '');
+    var li = el('li', { 'class': sel ? 'sel' : '' }, [el('strong', { text: p.name }), el('div', { 'class': 'note', text: F.POS[p.pos] + ' · valore ' + p.rating + ' · ' + p.price + ' cr' + stat })]);
     var row = el('div', { 'class': 'row' }, extra); li.appendChild(row); return li;
   }
 
@@ -54,6 +55,7 @@
       return;
     }
     S.view = 'giornata';
+    S.roundView = null;
     save();
     draw('vt');
   }
@@ -108,7 +110,15 @@
       const can = F.canComplete([...ids, p.id]);
       ul.appendChild(playerLi(p, [btn('Aggiungi', 'go', function () { d.ids.push(p.id); save(); draw(d.ids.length === 15 ? 'cap' : 'pf'); }, !can, 'Aggiungi ' + p.name)]));
     });
-    app.appendChild(el('section', { 'class': 'panel', 'aria-labelledby': 'mk' }, [el('h3', { id: 'mk', tabindex: '-1', text: 'Mercato' }), el('p', { 'class': 'note', text: 'Puoi scegliere solo chi lascia abbastanza crediti per completare tutti i ruoli.' }), el('div', { 'class': 'row' }, [el('label', { 'for': 'pf', text: 'Ruolo' }), sel]), ul]));
+    app.appendChild(el('section', { 'class': 'panel', 'aria-labelledby': 'mk' }, [
+      el('div', { 'class': 'row', style: 'justify-content:space-between' }, [
+        el('h3', { id: 'mk', tabindex: '-1', text: 'Mercato' }),
+        el('span', { 'class': 'tag', text: ids.length + '/15 · ' + left + ' cr rimasti' })
+      ]),
+      el('p', { 'class': 'note', text: 'Puoi scegliere solo chi lascia abbastanza crediti per completare tutti i ruoli.' }),
+      el('div', { 'class': 'row' }, [el('label', { 'for': 'pf', text: 'Ruolo' }), sel]),
+      ul
+    ]));
   }
 
   function season() {
@@ -118,6 +128,11 @@
     const roster = me.ids.map(id => id.slice(1)).join('-');
     const code = ['f1', lg.seed, roster, me.captain.slice(1)].join('.');
     app.firstChild.appendChild(friendly.share(code, 'Chi apre il link affronta la tua formazione attuale nelle giornate 1 e 6. Il link include la rosa e il capitano, senza il nome della squadra.'));
+    app.firstChild.appendChild(el('p', { 'class': 'note' }, [
+      'Vuoi simulare una partita reale di Serie B, Serie A Elite o Sei Nazioni? ',
+      el('a', { href: '../live/', text: 'Apri il Match Center Live' }),
+      '.'
+    ]));
     if (S.view === 'classifica') return table(st);
     if (S.view === 'giornata') return round(lg, over, st, pos);
     squad(lg);
@@ -127,12 +142,12 @@
     return last?.playerPoints || {};
   }
   function squad(lg) {
-    var me = lg.teams[0], scored = lastPoints(lg), ul = el('ul', { 'class': 'pl', role: 'list' });
+    var me = lg.teams[0], scored = lastPoints(lg), totals = F.seasonTotals(lg), ul = el('ul', { 'class': 'pl', role: 'list' });
     me.ids.map(F.byId).sort(function (a, b) { return Object.keys(F.POS).indexOf(a.pos) - Object.keys(F.POS).indexOf(b.pos); }).forEach(function (p) {
       var isCap = me.captain === p.id, row = [];
       if (!isCap && lg.round < F.ROUNDS) row.push(btn('Nomina capitano', 'alt', function () { me.captain = p.id; save(); draw('vt'); }, false, 'Nomina capitano ' + p.name));
       row.push(btn(S.swap === p.id ? 'Annulla' : 'Sostituisci', 'alt', function () { S.swap = S.swap === p.id ? null : p.id; draw(S.swap ? 'sw' : 'vt'); }, lg.round >= F.ROUNDS || lg.transfers <= 0, (S.swap === p.id ? 'Annulla sostituzione di ' : 'Sostituisci ') + p.name));
-      var li = playerLi(p, row, S.swap === p.id, scored[p.id]); if (isCap) li.firstChild.appendChild(el('span', { 'class': 'tag', text: ' CAPITANO' })); ul.appendChild(li);
+      var li = playerLi(p, row, S.swap === p.id, scored[p.id], totals[p.id]); if (isCap) li.firstChild.appendChild(el('span', { 'class': 'tag', text: ' CAPITANO' })); ul.appendChild(li);
     });
     app.appendChild(el('section', { 'class': 'panel', 'aria-label': 'Rosa' }, [el('p', { 'class': 'note', text: 'Crediti spesi ' + F.cost(me.ids) + '/' + F.BUDGET + '. Max ' + 2 + ' trasferimenti a giornata, solo allo stesso ruolo.' }), el('p', { id: 'fmsg', role: 'status', 'aria-live': 'polite' }), ul]));
     if (S.swap) {
@@ -146,14 +161,38 @@
   }
   function round(lg, over, st, pos) {
     var box = el('section', { 'class': 'panel', 'aria-label': 'Giornata' });
-    if (!over) box.appendChild(el('div', { 'class': 'row' }, [btn('Gioca la giornata ' + (lg.round + 1), 'go', function () { F.playRound(lg); save(); S.view = 'giornata'; draw('vt'); })]));
-    else { box.appendChild(el('p', { text: pos === 1 ? 'Campione! Hai vinto la stagione.' : 'Stagione conclusa al ' + pos + '° posto. Riprova con una rosa diversa.' })); box.appendChild(el('div', { 'class': 'row' }, [btn('Nuova stagione', 'go', function () { if (!confirm('Iniziare una nuova stagione? La stagione attuale verrà cancellata.')) return; S.league = null; S.draft = { ids: [], captain: '', name: S.draft.name }; S.filter = 'ALL'; save(); draw('bt'); })])); }
-    var h = lg.history[lg.history.length - 1];
+    if (!over) {
+      var nextFix = F.upcomingFixtures(lg).find(function (m) { return m[0] === 0 || m[1] === 0; });
+      if (nextFix) {
+        var opp = nextFix[0] === 0 ? lg.teams[nextFix[1]].name : lg.teams[nextFix[0]].name;
+        var home = nextFix[0] === 0 ? 'in casa' : 'in trasferta';
+        box.appendChild(el('p', { 'class': 'note', text: 'Prossima sfida (giornata ' + (lg.round + 1) + '): vs ' + opp + ' (' + home + ').' }));
+      }
+      box.appendChild(el('div', { 'class': 'row' }, [btn('Gioca la giornata ' + (lg.round + 1), 'go', function () { F.playRound(lg); S.roundView = lg.history.length - 1; save(); S.view = 'giornata'; draw('vt'); })]));
+    } else {
+      box.appendChild(el('p', { text: pos === 1 ? 'Campione! Hai vinto la stagione.' : 'Stagione conclusa al ' + pos + '° posto. Riprova con una rosa diversa.' }));
+      var totals = F.seasonTotals(lg);
+      var mvp = Object.entries(totals).map(function (pair) { return { p: F.byId(pair[0]), s: pair[1] }; })
+        .filter(function (x) { return x.p; }).sort(function (a, b) { return b.s.total - a.s.total; })[0];
+      if (mvp) box.appendChild(el('p', { 'class': 'note', text: 'MVP della stagione: ' + mvp.p.name + ' (' + mvp.s.total + ' pt in ' + mvp.s.games + ' giornate).' }));
+      box.appendChild(el('div', { 'class': 'row' }, [btn('Nuova stagione', 'go', function () { if (!confirm('Iniziare una nuova stagione? La stagione attuale verrà cancellata.')) return; S.league = null; S.draft = { ids: [], captain: '', name: S.draft.name }; S.filter = 'ALL'; S.roundView = null; save(); draw('bt'); })]));
+    }
+    var idx = (S.roundView != null && S.roundView >= 0 && S.roundView < lg.history.length) ? S.roundView : lg.history.length - 1;
+    var h = lg.history[idx];
     if (h) {
+      if (lg.history.length > 1) {
+        var rsel = el('select', { id: 'rpick', 'aria-label': 'Scegli giornata' }, lg.history.map(function (item, i) {
+          return el('option', { value: String(i), text: 'Giornata ' + item.round });
+        }));
+        rsel.value = String(idx);
+        rsel.addEventListener('change', function () { S.roundView = Number(rsel.value); draw('rpick'); });
+        box.appendChild(el('div', { 'class': 'row' }, [el('label', { 'for': 'rpick', text: 'Storico' }), rsel]));
+      }
       var tb = el('table', {}, [el('caption', { 'class': 'note', text: 'Risultati della giornata ' + h.round + ' (punti fantasy)' }), el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: 'Casa' }), el('th', { scope: 'col', text: 'Punti' }), el('th', { scope: 'col', text: 'Ospite' }), el('th', { scope: 'col', text: 'Punti' })])])]);
       var body = el('tbody'); h.results.forEach(function (m) { body.appendChild(el('tr', { 'class': (m.a === 0 || m.b === 0) ? 'me' : '' }, [el('td', { text: lg.teams[m.a].name }), el('td', { text: String(m.sa) }), el('td', { text: lg.teams[m.b].name }), el('td', { text: String(m.sb) })])); });
       tb.appendChild(body); box.appendChild(tableRegion(tb, 'Risultati'));
-      const top = Object.entries(lastPoints(lg)).map(([id, v]) => ({ p: F.byId(id), v }))
+      const pts = h.playerPoints || {};
+      const top = Object.entries(pts).map(([id, v]) => ({ p: F.byId(id), v }))
         .filter(item => item.p && Number.isSafeInteger(item.v)).sort((a, b) => b.v - a.v).slice(0, 3);
       if (top.length) box.appendChild(el('p', { text: 'I tuoi migliori: ' + top.map(t => t.p.name + ' (' + t.v + ')').join(', ') + '.' }));
     } else box.appendChild(el('p', { 'class': 'note', text: 'Nessuna giornata ancora giocata. Prima di partire puoi fare fino a 2 trasferimenti dalla scheda Rosa.' }));

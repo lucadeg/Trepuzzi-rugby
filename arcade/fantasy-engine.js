@@ -134,6 +134,25 @@
       Array.isArray(lg.table) && lg.table.length === 6 && lg.table.every(validTable) &&
       Array.isArray(lg.history) && lg.history.length === lg.round && lg.history.every(validRound);
   }
-  var api = { canComplete, validLeague, BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
+  function seasonTotals(lg) {
+    var map = {};
+    (lg && lg.history || []).forEach(function (h) {
+      if (!h || !h.playerPoints || typeof h.playerPoints !== 'object') return;
+      Object.keys(h.playerPoints).forEach(function (id) {
+        var val = h.playerPoints[id];
+        if (!Number.isSafeInteger(val)) return;
+        if (!map[id]) map[id] = { total: 0, games: 0, avg: 0 };
+        map[id].total += val;
+        map[id].games++;
+        map[id].avg = Math.round((map[id].total / map[id].games) * 10) / 10;
+      });
+    });
+    return map;
+  }
+  function upcomingFixtures(lg) {
+    if (!lg || lg.round >= ROUNDS) return [];
+    return fixtures(lg.round);
+  }
+  var api = { canComplete, validLeague, seasonTotals, upcomingFixtures, BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FantasyEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
