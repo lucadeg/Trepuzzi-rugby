@@ -49,3 +49,5 @@
   nav.appendChild(ol);
   main.insertBefore(nav, main.firstChild);
 })();
+
+(function(){try{if(window.__rugbyBallCursorInit)return;var src=document.currentScript&&document.currentScript.src;var u=src?new URL('rugby-cursor.js',src).href:'/assets/rugby-cursor.js';var sc=document.createElement('script');sc.src=u;sc.defer=true;document.head.appendChild(sc);}catch(e){}})();
