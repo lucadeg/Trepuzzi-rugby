@@ -60,7 +60,7 @@ dialog{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto
 }
 .rugby-spin-cursor.is-visible { opacity: 1; }
 .rugby-spin-cursor.is-text { opacity: 0.22; }
-.rugby-spin-cursor.is-hover .rb-body { fill: #bd232e; stroke: #ffda35; }
+.rugby-spin-cursor.is-hover .rb-outline { stroke: #ffda35; stroke-width: 1.8; }
 @media (pointer: coarse) {
   .rugby-spin-cursor { display: none !important; }
 }
