@@ -22,6 +22,7 @@ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE v_module text; v_session public.academy_account_sessions_v3%ROWTYPE; v_snapshot jsonb; v_public jsonb;
 BEGIN
  IF p_user IS NULL OR p_level IS NULL OR p_level NOT BETWEEN 1 AND 5 THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ PERFORM pg_catalog.set_config('treputium.academy_user',p_user::text,true);
  v_module := 'wr-xv-account-500-v1-l'||p_level::text;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user::text,0));
  IF NOT EXISTS(SELECT 1 FROM public.academy_modules WHERE id=v_module AND active AND rules_version='wr-xv-account-500-v1') THEN RAISE EXCEPTION 'catalogue_unavailable'; END IF;
@@ -58,6 +59,7 @@ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE v_session public.academy_account_sessions_v3%ROWTYPE; v_attempt public.academy_attempts%ROWTYPE; v_score integer;
 BEGIN
  IF p_user IS NULL OR p_session IS NULL OR p_answers IS NULL OR pg_catalog.jsonb_typeof(p_answers)<>'array' THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ PERFORM pg_catalog.set_config('treputium.academy_user',p_user::text,true);
  IF pg_catalog.jsonb_array_length(p_answers)<>20 THEN RAISE EXCEPTION 'invalid_answers'; END IF;
  IF EXISTS(SELECT 1 FROM pg_catalog.jsonb_array_elements(p_answers) a(v) WHERE pg_catalog.jsonb_typeof(a.v)<>'number' OR a.v::text NOT IN ('0','1','2','3')) THEN RAISE EXCEPTION 'invalid_answers'; END IF;
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_user::text,0));
@@ -86,6 +88,7 @@ LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $$
 DECLARE v_levels jsonb;
 BEGIN
  IF p_user IS NULL THEN RAISE EXCEPTION 'invalid_request'; END IF;
+ PERFORM pg_catalog.set_config('treputium.academy_user',p_user::text,true);
  WITH latest AS (
   SELECT DISTINCT ON (s.module_id,q.item->>'id') s.module_id,q.item->>'id' AS question_id,
     (q.item->>'correct')::integer=(a.item::text)::integer AS correct

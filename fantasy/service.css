@@ -1,0 +1,91 @@
+/* Loaded only on pages served by the account runtime under its strict CSP. */
+@import url("../assets/rugby-cursor.css");
+[hidden] { display: none !important; }
+.crumbs { padding: .8rem clamp(1rem, 5vw, 4rem); font-size: .9rem; }
+.crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .6rem; padding: 0; margin: 0; }
+.crumbs li + li::before { content: "/"; margin-inline-end: .6rem; color: #b7c3d6; }
+.crumbs a { display: inline-flex; min-height: 24px; padding: 0; background: none; text-underline-offset: .2em; }
+.crumbs [aria-current] { font-weight: 700; }
+main, #workspace, #content, #content > *, form, fieldset { min-width: 0; overflow-wrap: anywhere; }
+input, select, textarea, button { max-width: 100%; }
+
+.account {
+  --ink: #101c30;
+  --gold: #ffda35;
+  background: var(--ink);
+  min-height: 100svh;
+  color: #fff;
+  border-top: 4px solid #bd232e;
+}
+.account header, .account main {
+  width: min(100% - 2.5rem, 85rem);
+  margin-inline: auto;
+}
+.account header {
+  align-items: center;
+  padding: .9rem 0;
+  border-bottom: 1px solid #3c485b;
+}
+.account header a {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 44px;
+  color: var(--gold);
+  font-weight: 700;
+  text-underline-offset: .3em;
+}
+.account header .club { text-decoration: none; color: white; }
+.account .club img { object-fit: contain; }
+.account main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(21rem, 27rem);
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  min-height: calc(100svh - 6rem);
+  padding-block: 3rem;
+}
+.account picture img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+.account #workspace { padding: 0; margin: 0; background: none; }
+.account h1 {
+  max-width: none;
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+  margin: 0 0 1.3rem;
+}
+#account-status { color: #ffea98; margin-block: 0 1rem; }
+#account-status:empty { margin: 0; }
+#public-auth, #account-tools, #account-tools nav { display: grid; gap: 1rem; }
+#public-auth label { display: block; font-weight: 600; }
+#public-auth input:not([type="checkbox"]) {
+  font: inherit;
+  width: 100%;
+  min-height: 48px;
+  padding: .7rem .9rem;
+  margin-top: .3rem;
+  color: white;
+  background: #192b47;
+  border: 1px solid #8795ae;
+  border-radius: .35rem;
+  caret-color: var(--gold);
+}
+#public-auth input:user-invalid { border-color: #ff998a; }
+#public-auth small { color: #d6deed; }
+#consent { display: flex; align-items: center; gap: .7rem; }
+#consent input { flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: var(--gold); }
+#consent a { text-underline-offset: .18em; font-weight: 400; }
+.account button, #account-tools a { min-height: 48px; border-radius: .35rem; padding: .75rem 1rem; }
+.account button:not(:disabled):hover { background: #ffe978; }
+.account button.secondary { background: none; color: white; border: 1px solid #8795ae; }
+.account button.secondary:not(:disabled):hover, #account-tools a:hover { background: #2a4264; }
+#account-tools nav { gap: .6rem; padding: 0; }
+#account-tools a { background: #203657; text-decoration: none; font-weight: 700; }
+@media (max-width: 54rem) {
+  .account main { grid-template-columns: 1fr; gap: 1.5rem; min-height: auto; padding-block: 1.25rem 3rem; max-width: 29rem; }
+  .account header { padding-block: .6rem; gap: .5rem; }
+  .account .club img { width: 30px; height: 40px; }
+  .account h1 { margin-bottom: 1rem; }
+}

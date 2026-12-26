@@ -1,9 +1,6 @@
-# Stack di produzione: Caddy (HTTPS + sito statico) davanti al servizio di gioco.
-# Il database NON e' qui: usa Postgres/Supabase (DATABASE_URL in .env).
-#   1) node scripts/build-pages.mjs deploy/site-dist       (sito statico)
-#   2) cp deploy/.env.example deploy/.env  e compila i valori
-#   3) docker compose -f deploy/docker-compose.yml run --rm game node backend/migrate.mjs
-#   4) docker compose -f deploy/docker-compose.yml up -d
+# Same-origin game service and static build. For isolated staging follow docs/game-server.md.
+# Run migrations separately using the migration identity, then start with a runtime login.
+# Keep the existing public Arcade hostname and GitHub Pages deployment unchanged.
 services:
   game:
     build: { context: .., dockerfile: Dockerfile }

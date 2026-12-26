@@ -17,7 +17,10 @@
     plFilter: 'all',
     plMatches: [],
     plTimer: null,
-    customMatch: null,
+    pair: null,
+    finished: false,
+    visibleMatches: 18,
+    fetching: false,
     lineups: {}
   };
 
@@ -53,6 +56,7 @@
   function saveHistory(entry) {
     try {
       var list = readHistory();
+      if (list.some(item => item.replay === entry.replay)) return;
       list.unshift(entry);
       localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 12)));
     } catch {
@@ -72,6 +76,10 @@
         el('strong', { text: item.home + ' ' + item.hs + '–' + item.as + ' ' + item.away }),
         ' · ' + (item.comp || 'Sfida libera') + ' (Simulazione)'
       ]);
+      if (parseReplay(item.replay)) {
+        li.appendChild(el('button', { type:'button', 'class':'btn alt', 'data-i18n':'games.replay',
+          text:'Replay', onclick:() => openReplay(item.replay) }));
+      }
       ul.appendChild(li);
     });
   }
@@ -81,12 +89,12 @@
     return c ? c.shortName : 'Sfida libera';
   }
 
-  function turboHref(home, away, compId) {
+  function turboHref(home, away, compId, title) {
     var lvl = C.suggestedDifficulty(home, away);
     var params = new URLSearchParams({
       home: home.short,
       away: away.short,
-      comp: compName(compId),
+      comp: title || compName(compId),
       lvl: lvl
     });
     return '../turbo/?' + params.toString();
@@ -146,13 +154,16 @@
       err.textContent = 'Seleziona due squadre diverse.';
       err.hidden = false;
       $('btn-sim').disabled = true;
+      $('btn-turbo').hidden = true;
+      $('lineups-panel').hidden = true;
       $('matchup-info').textContent = '';
       return;
     }
     err.hidden = true;
     $('btn-sim').disabled = false;
+    $('btn-turbo').hidden = false;
     var lvl = C.suggestedDifficulty(home, away);
-    var compId = home.comp === away.comp ? home.comp : state.comp;
+    var compId = home.comp === away.comp ? home.comp : null;
     $('matchup-info').textContent =
       home.short + ' (mischia ' + home.pack + ', trequarti ' + home.backs + ', difesa ' + home.defense + ') vs ' +
       away.short + ' (mischia ' + away.pack + ', trequarti ' + away.backs + ', difesa ' + away.defense + ') · ' +
@@ -264,10 +275,77 @@
     wrap.appendChild(el('div', { 'class': 'table-scroll', role: 'region', 'aria-label': 'Statistiche finali', tabindex: '0' }, [tb]));
   }
 
+  // External fixtures use the same neutral ratings on both sides. Store just the
+  // public names and feed ID, so a replay needs neither a live feed nor a score.
+  function feedPair(feedId, home, away) {
+    const feed = LF?.feedById(feedId);
+    if (!feed) return null;
+    const valid = (value, limit) => typeof value === 'string' && value.trim().length &&
+      value.length <= limit && !/[<>\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(value);
+    function side(team, id) {
+      if (!valid(team?.name, 50) || !valid(team?.short,14)) return null;
+      return { id, comp:'major', name:team.name, short:team.short, pack:84, backs:84,
+        defense:83, kicking:82, discipline:79, color:id === 'feed-home' ? '#b3202b' : '#1b4f8a' };
+    }
+    const a = side(home,'feed-home'), b = side(away,'feed-away');
+    return a && b && a.name !== b.name ? {home:a, away:b, feedId, title:feed.short} : null;
+  }
+
+  function replayKey(pair, seed) {
+    const {home,away,feedId} = pair;
+    if (!feedId) return '#sim=' + home.id + '.' + away.id + '.' + seed;
+    return '#fixture1=' + encodeURIComponent(JSON.stringify([
+      seed,feedId,home.name,home.short,away.name,away.short
+    ]));
+  }
+  function parseReplay(fragment) {
+    if (typeof fragment !== 'string' || fragment.length > 2000) return null;
+    let seed, pair;
+    const ids = /^#sim=([a-z0-9-]+)\.([a-z0-9-]+)\.(\d{1,10})$/.exec(fragment);
+    if (ids) {
+      const home = C.teamById(ids[1]), away = C.teamById(ids[2]);
+      if (home && away && home.id !== away.id) pair = {home,away};
+      seed = Number(ids[3]);
+    } else if (fragment.startsWith('#fixture1=')) {
+      try {
+        const data = JSON.parse(decodeURIComponent(fragment.slice('#fixture1='.length)));
+        if (!Array.isArray(data) || data.length !== 6) return null;
+        seed = data[0];
+        pair = feedPair(data[1], {name:data[2], short:data[3]}, {name:data[4], short:data[5]});
+      } catch { return null; }
+    }
+    return pair && Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? {pair,seed} : null;
+  }
+
+  function openReplay(fragment) {
+    const parsed = parseReplay(fragment);
+    if (!parsed) return false;
+    const {pair,seed} = parsed;
+    if (!pair.feedId) {
+      selectPair(pair.home,pair.away);
+    }
+    $('sel-speed').value = '0';
+    startSimulation(seed,pair);
+    return true;
+  }
+  function selectPair(home,away) {
+    if (!home || !away || home.id === away.id) return;
+    state.homeId = home.id;
+    state.awayId = away.id;
+    if (home.comp === away.comp && home.comp !== state.comp) {
+      state.comp = home.comp;
+      renderTabs();
+      renderMatches();
+    }
+    updateSelectors();
+  }
+
   function finishSimulation() {
     stopTimer();
     var sim = state.sim;
-    if (!sim) return;
+    if (!sim || state.finished) return;
+    state.finished = true;
+    $('btn-pause').textContent = 'Pausa';
     $('live-clock').textContent = '80’ / 80’ · Finale';
     $('live-fill').style.width = '100%';
     $('live-meter').setAttribute('aria-label', 'Partita conclusa: 80 minuti su 80');
@@ -277,7 +355,7 @@
     $('btn-skip').disabled = true;
     renderStats(sim);
     var shareUrl = new URL('./', location.href);
-    shareUrl.hash = 'sim=' + sim.home.id + '.' + sim.away.id + '.' + sim.seed;
+    shareUrl.hash = replayKey(state.pair, sim.seed);
     var shareBox = el('div', { 'class': 'row' }, [
       el('input', { type: 'url', readonly: 'readonly', 'aria-label': 'Link simulazione', value: shareUrl.href, style: 'flex:1;min-width:12rem;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.5rem;padding:.5rem .7rem;min-height:44px' }),
       el('button', {
@@ -298,7 +376,8 @@
       away: sim.away.short,
       hs: sim.score.home,
       as: sim.score.away,
-      comp: compName(state.comp),
+      comp: state.pair.title,
+      replay: shareUrl.hash,
       at: new Date().toISOString()
     });
     renderHistory();
@@ -338,6 +417,9 @@
       ? (forcedSeed >>> 0)
       : ((Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0);
     var sim = C.simulateMatch(home, away, seed);
+    state.pair = { home, away, feedId:overrideTeams?.feedId,
+      title:overrideTeams?.title || compName(home.comp === away.comp ? home.comp : null) };
+    state.finished = false;
     state.sim = sim;
     state.cursor = 0;
     state.paused = false;
@@ -354,30 +436,41 @@
     $('btn-pause').disabled = false;
     $('btn-pause').textContent = 'Pausa';
     $('btn-skip').disabled = false;
-    $('btn-live-turbo').href = turboHref(home, away, home.comp === away.comp ? home.comp : state.comp);
-
-    var delay = Number($('sel-speed').value);
-    if (delay === 0) {
-      sim.timeline.forEach(appendEvent);
-      state.cursor = sim.timeline.length;
-      finishSimulation();
-    } else {
-      tick();
-      state.timer = setInterval(tick, delay);
-    }
-    $('live-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('btn-live-turbo').href = turboHref(home, away, null, state.pair.title);
+    if (Number($('sel-speed').value)) tick();
+    changeSpeed();
+    $('lt').tabIndex = -1;
+    $('lt').focus({preventScroll:true});
+    $('live-panel').scrollIntoView({
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block:'start'
+    });
   }
 
+  function changeSpeed() {
+    stopTimer();
+    if (!state.sim || state.finished) return;
+    const delay = Number($('sel-speed').value);
+    if (!delay) {
+      while (state.cursor < state.sim.timeline.length) appendEvent(state.sim.timeline[state.cursor++]);
+      finishSimulation();
+    } else if (!state.paused) {
+      state.timer = setInterval(tick, delay);
+    }
+  }
+
+  $('sel-speed').addEventListener('change', changeSpeed);
   $('sel-home').addEventListener('change', function () { state.homeId = this.value; updateMatchupInfo(); });
   $('sel-away').addEventListener('change', function () { state.awayId = this.value; updateMatchupInfo(); });
-  $('btn-sim').addEventListener('click', startSimulation);
-  $('btn-rerun').addEventListener('click', startSimulation);
+  $('btn-sim').addEventListener('click', () => startSimulation());
+  $('btn-rerun').addEventListener('click', () => startSimulation(null, state.pair));
   $('btn-pause').addEventListener('click', function () {
+    if (state.finished) return;
     state.paused = !state.paused;
     this.textContent = state.paused ? 'Riprendi' : 'Pausa';
+    changeSpeed();
   });
   $('btn-skip').addEventListener('click', function () {
-    if (!state.sim) return;
+    if (!state.sim || state.finished) return;
     while (state.cursor < state.sim.timeline.length) appendEvent(state.sim.timeline[state.cursor++]);
     finishSimulation();
   });
@@ -390,8 +483,10 @@
   var qp = new URLSearchParams(location.search);
   var reqComp = qp.get('comp');
   if (reqComp && C.COMPETITIONS.some(function (c) { return c.id === reqComp; })) state.comp = reqComp;
-  var reqHome = C.teamById(qp.get('home')), reqAway = C.teamById(qp.get('away'));
-  if (reqHome && reqAway && reqHome.id !== reqAway.id) { state.homeId = reqHome.id; state.awayId = reqAway.id; }
+  if (reqComp) {
+    const first = C.matchesByCompetition(state.comp)[0];
+    if (first) { state.homeId = first.home; state.awayId = first.away; }
+  }
 
   renderTabs();
   renderMatches();
@@ -399,12 +494,13 @@
   renderHistory();
 
   // Carica tutti i 6 gironi nazionali Serie B (60 squadre) e lo stato delle formazioni ufficiali
-  fetch('../../data/serie-b-gironi.json')
+  const extendedTeams = fetch('../../data/serie-b-gironi.json', {signal:AbortSignal.timeout(8000)})
     .then(function (res) { return res.ok ? res.json() : null; })
     .then(function (data) {
       if (!data || !Array.isArray(data.teams)) return;
       C.registerTeams(data.teams);
       updateSelectors(true);
+      renderHistory();
     })
     .catch(function () { /* fallback silenzioso al Girone 6 integrato */ });
 
@@ -456,6 +552,7 @@
         text: opt.short,
         onclick: function () {
           state.plFilter = opt.id;
+          state.visibleMatches = 18;
           renderPublicTabs();
           renderPublicList();
         }
@@ -474,7 +571,7 @@
       ul.appendChild(el('li', { 'class': 'note', text: 'Nessuna partita disponibile al momento per questo filtro.' }));
       return;
     }
-    filtered.slice(0, 18).forEach(function (m) {
+    filtered.slice(0, state.visibleMatches).forEach(function (m) {
       var badgeCls = m.state === 'in' ? 'tag live-now' : m.state === 'post' ? 'tag official' : 'tag';
       var badgeText = m.state === 'in'
         ? ('LIVE ' + (m.clock || m.statusText))
@@ -496,21 +593,36 @@
             'class': 'btn alt',
             text: 'Simula rivincita',
             onclick: function () {
-              var th = { id: 'live-' + m.id + '-h', comp: 'major', name: m.home.name, short: m.home.short, color: '#b3202b', pack: 84, backs: 84, defense: 83, kicking: 82, discipline: 79 };
-              var ta = { id: 'live-' + m.id + '-a', comp: 'major', name: m.away.name, short: m.away.short, color: '#1b4f8a', pack: 84, backs: 84, defense: 83, kicking: 82, discipline: 79 };
-              startSimulation(null, { home: th, away: ta });
+              const pair = feedPair(m.feedId, m.home, m.away);
+              if (pair) startSimulation(null, pair);
             }
           })
         ])
       ]);
       ul.appendChild(card);
     });
+    if (filtered.length > state.visibleMatches) {
+      ul.appendChild(el('li', {}, [el('button', { type:'button', 'class':'btn alt', 'data-i18n':'games.more',
+        text:'Show more', onclick:() => {
+          const index = state.visibleMatches;
+          state.visibleMatches += 18;
+          renderPublicList();
+          const item = ul.children[index];
+          item.tabIndex = -1;
+          item.focus();
+        }
+      })]));
+    }
   }
 
   function loadPublicLive() {
-    if (!LF || !$('pl-status')) return;
+    if (!LF || !$('pl-status') || state.fetching) return;
+    state.fetching = true;
+    $('btn-pl-refresh').disabled = true;
+    $('pl-status').removeAttribute('data-i18n');
     $('pl-status').textContent = 'Aggiornamento…';
     LF.fetchAll().then(function (res) {
+      if (!res.okCount && state.plMatches.length) throw Error('No current scores');
       state.plMatches = res.matches;
       var hhmm = new Date(res.fetchedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       $('pl-status').textContent = res.okCount > 0
@@ -519,7 +631,14 @@
       renderPublicTabs();
       renderPublicList();
     }).catch(function () {
-      $('pl-status').textContent = 'Feed live non raggiungibile';
+      const status = $('pl-status');
+      if (state.plMatches.length) {
+        const label = el('span', { 'data-i18n':'games.stale', text:'Results may be out of date' });
+        status.replaceChildren(label);
+      } else status.textContent = 'Feed live non raggiungibile';
+    }).finally(() => {
+      state.fetching = false;
+      $('btn-pl-refresh').disabled = false;
     });
   }
 
@@ -529,21 +648,37 @@
   if ($('pl-auto')) {
     $('pl-auto').addEventListener('change', function () {
       if (state.plTimer) { clearInterval(state.plTimer); state.plTimer = null; }
-      if (this.checked) state.plTimer = setInterval(loadPublicLive, 60000);
+      if (this.checked) state.plTimer = setInterval(() => { if (!document.hidden) loadPublicLive(); }, 60000);
     });
   }
   renderPublicTabs();
   loadPublicLive();
 
-  var simMatch = /^#sim=([a-z0-9-]+)\.([a-z0-9-]+)\.(\d{1,10})$/.exec(location.hash);
-  if (simMatch) {
-    var sh = C.teamById(simMatch[1]), sa = C.teamById(simMatch[2]);
-    if (sh && sa && sh.id !== sa.id) {
-      state.homeId = sh.id;
-      state.awayId = sa.id;
-      updateSelectors();
-      $('sel-speed').value = '0';
-      startSimulation(Number(simMatch[3]));
-    }
+  // Give late-loading Serie B clubs one chance to resolve. A delayed request
+  // must never replace a simulation that the player has already started.
+  let selection = 0;
+  for (const id of ['sel-home','sel-away','comp-tabs']) {
+    $(id).addEventListener(id === 'comp-tabs' ? 'click' : 'change', () => selection++);
   }
+  async function restoreMatch() {
+    const fragment = location.hash;
+    const sim = state.sim, choice = selection;
+    if (/^#(?:sim|fixture1)=/.test(fragment)) {
+      if (openReplay(fragment)) return;
+      await extendedTeams;
+      if (fragment !== location.hash || sim !== state.sim || choice !== selection) return;
+      if (!openReplay(fragment)) {
+        const error = $('sim-error');
+        error.hidden = false;
+        error.replaceChildren(el('span', { 'data-i18n':'games.invalid', text:'Replay unavailable' }));
+      }
+      return;
+    }
+    if (!qp.has('home') || !qp.has('away')) return;
+    if (!C.teamById(qp.get('home')) || !C.teamById(qp.get('away'))) await extendedTeams;
+    if (fragment === location.hash && sim === state.sim && choice === selection)
+      selectPair(C.teamById(qp.get('home')),C.teamById(qp.get('away')));
+  }
+  restoreMatch();
+  window.addEventListener('hashchange', restoreMatch);
 })();

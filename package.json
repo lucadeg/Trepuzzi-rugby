@@ -4,6 +4,9 @@
   "scripts": {
     "test": "playwright test tests/accessibility.spec.cjs",
     "test:games": "playwright test tests/games.spec.cjs --workers=1",
+    "test:accounts": "node --test --test-concurrency=1 backend/server.test.mjs backend/server-public-auth.test.mjs backend/migrate.test.mjs backend/game-accounts.integration.test.mjs backend/treputium-public-auth.integration.test.mjs backend/fantasy-http.test.mjs fantasy/public-account.test.mjs",
+    "test:accounts:browser": "node --test tests/game-accounts.browser.mjs",
+    "check:accounts": "node scripts/check-game-staging.mjs",
     "test:academy": "playwright test tests/academy.spec.cjs",
     "test:academy:unit": "node --test fantasy/academy.test.mjs fantasy/academy-practice.test.mjs fantasy/academy-registered.test.mjs backend/fantasy-academy.test.mjs fantasy/academy-visual.test.mjs fantasy/academy-achievements.test.mjs",
     "test:shop": "node --test shop/garments.test.mjs"

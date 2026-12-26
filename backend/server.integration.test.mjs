@@ -14,6 +14,8 @@ import { start } from './server.mjs';
 const admin = process.env.TEST_DATABASE_ADMIN_URL;
 test('servizio di gioco con Postgres reale', { skip: !admin && 'TEST_DATABASE_ADMIN_URL non impostata' }, async () => {
   const name = 'gt_' + randomBytes(4).toString('hex');
+  const loginRole = name + '_app';
+  let createdLogin = false;
   const a = new pg.Client({ connectionString: admin }); await a.connect(); await a.query('create database ' + name);
   const url = new URL(admin); url.pathname = '/' + name;
   const pool = new pg.Pool({ connectionString: url.href }); pool.on('error', () => {}); // ruolo amministratore: solo migrazioni e verifiche
@@ -24,14 +26,17 @@ test('servizio di gioco con Postgres reale', { skip: !admin && 'TEST_DATABASE_AD
   let svc;
   try {
     const c = await pool.connect();
-    const lines = []; assert.ok(await migrate(c, { bootstrap: true, log: (l) => lines.push(l) }) > 50);
-    assert.equal(await migrate(c, { log: () => {} }), 0, 'seconda esecuzione: niente da fare');
-    await c.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())', [uid, 'a@example.com']);
-    await c.query("create role fantasy_app login"); // login con privilegi minimi, come in produzione
-    await c.query('grant fantasy_api, fantasy_draft_worker, service_role to fantasy_app with inherit false, set true');
-    c.release();
+    try {
+      assert.ok(await migrate(c, { bootstrap: true, log: () => {} }) > 50);
+      assert.equal(await migrate(c, { log: () => {} }), 0);
+      await c.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())', [uid, 'a@example.test']);
+      // PostgreSQL roles are cluster-wide. Only touch this run's generated login.
+      await c.query('create role ' + loginRole + ' login noinherit');
+      createdLogin = true;
+      await c.query('grant fantasy_api, fantasy_draft_worker, service_role to ' + loginRole);
+    } finally { c.release(); }
     const env = { PUBLIC_ORIGIN: 'http://127.0.0.1:0', DATABASE_URL: url.href, SUPABASE_URL: 'http://127.0.0.1:' + auth.address().port, SUPABASE_PUBLISHABLE_KEY: 'pubkey', SESSION_SECRET: randomBytes(48).toString('base64'), PORT: '0', DRAFT_WORKER: 'on', TURBO_ENABLED: 'on', TURBO_DATABASE: tmpdir() + '/turbo-' + name + '.db' };
-    const appUrl = new URL(url.href); appUrl.username = 'fantasy_app'; env.DATABASE_URL = appUrl.href;
+    const appUrl = new URL(url.href); appUrl.username = loginRole; appUrl.password = ''; env.DATABASE_URL = appUrl.href;
     // porta nota in anticipo per costruire l'origine
     const probe = createServer(); await new Promise((r) => probe.listen(0, '127.0.0.1', r)); const port = probe.address().port; await new Promise((r) => probe.close(r));
     env.PORT = String(port); env.PUBLIC_ORIGIN = 'http://127.0.0.1:' + port;
@@ -63,6 +68,9 @@ test('servizio di gioco con Postgres reale', { skip: !admin && 'TEST_DATABASE_AD
   } finally {
     if (svc) await svc.close().catch(() => {});
     await pool.end().catch(() => {}); for (const x of ['', '-wal', '-shm']) rmSync(tmpdir() + '/turbo-' + name + '.db' + x, { force: true }); await new Promise((r) => auth.close(r));
-    await a.query('drop database ' + name + ' with (force)'); await a.query('drop role if exists fantasy_app'); await a.end();
+    try {
+      await a.query('drop database ' + name + ' with (force)');
+      if (createdLogin) await a.query('drop role ' + loginRole);
+    } finally { await a.end(); }
   }
 });

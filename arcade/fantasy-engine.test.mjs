@@ -3,6 +3,44 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const F = createRequire(import.meta.url)('./fantasy-engine.js');
 
+test('fixture summaries include both legs and leave upcoming games unscored', () => {
+  const ids = F.autoFill([]);
+  const league = F.newLeague('L523', ids, ids[0]);
+  assert.equal(F.seasonSchedule(league).length, 10);
+  assert.equal(F.seasonSchedule(league)[0].opponent, 5);
+  assert.equal(F.seasonSchedule(league)[0].scored, null);
+  assert.equal(F.headToHead(league, 5).outcome, null);
+  for (let i=0; i<10; i++) {
+    F.playRound(league);
+    const legs = F.headToHead(league, 5);
+    const first = league.history[0].scores;
+    const second = league.history[5]?.scores;
+    assert.equal(legs.scored, first[0]+(second?.[0] ?? 0));
+    assert.equal(legs.conceded, first[5]+(second?.[5] ?? 0));
+    assert.equal(legs.outcome, i<5 ? null : legs.scored === legs.conceded ? 'draw' : legs.scored > legs.conceded ? 'won' : 'lost');
+    assert.ok(F.validLeague(JSON.parse(JSON.stringify(league))));
+  }
+});
+
+test('inconsistent fixtures and rankings are rejected without discarding compatible earlier saves', () => {
+  const ids = F.autoFill([]);
+  const league = F.newLeague('L2026', ids, ids[0]);
+  F.playRound(league);
+  delete league.history[0].playerPoints;
+  assert.ok(F.validLeague(league));
+  for (const change of [
+    l=>l.table[0].pts++,
+    l=>l.history[0].results[0].a=5,
+    l=>l.history[0].results[0].sa++,
+    l=>l.history[0].playerPoints={p999:20},
+    l=>l.teams[3].you=true
+  ]) {
+    const copy = structuredClone(league);
+    change(copy);
+    assert.equal(F.validLeague(copy), false);
+  }
+});
+
 test('every enabled purchase leaves a valid path to a full roster', () => {
   const ids = [];
   for (let i = 0; i < 15; i++) {

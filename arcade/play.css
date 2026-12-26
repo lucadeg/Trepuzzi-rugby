@@ -148,3 +148,51 @@ body .tzc-fab[hidden]{display:none}
 @media (pointer: coarse) {
   .rugby-spin-cursor { display: none !important; }
 }
+
+/* Match record and season schedule */
+.game-detail { margin-block: .85rem; text-align: start; border-block: 1px solid var(--line); }
+.game-detail summary { color: var(--gold); font-weight: 750; }
+.game-detail[open] { padding-block-end: .75rem; }
+.duel { border-inline-start: .25rem solid var(--gold); padding: .5rem 1rem; background: #26171b; }
+.duel .tag { margin-inline-start: .5rem; }
+.duel[data-outcome="won"] { border-color: var(--ok); }
+.duel[data-outcome="lost"] { border-color: var(--ko); }
+.duel-score, .fixture-list li {
+  display: grid;
+  align-items: center;
+  gap: clamp(.35rem, 2vw, 1rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.duel-score { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin: .4rem 0; font-weight: 700; }
+.duel-score b { color: var(--gold); font: 800 clamp(1.25rem, 4vw, 1.8rem)/1.2 system-ui, sans-serif; }
+.duel-score span:first-child, .fixture-list span:nth-child(2) { text-align: end; }
+.duel-score span:last-child { text-align: start; }
+.fixture-list { padding: 0; list-style: none; margin-block: .25rem; }
+.fixture-list li { grid-template-columns: 1.45rem minmax(0, 1fr) minmax(4.5rem, auto) minmax(0, 1fr); padding: .5rem .3rem; font-size: .9rem; }
+.fixture-list li + li { border-top: 1px solid var(--line); }
+.fixture-list li > :first-child { color: var(--mut); }
+.fixture-list b { text-align: center; white-space: nowrap; }
+.fixture-list [aria-current] { color: var(--gold); background: #382412; box-shadow: inset 3px 0 var(--gold); }
+.turn-replay { text-align: center; }
+.turn-replay summary { text-align: start; }
+.turn-replay input { display: block; width: 100%; margin: 0; min-height: 44px; accent-color: var(--gold); }
+.turn-replay .note { min-height: 3em; margin: 0; }
+.replay-track { display: grid; grid-template-columns: repeat(18, 1fr); align-items: center; gap: .22rem; height: 2.75rem; margin-top: .5rem; background: linear-gradient(transparent 49%,var(--line) 49% 51%,transparent 51%); }
+.replay-track i { height: .45rem; background: var(--ink); transform: translateY(-.65rem); border-radius: .1rem; }
+.replay-track .cpu { background: var(--ko); transform: translateY(.65rem); }
+.replay-track .scored { height: 1rem; }
+.replay-track .current { background: var(--gold); outline: 1px solid var(--gold); outline-offset: 2px; }
+#hist-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem; }
+#hist-list .btn { margin-inline-start:auto; }
+.score, .live-team, .match-card, .match-teams, #vt, #friendly-result { min-width: 0; overflow-wrap: anywhere; }
+.score > span { min-width: 0; }
+.score .tag { flex-shrink: 0; }
+.live-team span { overflow-wrap: anywhere; }
+#live-stats input[type="url"] { max-width: 100%; }
+#live-stats .row > * { min-width: 0; }
+@media (max-width: 25rem) {
+  .duel { padding-inline: .5rem; }
+  .fixture-list li { font-size: .85rem; }
+  .live-board { padding: .65rem; gap: .45rem; }
+}

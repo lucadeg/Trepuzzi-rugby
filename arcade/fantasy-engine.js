@@ -25,7 +25,9 @@
     });
     return (_pool = out);
   }
-  function byId(id) { return pool().filter(function (p) { return p.id === id; })[0]; }
+  // Use one index for draft affordability checks, transfers and scoring.
+  const players = new Map(pool().map(player => [player.id, player]));
+  function byId(id) { return players.get(id); }
   function cost(ids) { return ids.reduce(function (s, id) { return s + byId(id).price; }, 0); }
   function check(ids) { // restituisce null se valida, altrimenti il motivo
     if (!Array.isArray(ids) || ids.length !== 15 || new Set(ids).size !== 15) return 'Servono 15 giocatori diversi';
@@ -94,14 +96,27 @@
     TEAMS.forEach(function (t) { var ids = cpuSquad(t[1], seed + t[0]); teams.push({ name: t[0], ids: ids, captain: ids.slice().sort(function (a, b) { return byId(b).rating - byId(a).rating; })[0] }); });
     return { seed: seed, round: 0, teams: teams, table: teams.map(function () { return { p: 0, w: 0, d: 0, l: 0, pf: 0, pa: 0, pts: 0 }; }), history: [], transfers: TRANSFERS };
   }
+  function updateTable(table, { a, b, sa, sb }) {
+    const home = table[a], away = table[b];
+    home.p++; away.p++;
+    home.pf += sa; home.pa += sb;
+    away.pf += sb; away.pa += sa;
+    if (sa === sb) {
+      home.d++; away.d++; home.pts++; away.pts++;
+    } else {
+      const winner = sa > sb ? home : away;
+      winner.w++; winner.pts += 3;
+      (winner === home ? away : home).l++;
+    }
+  }
   function playRound(lg) {
     if (lg.round >= ROUNDS) throw new Error('Stagione conclusa');
     var sc = lg.teams.map(function (t) { return squadPoints(lg.seed, lg.round, t.ids, t.captain); }), res = [];
     fixtures(lg.round).forEach(function (m) {
-      var a = m[0], b = m[1], ta = lg.table[a], tb = lg.table[b];
-      ta.p++; tb.p++; ta.pf += sc[a]; ta.pa += sc[b]; tb.pf += sc[b]; tb.pa += sc[a];
-      if (sc[a] > sc[b]) { ta.w++; tb.l++; ta.pts += 3; } else if (sc[a] < sc[b]) { tb.w++; ta.l++; tb.pts += 3; } else { ta.d++; tb.d++; ta.pts++; tb.pts++; }
-      res.push({ a: a, b: b, sa: sc[a], sb: sc[b] });
+      const [a, b] = m;
+      const game = { a, b, sa: sc[a], sb: sc[b] };
+      updateTable(lg.table, game);
+      res.push(game);
     });
     const lineup = lg.teams[0];
     const playerPoints = Object.fromEntries(lineup.ids.map(id => [id, points(lg.seed, lg.round, byId(id)) * (id === lineup.captain ? 2 : 1)]));
@@ -119,20 +134,61 @@
     return lg.teams.map(function (t, i) { return { i: i, name: t.name, you: !!t.you, s: lg.table[i] }; })
       .sort(function (x, y) { return y.s.pts - x.s.pts || (y.s.pf - y.s.pa) - (x.s.pf - x.s.pa) || y.s.pf - x.s.pf; });
   }
-  // Loading an old save must not prevent starting a game. Validate before rendering.
+  function seasonSchedule(lg) {
+    return Array.from({ length: ROUNDS }, (_, round) => {
+      const games = fixtures(round);
+      const index = games.findIndex(pair => pair.includes(0));
+      const [a,b] = games[index];
+      const result = lg.history[round]?.results[index];
+      return {
+        round: round + 1, opponent: a === 0 ? b : a, home: a === 0,
+        scored: result ? (a === 0 ? result.sa : result.sb) : null,
+        conceded: result ? (a === 0 ? result.sb : result.sa) : null
+      };
+    });
+  }
+  function headToHead(lg, opponent) {
+    const legs = seasonSchedule(lg).filter(m => m.opponent === opponent && m.scored !== null);
+    const scored = legs.reduce((total, match) => total + match.scored, 0);
+    const conceded = legs.reduce((total, match) => total + match.conceded, 0);
+    const outcome = legs.length < 2 ? null : scored === conceded ? 'draw' : scored > conceded ? 'won' : 'lost';
+    return { played: legs.length, scored, conceded, outcome };
+  }
+
+  // Old saves may omit player details. Rebuild the table from the original
+  // results, since the current roster can differ after a transfer.
   function validLeague(lg) {
     const uint = n => Number.isSafeInteger(n) && n >= 0;
-    const validTeam = team => team && typeof team.name === 'string' && !check(team.ids) && team.ids.includes(team.captain);
-    const validTable = row => row && ['p', 'w', 'd', 'l', 'pf', 'pa', 'pts'].every(k => uint(row[k]));
-    const validGame = game => game && [game.a, game.b].every(i => uint(i) && i < 6) &&
-      Number.isSafeInteger(game.sa) && Number.isSafeInteger(game.sb);
-    const validRound = (round, i) => round && round.round === i + 1 && Array.isArray(round.results) &&
-      round.results.length === 3 && round.results.every(validGame);
-    return !!lg && typeof lg.seed === 'string' && uint(lg.round) && lg.round <= ROUNDS &&
-      uint(lg.transfers) && lg.transfers <= TRANSFERS &&
-      Array.isArray(lg.teams) && lg.teams.length === 6 && lg.teams.every(validTeam) && lg.teams[0].you === true &&
-      Array.isArray(lg.table) && lg.table.length === 6 && lg.table.every(validTable) &&
-      Array.isArray(lg.history) && lg.history.length === lg.round && lg.history.every(validRound);
+    const validTeam = (team, index) => team && typeof team.name === 'string' &&
+      team.name.length <= 60 && !check(team.ids) && team.ids.includes(team.captain) &&
+      (index === 0 ? team.you === true : !team.you);
+    if (!lg || typeof lg.seed !== 'string' || !lg.seed || lg.seed.length > 100 ||
+        !uint(lg.round) || lg.round > ROUNDS || !uint(lg.transfers) || lg.transfers > TRANSFERS ||
+        !Array.isArray(lg.teams) || lg.teams.length !== 6 || !lg.teams.every(validTeam) ||
+        !Array.isArray(lg.table) || lg.table.length !== 6 ||
+        !Array.isArray(lg.history) || lg.history.length !== lg.round) return false;
+    const table = lg.teams.map(() => ({ p:0, w:0, d:0, l:0, pf:0, pa:0, pts:0 }));
+    for (const [index, round] of lg.history.entries()) {
+      if (round?.round !== index + 1 || !Array.isArray(round.results) || round.results.length !== 3) return false;
+      const scores = [];
+      for (const [i, [a, b]] of fixtures(index).entries()) {
+        const match = round.results[i];
+        if (!match || match.a !== a || match.b !== b ||
+            ![match.sa, match.sb].every(n => Number.isSafeInteger(n) && n >= -32 && n <= 480)) return false;
+        scores[a] = match.sa;
+        scores[b] = match.sb;
+        updateTable(table, match);
+      }
+      if (round.scores !== undefined && (!Array.isArray(round.scores) || round.scores.length !== 6 ||
+          scores.some((n, i) => n !== round.scores[i]))) return false;
+      if (round.playerPoints !== undefined) {
+        const points = round.playerPoints;
+        if (!points || typeof points !== 'object' || Array.isArray(points) || check(Object.keys(points)) ||
+            !Object.values(points).every(Number.isSafeInteger) ||
+            Object.values(points).reduce((sum, n) => sum + n, 0) !== scores[0]) return false;
+      }
+    }
+    return table.every((row, i) => Object.keys(row).every(key => row[key] === lg.table[i]?.[key]));
   }
   function seasonTotals(lg) {
     var map = {};
@@ -140,7 +196,7 @@
       if (!h || !h.playerPoints || typeof h.playerPoints !== 'object') return;
       Object.keys(h.playerPoints).forEach(function (id) {
         var val = h.playerPoints[id];
-        if (!Number.isSafeInteger(val)) return;
+        if (!players.has(id) || !Number.isSafeInteger(val)) return;
         if (!map[id]) map[id] = { total: 0, games: 0, avg: 0 };
         map[id].total += val;
         map[id].games++;
@@ -153,6 +209,6 @@
     if (!lg || lg.round >= ROUNDS) return [];
     return fixtures(lg.round);
   }
-  var api = { canComplete, validLeague, seasonTotals, upcomingFixtures, BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
+  var api = { seasonSchedule, headToHead, canComplete, validLeague, seasonTotals, upcomingFixtures, BUDGET: BUDGET, ROUNDS: ROUNDS, POS: POS, SLOTS: SLOTS, TEAMS: TEAMS, pool: pool, byId: byId, cost: cost, check: check, points: points, squadPoints: squadPoints, cpuSquad: cpuSquad, autoFill: autoFill, fixtures: fixtures, newLeague: newLeague, playRound: playRound, transfer: transfer, standings: standings, rng: rng };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FantasyEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

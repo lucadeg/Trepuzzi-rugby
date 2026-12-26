@@ -89,3 +89,7 @@ svg.pitch{display:block;margin:0 auto;max-width:720px;width:100%;height:auto;bac
 @media (pointer: coarse) {
   .rugby-spin-cursor { display: none !important; }
 }
+.checkpoint { padding: .6rem .85rem; border-inline-start: .22rem solid var(--gold); background: #26171b; }
+.checkpoint strong { font-variant-numeric: tabular-nums; color: var(--gold); }
+#academy-save-warning { color: var(--gold); }
+#review-errors, #resume-quiz { overflow-wrap: anywhere; }

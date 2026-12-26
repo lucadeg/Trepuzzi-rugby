@@ -1,1 +1,57 @@
-﻿<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Account Treputium</title><link rel="stylesheet" href="game.css"><script type="module" src="public-account.mjs?v=play2"></script><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://lucadeg.github.io/Trepuzzi-rugby/"},{"@type":"ListItem","position":2,"name":"Treputium","item":"https://lucadeg.github.io/Trepuzzi-rugby/treputium/"},{"@type":"ListItem","position":3,"name":"Account Fantasy","item":"https://lucadeg.github.io/Trepuzzi-rugby/fantasy/account.html"}]}</script></head><body><header><a href="../treputium/">TREPUTIVM</a><a href="../">Trepuzzi Rugby</a></header><main id="main"><section class="hero"><h1>Il tuo account Treputium</h1><p><a href="../treputium/#arcade">Gioca senza registrazione</a></p></section><section id="workspace"><p id="account-status" role="status">Verifica disponibilit&agrave; del servizio.</p><form id="public-auth" hidden><label>Email <input id="email" type="email" autocomplete="username" required maxlength="254"></label><label>Password <input id="password" type="password" autocomplete="current-password" required maxlength="128"></label><label><input id="privacy" type="checkbox"> Ho letto l'<a href="../privacy/">informativa privacy</a> per la registrazione.</label><div id="captcha"></div><button name="mode" value="login">Accedi</button> <button name="mode" value="register">Registrati</button></form><section id="account-tools" hidden><h2>Area di gioco</h2><nav><a href="index.html">Fantasy</a><a href="turbo.html">Turbo</a><a href="../area-riservata/academy/">Academy</a><a href="index.html#social">Community</a></nav><button id="logout" type="button">Esci</button></section></section></main><script src="../assets/breadcrumbs.js" defer></script></body></html>
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Treputium | Trepuzzi Rugby</title>
+  <link rel="stylesheet" href="game.css">
+  <link rel="icon" href="../assets/favicon.png">
+  <script type="module" src="public-account.mjs?v=account3"></script>
+</head>
+<body class="account">
+  <header>
+    <a class="club" href="../"><img src="../assets/stemma.png" alt="" width="36" height="48">Trepuzzi Rugby</a>
+    <a href="../treputium/#arcade">Arcade</a>
+  </header>
+  <main id="main">
+    <picture>
+      <source media="(min-width: 1150px)" srcset="../assets/treputium/banner-1672.jpg">
+      <img src="../assets/treputium/banner-960.jpg" alt="Treputium" width="960" height="540">
+    </picture>
+    <section id="workspace">
+      <h1 id="account-title" tabindex="-1">Treputium</h1>
+      <p id="account-status" role="status"></p>
+      <form id="public-auth" method="post" hidden>
+        <div>
+          <label for="email" data-i18n="account.email">Email</label>
+          <input id="email" type="email" autocomplete="username" spellcheck="false" required maxlength="254" enterkeyhint="next">
+        </div>
+        <div>
+          <label for="password" data-i18n="account.password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required maxlength="128" enterkeyhint="done">
+          <small id="minimum" data-i18n="account.minimum" hidden>At least 12 characters</small>
+        </div>
+        <div id="consent" hidden>
+          <input id="privacy" type="checkbox">
+          <label for="privacy"><a href="../privacy/" target="_blank" rel="noopener noreferrer" data-i18n="account.privacy">I have read the privacy policy</a></label>
+        </div>
+        <div id="captcha"></div>
+        <button id="submit" type="submit" value="login" data-i18n="account.login">Sign in</button>
+        <button id="mode" class="secondary" type="button" value="register" data-i18n="account.register">Create account</button>
+      </form>
+      <button id="retry" type="button" data-i18n="account.retry" hidden>Try again</button>
+      <div id="account-tools" hidden>
+        <nav aria-label="Treputium">
+          <a href="index.html">Fantasy</a>
+          <a href="turbo.html" data-service="turbo" hidden>Turbo</a>
+          <a href="../area-riservata/academy/" data-service="academy" hidden>Rugby Academy</a>
+          <a href="index.html#social">Community</a>
+        </nav>
+        <button id="logout" type="button" class="secondary" data-i18n="account.logout">Sign out</button>
+      </div>
+    </section>
+  </main>
+  <script src="../assets/rugby-cursor.js" defer></script>
+</body>
+</html>

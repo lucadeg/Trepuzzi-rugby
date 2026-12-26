@@ -17,7 +17,10 @@
       if (draft.ids.includes(draft.captain)) S.draft.captain = draft.captain;
       if (typeof draft.name === 'string' && draft.name.trim()) S.draft.name = draft.name.slice(0, 30);
     }
-    if (F.validLeague(saved?.league)) S.league = saved.league;
+    if (F.validLeague(saved?.league) && (!friendly.invite ||
+        (saved.league.seed === friendly.invite.seed &&
+         saved.league.teams[5].captain === friendly.invite.team.captain &&
+         saved.league.teams[5].ids.join() === friendly.invite.team.ids.join()))) S.league = saved.league;
     else if (saved?.league) notice('Stagione non leggibile. Puoi ripartire dalla rosa disponibile.');
   } catch {
     notice('Salvataggio non disponibile. Puoi comunque giocare in questa pagina.');
@@ -93,9 +96,15 @@
       app.firstChild.appendChild(btn('Vai al mercato', 'alt', () => document.getElementById('mk').focus()));
     }
     var grid = el('div', { 'class': 'pitchgrid' });
+    const rosterByRole = new Map();
+    for (const id of ids) {
+      const player = F.byId(id);
+      if (!rosterByRole.has(player.pos)) rosterByRole.set(player.pos, []);
+      rosterByRole.get(player.pos).push(player);
+    }
     Object.keys(F.SLOTS).forEach(function (k) {
       for (var i = 0; i < F.SLOTS[k]; i++) {
-        const p = ids.map(F.byId).filter(function (x) { return x.pos === k; })[i], s = el('div', { 'class': 'slot' + (p ? ' full' : '') });
+        const p = rosterByRole.get(k)?.[i], s = el('div', { 'class': 'slot' + (p ? ' full' : '') });
         if (p) { s.appendChild(el('strong', { text: p.name })); s.appendChild(el('div', { 'class': 'note', text: F.POS[k] + ' · ' + p.rating + ' · ' + p.price + ' cr' })); s.appendChild(btn('Rimuovi', 'alt', function () { d.ids = d.ids.filter(function (x) { return x !== p.id; }); if (d.captain === p.id) d.captain = ''; save(); draw('bt'); }, false, 'Rimuovi ' + p.name)); }
         else s.appendChild(el('span', { 'class': 'note', text: F.POS[k] + ': libero' }));
         grid.appendChild(s);
@@ -121,10 +130,48 @@
     ]));
   }
 
+  function fixtureSummary(lg) {
+    const me = lg.teams[0].name;
+    if (friendly.invite) {
+      const duel = F.headToHead(lg, 5);
+      const label = duel.outcome || 'total';
+      const text = { won:'Challenge won', draw:'Challenge drawn', lost:'Challenge lost', total:'Aggregate' };
+      const score = el('div', { id:'friendly-result', 'class':'duel', role:'status', 'data-outcome':label }, [
+        el('strong', { 'data-i18n':'games.' + label, text:text[label] }),
+        el('span', { 'class':'tag', text:duel.played + ' / 2' }),
+        el('div', { 'class':'duel-score' }, [
+          el('span',{text:me}), el('b',{text:duel.scored + ' – ' + duel.conceded}), el('span',{text:lg.teams[5].name})
+        ])
+      ]);
+      app.firstChild.appendChild(score);
+    }
+    const grid = el('ol', { 'class':'fixture-list', role:'list' });
+    for (const match of F.seasonSchedule(lg)) {
+      const opponent = lg.teams[match.opponent].name;
+      const home = match.home ? me : opponent;
+      const away = match.home ? opponent : me;
+      const score = match.scored === null ? 'vs' : match.home
+        ? match.scored + ' – ' + match.conceded : match.conceded + ' – ' + match.scored;
+      const row = el('li', {}, [
+        el('span', { text:String(match.round) }), el('span', { text:home }),
+        el('b', { text:score }), el('span', { text:away })
+      ]);
+      if (match.round === lg.round + 1) row.setAttribute('aria-current','step');
+      grid.appendChild(row);
+    }
+    const details = el('details', { id:'season-schedule', 'class':'game-detail' }, [
+      el('summary', { 'data-i18n':'fantasy.schedule', text:'Season schedule' }), grid
+    ]);
+    if (S.scheduleOpen) details.open = true;
+    details.addEventListener('toggle', () => { if (details.isConnected) S.scheduleOpen = details.open; });
+    app.firstChild.appendChild(details);
+  }
+
   function season() {
     var lg = S.league, me = lg.teams[0], over = lg.round >= F.ROUNDS, st = F.standings(lg), pos = st.findIndex(function (x) { return x.you; }) + 1;
     var tabs = el('nav', { 'class': 'row', 'aria-label': 'Sezioni' }, ['rosa', 'giornata', 'classifica'].map(function (v) { var b = btn({ rosa: 'Rosa e trasferimenti', giornata: 'Giornata', classifica: 'Classifica' }[v], S.view === v ? 'go' : '', function () { S.view = v; S.swap = null; draw('vt'); }); b.setAttribute('aria-pressed', String(S.view === v)); return b; }));
     app.appendChild(el('section', { 'class': 'panel' }, [el('h2', { id: 'vt', tabindex: '-1', text: me.name }), el('p', { role: 'status', text: over ? 'Stagione conclusa: ' + pos + '° posto su 6.' : 'Giornata ' + (lg.round + 1) + ' di ' + F.ROUNDS + ' · trasferimenti rimasti ' + lg.transfers + ' · attuale posizione ' + pos + '°' }), tabs]));
+    fixtureSummary(lg);
     const roster = me.ids.map(id => id.slice(1)).join('-');
     const code = ['f1', lg.seed, roster, me.captain.slice(1)].join('.');
     app.firstChild.appendChild(friendly.share(code, 'Chi apre il link affronta la tua formazione attuale nelle giornate 1 e 6. Il link include la rosa e il capitano, senza il nome della squadra.'));
@@ -175,7 +222,7 @@
       var mvp = Object.entries(totals).map(function (pair) { return { p: F.byId(pair[0]), s: pair[1] }; })
         .filter(function (x) { return x.p; }).sort(function (a, b) { return b.s.total - a.s.total; })[0];
       if (mvp) box.appendChild(el('p', { 'class': 'note', text: 'MVP della stagione: ' + mvp.p.name + ' (' + mvp.s.total + ' pt in ' + mvp.s.games + ' giornate).' }));
-      box.appendChild(el('div', { 'class': 'row' }, [btn('Nuova stagione', 'go', function () { if (!confirm('Iniziare una nuova stagione? La stagione attuale verrà cancellata.')) return; S.league = null; S.draft = { ids: [], captain: '', name: S.draft.name }; S.filter = 'ALL'; S.roundView = null; save(); draw('bt'); })]));
+      box.appendChild(el('div', { 'class': 'row' }, [btn('Nuova stagione', 'go', function () { if (!confirm('Iniziare una nuova stagione? La stagione attuale verrà cancellata.')) return; S.league = null; S.scheduleOpen = false; S.draft = { ids: [], captain: '', name: S.draft.name }; S.filter = 'ALL'; S.roundView = null; save(); draw('bt'); })]));
     }
     var idx = (S.roundView != null && S.roundView >= 0 && S.roundView < lg.history.length) ? S.roundView : lg.history.length - 1;
     var h = lg.history[idx];

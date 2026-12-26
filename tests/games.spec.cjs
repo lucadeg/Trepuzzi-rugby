@@ -305,3 +305,157 @@ test('public live feed renders live matches and launches Turbo safely', async ({
   await page.locator('#pl-list .match-card').first().getByRole('link', { name: 'Gioca in Turbo' }).tap();
   await expect(page.locator('#match-ctx')).toContainText('BEN vs ZEB');
 });
+
+test.describe('game continuity', () => {
+  test('Turbo can resume at kick-off and remembers the original teams on a different URL', async ({page}) => {
+    await open(page, 'arcade/turbo/?home=ITA&away=FRA&comp=Six&lvl=difficile');
+    await page.locator('#go').click();
+    const hand = await page.locator('#hand').innerText();
+    await page.reload();
+    await expect(page.locator('#resume')).toBeVisible();
+    await page.locator('#resume').click();
+    expect(await page.locator('#hand').innerText()).toBe(hand);
+    await page.locator('#hand button').first().click();
+    await open(page, 'arcade/turbo/?home=ENG&away=WAL');
+    await expect(page.locator('#resume-info')).toContainText('ITA');
+    await page.locator('#resume').click();
+    await expect(page.locator('#sy')).toContainText('ITA');
+    await expect(page.locator('#sc')).toContainText('FRA');
+    await expect(page.locator('#turn')).toHaveText('Turno 2/18');
+    await fits(page);
+  });
+
+  test('Turbo replays all 18 decisions without changing the saved record', async ({page}) => {
+    await open(page, 'arcade/turbo/');
+    await page.locator('#go').click();
+    for (let i=0; i<18; i++) await page.locator('#hand button').nth(i%3).click();
+    const final = await page.locator('#end .big').innerText();
+    const record = () => page.evaluate(() => JSON.parse(localStorage.getItem('trepuzzi.turbo.v1')).played);
+    expect(await record()).toBe(1);
+    await page.locator('#end .turn-replay summary').click();
+    const step = page.locator('#replay-step');
+    await step.press('Home');
+    await expect(page.locator('#replay-score')).toHaveText('0 – 0');
+    await step.press('ArrowRight');
+    await expect(page.locator('#replay-index')).toHaveText('1 / 18');
+    await step.press('End');
+    await expect(page.locator('#replay-score')).toHaveText(final);
+    await page.reload();
+    await page.locator('#setup .turn-replay summary').click();
+    await expect(page.locator('#replay-score')).toHaveText(final);
+    expect(await record()).toBe(1);
+    await fits(page);
+  });
+
+  test('Fantasy reports a two-leg result, restores the calendar and keeps the original scores', async ({page}) => {
+    await open(page, 'arcade/fantasy/');
+    await button(page, 'Partita rapida').click();
+    await page.locator('.challenge summary').click();
+    const url = await page.locator('.challenge input').inputValue();
+    await page.goto(url);
+    await button(page, 'Partita rapida').click();
+    for (let n=1; n<=6; n++) await button(page, 'Gioca la giornata ' + n).click();
+    await page.reload();
+    const result = page.locator('#friendly-result');
+    await expect(result).toHaveAttribute('data-outcome','draw');
+    const actual = await page.evaluate(() => {
+      const lg = JSON.parse(sessionStorage.getItem('trepuzzi.fantasy.v1.friendly')).state.league;
+      return lg.history[0].scores[0] + lg.history[5].scores[0];
+    });
+    await expect(result).toContainText(actual + ' – ' + actual);
+    await page.locator('#season-schedule summary').click();
+    await expect(page.locator('#season-schedule li')).toHaveCount(10);
+    await expect(page.locator('#season-schedule li[aria-current]')).toHaveText(/7/);
+    await fits(page);
+  });
+
+  test('Academy restores feedback without scoring twice and offers only mistakes for review', async ({page}) => {
+    const {questions} = await (await page.request.get(base+'data/academy.json')).json();
+    await open(page, 'academy/');
+    await button(page, 'Inizia').click();
+    let first;
+    for (let i=0; i<10; i++) {
+      const prompt = await page.locator('#qtext').innerText();
+      const q = questions.find(q=>q.q === prompt);
+      await button(page, q.o[i === 0 ? (q.c + 1)%4 : q.c]).click();
+      if (i===0) {
+        first = prompt;
+        await page.reload();
+        await page.locator('#resume-quiz').click();
+        await expect(page.locator('#qtext')).toHaveText(first);
+        await expect(page.locator('.opts button:disabled')).toHaveCount(4);
+        await expect(page.locator('#stats')).toContainText('1 risposte');
+      }
+      await page.locator('#stage .btn.go').click();
+    }
+    await expect(page.locator('.result .big')).toHaveText('9 / 10');
+    await page.locator('#review-errors').click();
+    await expect(page.locator('#qtext')).toHaveText(first);
+    const q = questions.find(q=>q.q === first);
+    await button(page, q.o[q.c]).click();
+    await page.locator('#stage .btn.go').click();
+    await expect(page.locator('.result .big')).toHaveText('1 / 1');
+    await expect(page.locator('#review-errors')).toHaveCount(0);
+    await fits(page);
+  });
+
+  test('Academy ignores a late answer even before the next timer callback', async ({page}) => {
+    await page.clock.install();
+    await open(page, 'academy/#time');
+    await button(page, 'Inizia').click();
+    const before = await page.locator('#stats').innerText();
+    await page.evaluate(() => {
+      const deadline = Date.now()+60001;
+      Date.now = () => deadline;
+      document.querySelector('.opts button').click();
+    });
+    await expect(page.locator('.result .big')).toHaveText('0');
+    expect(await page.locator('#stats').innerText()).toBe(before);
+  });
+
+  test('Match Center can share a public feed simulation even if the feed is offline on replay', async ({page}) => {
+    let offline=false;
+    await page.route('https://site.api.espn.com/**',r=>offline ? r.abort() : r.fulfill({ json:{
+      events:r.request().url().includes('270557') ? [{
+        id:'9382', status:{type:{state:'post'}}, competitions:[{competitors:[
+          {homeAway:'home',team:{displayName:'Benetton', abbreviation:'BEN'}},
+          {homeAway:'away',team:{displayName:'Zebre', abbreviation:'ZEB'}}
+        ]}]
+      }] : []
+    }}));
+    await open(page,'arcade/live/');
+    await page.locator('#sel-speed').selectOption('0');
+    await page.locator('#pl-list button').first().click();
+    const score = await page.locator('.live-board').innerText();
+    const events = await page.locator('#live-log').innerText();
+    const url = await page.locator('#live-stats input').inputValue();
+    offline=true;
+    await page.goto('about:blank');
+    await page.goto(url);
+    await expect(page.locator('#live-stats table')).toBeVisible();
+    expect(await page.locator('.live-board').innerText()).toBe(score);
+    expect(await page.locator('#live-log').innerText()).toBe(events);
+    await expect(page.locator('#hist-list li')).toHaveCount(1);
+    await page.locator('#btn-rerun').click();
+    await expect(page.locator('#lb-home-name')).toHaveText('Benetton');
+    await expect(page.locator('#btn-live-turbo')).toHaveAttribute('href',/comp=URC/);
+    await fits(page);
+  });
+
+  test('Match Center restores an asynchronous Serie B team and changes speed during play', async ({page}) => {
+    await page.route('https://site.api.espn.com/**',r=>r.abort());
+    await open(page,'arcade/live/#sim=biella-cad.cus-milano.123');
+    await expect(page.locator('#live-stats table')).toBeVisible();
+    const names = await page.locator('#lb-home-name,#lb-away-name').allTextContents();
+    await page.locator('#sel-speed').selectOption('650');
+    await page.locator('#btn-rerun').click();
+    await page.locator('#btn-pause').click();
+    await page.locator('#sel-speed').selectOption('0');
+    await expect(page.locator('#btn-skip')).toBeDisabled();
+    expect(await page.locator('#lb-home-name,#lb-away-name').allTextContents()).toEqual(names);
+    await expect(page.locator('#hist-list li')).toHaveCount(2);
+    await page.locator('#sel-away').selectOption('biella-cad');
+    await expect(page.locator('#btn-sim')).toBeDisabled();
+    await expect(page.locator('#btn-turbo')).toBeHidden();
+  });
+});

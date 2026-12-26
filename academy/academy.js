@@ -28,13 +28,22 @@
 
   /* ---------- progressi ---------- */
   var S = { xp: 0, ans: 0, ok: 0, streak: 0, last: '', best: { surv: 0, time: 0 }, badges: {}, laws: {}, daily: '', scen: {} };
+  function storageWarning() {
+    if ($('academy-save-warning')) return;
+    $('stats').after(el('p', { id:'academy-save-warning', role:'status', 'class':'note',
+      'data-i18n':'games.unsaved', text:'Progress cannot be saved on this device.' }));
+  }
   function load() {
     let record;
     try { record = CLOUD ? CLOUD.initial : JSON.parse(localStorage.getItem(KEY) || 'null'); }
-    catch { return; }
+    catch { storageWarning(); return; }
     if (!record || typeof record !== 'object') return;
     const count = v => Number.isSafeInteger(v) && v >= 0;
     for (const key of ['xp', 'ans', 'ok', 'streak']) if (count(record[key])) S[key] = record[key];
+    S.ok = Math.min(S.ans, S.ok);
+    if (!CLOUD) for (const key of ['train','daily']) {
+      if (record.practice?.[key]) checkpoints.set(key, record.practice[key]);
+    }
     for (const key of ['surv', 'time']) if (count(record.best?.[key])) S.best[key] = record.best[key];
     for (const key of ['last', 'daily']) if (typeof record[key] === 'string') S[key] = record[key];
     for (const key of ['badges', 'laws', 'scen']) {
@@ -42,7 +51,13 @@
       if (value && typeof value === 'object' && !Array.isArray(value)) S[key] = value;
     }
   }
-  function save() { if (CLOUD) { CLOUD.push(S); return; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignora */ } }
+  function save() {
+    if (CLOUD) { CLOUD.push(S); return; }
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...S, practice:Object.fromEntries(checkpoints) }));
+      $('academy-save-warning')?.remove();
+    } catch { storageWarning(); }
+  }
   function level() { return Math.floor(Math.sqrt(S.xp / 40)) + 1; }
   var BADGES = [
     ['first', 'Primo fischio', function () { return S.ans >= 1; }],
@@ -94,44 +109,111 @@
     box.appendChild(el('p', { 'class': 'q', id: 'qtext', text: q.q }));
     var ul = el('ul', { 'class': 'opts', role: 'list' }), btns = [];
     var fb = el('div', { 'aria-live': 'polite' });
+    let answered = false;
+    let restore;
     p.opts.forEach(function (t, i) {
       var b = el('button', { type: 'button', text: t });
-      b.addEventListener('click', function () {
+      function answer(restored) {
+        if (answered || !box.isConnected) return;
+        // A backgrounded tab may miss its timer tick. Reject late input before
+        // changing either the timed result or the player's general progress.
+        if (!restored && opts.expired?.()) return;
+        answered = true;
         btns.forEach(function (x, j) { x.disabled = true; if (j === p.c) x.classList.add('ok'); });
         var good = i === p.c; if (!good) b.classList.add('ko');
-        record(q, good);
+        if (!restored) {
+          opts.onAnswer?.(good, i);
+          record(q, good);
+        }
         var f = el('div', { 'class': 'fb ' + (good ? 'ok' : 'ko') }, [el('b', { text: good ? 'Esatto!' : 'Non proprio.' }), el('span', { text: q.e })]);
         var src = el('p', {}, [el('a', { href: q.s, rel: 'noopener', target: '_blank', text: 'Fonte World Rugby' + (q.cl ? ' (' + q.cl + ')' : '') })]);
         f.appendChild(src); fb.appendChild(f);
         var nx = el('button', { 'class': 'btn go', type: 'button', text: opts.last ? 'Vedi il risultato' : 'Avanti' });
         nx.addEventListener('click', function () { opts.onDone(good); });
         if (opts.manualNext !== false) { fb.appendChild(el('div', { 'class': 'row' }, [nx])); nx.focus(); }
-        if (opts.onAnswer) opts.onAnswer(good);
-      });
+      }
+      b.addEventListener('click', () => answer(false));
+      if (opts.previous === i) restore = () => answer(true);
       btns.push(b); ul.appendChild(el('li', {}, [b]));
     });
     box.appendChild(ul); box.appendChild(fb);
     var s = stage(); s.textContent = ''; s.appendChild(box);
     const question = $('qtext');
     question.tabIndex = -1;
-    question.focus();
+    if (restore) restore(); else question.focus();
     return { btns: btns };
   }
 
-  function runSet(title, list, hooks) { // sessione a numero fisso
-    var i = 0, good = 0, seed = String(Date.now());
-    (function next() {
-      if (i >= list.length) return finish();
-      var last = i === list.length - 1;
-      askQuestion(prep(list[i], seed), {
-        hud: title + ' · domanda ' + (i + 1) + ' di ' + list.length, last: last,
-        onDone: function (g) { if (g) good++; i++; next(); }
-      });
-    })();
-    function finish() {
-      if (hooks && hooks.done) hooks.done(good, list.length);
-      result(title, good + ' / ' + list.length, good >= list.length * 0.8 ? 'Ottimo lavoro!' : good >= list.length * 0.5 ? 'Buon allenamento: rivedi le spiegazioni.' : 'Continua ad allenarti: le spiegazioni ti aiutano.');
+  // Persist one small checkpoint per public quiz mode. Only IDs and option
+  // indexes are retained. The official questions are read from the catalogue.
+  const checkpoints = new Map();
+  function checkpoint(mode) {
+    const saved = checkpoints.get(mode);
+    if (!saved || typeof saved.seed !== 'string' || !/^\d{1,16}$/.test(saved.seed) ||
+        !Array.isArray(saved.ids) || !saved.ids.length || saved.ids.length > 10 ||
+        new Set(saved.ids).size !== saved.ids.length || !Array.isArray(saved.answers) ||
+        !Number.isInteger(saved.index) || saved.index < 0 || saved.index >= saved.ids.length ||
+        ![saved.index, saved.index+1].includes(saved.answers.length) ||
+        saved.answers.some(n => !Number.isInteger(n) || n < 0 || n > 3) ||
+        (mode === 'daily' && saved.day !== today())) return null;
+    const ids = new Map(D.questions.map(q => [q.id,q]));
+    const list = saved.ids.map(id => ids.get(id));
+    if (list.some(q => !q)) return null;
+    if (mode === 'daily') {
+      const expected = shuffle(D.questions, rng(hash('daily'+saved.day))).slice(0,10);
+      if (list.length !== expected.length || list.some((q,i) => q !== expected[i])) return null;
     }
+    return { list, saved };
+  }
+  function offerResume(title) {
+    const current = checkpoint(cur);
+    if (!current) return;
+    const {list,saved} = current;
+    const resume = el('button', { type:'button', 'class':'btn go', id:'resume-quiz',
+      'data-i18n':'games.resume', text:'Resume', onclick:() => runSet(title,list,saved) });
+    stage().appendChild(el('div', { 'class':'row checkpoint' }, [
+      resume, el('strong',{text:(saved.index+1) + ' / ' + list.length})
+    ]));
+  }
+  function runSet(title, list, previous, review = false) {
+    const mode = cur;
+    const set = previous || {
+      seed:String(Date.now()), day:today(), ids:list.map(q => q.id), answers:[], index:0
+    };
+    const persist = !CLOUD && !review && (mode === 'train' || mode === 'daily');
+    if (persist) { checkpoints.set(mode,set); save(); }
+    function next() {
+      if (set.index >= list.length) return finish();
+      const i = set.index;
+      askQuestion(prep(list[i], set.seed), {
+        hud: title + ' · ' + (i + 1) + ' / ' + list.length,
+        last: i === list.length - 1, previous:set.answers[i],
+        onAnswer: (_, choice) => { set.answers[i] = choice; },
+        onDone: () => {
+          set.index++;
+          if (persist && set.index < list.length) save();
+          next();
+        }
+      });
+    }
+    function finish() {
+      const mistakes = list.filter((q,i) => prep(q,set.seed).c !== set.answers[i]);
+      const good = list.length - mistakes.length;
+      if (persist) checkpoints.delete(mode);
+      if (!review && mode === 'daily' && set.day === today() && S.daily !== set.day) {
+        S.daily = set.day;
+        S.xp += 20 + good * 2;
+        checkBadges(); renderStats(); save();
+      } else if (persist) save();
+      result(title, good + ' / ' + list.length, good >= list.length * 0.8 ? 'Ottimo lavoro!' : good >= list.length * 0.5 ? 'Buon allenamento: rivedi le spiegazioni.' : 'Continua ad allenarti: le spiegazioni ti aiutano.');
+      if (mistakes.length) {
+        stage().querySelector('.result .row').appendChild(el('button', {
+          type:'button', 'class':'btn alt', id:'review-errors', 'data-i18n':'academy.review',
+          text:'Review mistakes', onclick:() => runSet(title,mistakes,null,true)
+        }));
+      }
+    }
+    next();
   }
   function result(title, big, msg, again) {
     var s = stage(); s.textContent = '';
@@ -166,6 +248,7 @@
     var s = stage(); s.textContent = '';
     s.appendChild(el('h2', { text: 'Allenamento' }));
     s.appendChild(el('p', { text: '10 domande con spiegazione immediata e fonte. Scegli il livello e la Law.' }));
+    offerResume('Allenamento');
     var lv = el('select', { id: 'lv' }, [el('option', { value: '0', text: 'Tutti i livelli' })].concat(D.levels.map(function (n, i) { return el('option', { value: String(i + 1), text: (i + 1) + '. ' + n }); })));
     var lw = el('select', { id: 'lw' }, [el('option', { value: '0', text: 'Tutte le Laws' })].concat(D.laws.map(function (l) { return el('option', { value: String(l.n), text: l.n + '. ' + l.title }); })));
     s.appendChild(el('label', { 'for': 'lv', text: 'Livello' })); s.appendChild(lv);
@@ -182,10 +265,11 @@
     var t = today(), s = stage(); s.textContent = '';
     s.appendChild(el('h2', { text: 'Sfida del giorno' }));
     s.appendChild(el('p', { text: 'Le stesse 10 domande per tutti, ogni giorno. Data: ' + t + '.' }));
+    offerResume('Sfida del giorno');
     if (S.daily === t) s.appendChild(el('p', { text: 'Sfida di oggi già completata: torna domani per la prossima!' }));
     s.appendChild(el('div', { 'class': 'row' }, [el('button', { 'class': 'btn go', type: 'button', text: S.daily === t ? 'Rigioca (nessun bonus)' : 'Inizia', onclick: function () {
       var list = shuffle(D.questions, rng(hash('daily' + t))).slice(0, 10);
-      runSet('Sfida del giorno', list, { done: function (g) { if (S.daily !== t) { S.daily = t; S.xp += 20 + g * 2; checkBadges(); save(); renderStats(); } } });
+      runSet('Sfida del giorno', list);
     } })]));
   }
 
@@ -228,8 +312,12 @@
         if (i >= order.length || Date.now() >= deadline) return end();
         askQuestion(prep(order[i], seed), {
           hud: 'Punti: ' + score,
+          expired: function () {
+            if (Date.now() < deadline) return false;
+            end();
+            return true;
+          },
           onAnswer: function (good) {
-            if (Date.now() >= deadline) return end();
             if (good) score++;
             h.textContent = 'Punti: ' + score;
           },
@@ -348,11 +436,12 @@
     var ul = el('ul', { 'class': 'badges', role: 'list' });
     BADGES.forEach(function (b) { ul.appendChild(el('li', { 'class': S.badges[b[0]] ? 'on' : '', text: (S.badges[b[0]] ? '★ ' : '☆ ') + b[1] })); });
     s.appendChild(ul);
-    s.appendChild(el('p', { 'class': 'note', text: CLOUD ? 'I progressi sono salvati sul tuo account di tesserato.' : 'I progressi sono salvati solo su questo browser. Nessun dato viene inviato ai nostri server.' }));
+    if (!$('academy-save-warning')) s.appendChild(el('p', { 'class': 'note', text: CLOUD ? 'I progressi sono salvati sul tuo account di tesserato.' : 'I progressi sono salvati solo su questo browser. Nessun dato viene inviato ai nostri server.' }));
     s.appendChild(el('div', { 'class': 'row' }, [el('button', { 'class': 'btn alt', type: 'button', text: 'Azzera i progressi', onclick: function () {
       if (!confirm('Vuoi davvero azzerare XP, badge e record?')) return;
       S = { xp: 0, ans: 0, ok: 0, streak: 0, last: '', best: { surv: 0, time: 0 }, badges: {}, laws: {}, daily: '', scen: {} };
-      if (CLOUD) save(); else try { localStorage.removeItem(KEY); } catch (e) { /* ignora */ }
+      checkpoints.clear();
+      if (CLOUD) save(); else try { localStorage.removeItem(KEY); } catch { storageWarning(); }
       renderStats(); progress();
     } })]));
   }

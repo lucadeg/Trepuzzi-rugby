@@ -9,10 +9,13 @@
   const friendly = window.ArcadeFriendly;
   const invite = friendly.invite;
   const qp = new URLSearchParams(location.search);
-  const safeText = v => (v || '').replace(/[\r\n<>]/g, '').trim().slice(0, 40);
-  const matchCtx = (!invite && safeText(qp.get('home')) && safeText(qp.get('away')))
-    ? { home: safeText(qp.get('home')), away: safeText(qp.get('away')), comp: safeText(qp.get('comp')) }
-    : null;
+  const safeText = v => typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) : '';
+  function context(source) {
+    const home = safeText(source?.home), away = safeText(source?.away);
+    return !invite && home && away ? { home, away, comp:safeText(source.comp) } : null;
+  }
+  const initialContext = context(Object.fromEntries(['home','away','comp'].map(k => [k, qp.get(k)])));
+  let matchCtx = initialContext;
   if (invite) {
     $('lvl').value = invite.level;
     $('lvl').disabled = true;
@@ -34,22 +37,33 @@
     for (const key of Object.keys(R)) {
       if (Number.isSafeInteger(record?.[key]) && record[key] >= 0) R[key] = record[key];
     }
+    const previous = record?.replay;
+    if (previous && E.replay(previous.seed, previous.level, previous.moves)?.over &&
+        (!invite || (previous.seed === invite.seed && previous.level === invite.level))) {
+      R.replay = previous;
+      showReplay($('setup'), previous);
+    }
   } catch { warn(); }
   try {
     const last = friendly.read(matchKey);
-    if (last && last.moves && E.replay(last.seed, last.level, last.moves)?.over === false) {
+    if (last && E.replay(last.seed, last.level, last.moves)?.over === false &&
+        (!invite || (last.seed === invite.seed && last.level === invite.level))) {
       saved = last;
       $('resume-panel').hidden = false;
-      $('resume-info').textContent = 'Turno ' + (last.moves.length + 1) + '/18 · ' + last.level;
+      const teams = context(last.context);
+      $('resume-info').textContent = (teams ? teams.home + ' vs ' + teams.away + ' · ' : '') +
+        'Turno ' + (last.moves.length + 1) + '/18 · ' + last.level;
     }
   } catch { warn(); }
   function persist() {
     try {
+      const snapshot = { seed:st.seedUsed, level:st.level, moves, context:matchCtx };
       if (st.over) {
-        friendly.clear(matchKey);
+        R.replay = snapshot;
         friendly.write(KEY, R);
+        friendly.clear(matchKey);
       } else {
-        friendly.write(matchKey, { seed: st.seedUsed, level: st.level, moves });
+        friendly.write(matchKey, snapshot);
       }
     } catch { warn(); }
   }
@@ -108,6 +122,45 @@
     render();
     $('hand').querySelector('button').focus();
   }
+  // Rebuild each frame from the decisions, leaving the live game and record untouched.
+  function showReplay(parent, snapshot) {
+    const match = E.replay(snapshot.seed, snapshot.level, snapshot.moves);
+    if (!match?.over) return;
+    const teams = context(snapshot.context);
+    const details = el('details', { 'class':'turn-replay game-detail' });
+    const slider = el('input', { type:'range', min:'0', max:String(match.turn), value:String(match.turn),
+      step:'1', id:'replay-step', 'aria-labelledby':'replay-title' });
+    const index = el('span', { id:'replay-index', 'class':'tag' });
+    const board = el('div', { 'class':'duel-score' });
+    const score = el('b', { id:'replay-score' });
+    board.append(el('span',{},teams?.home || 'Tu'), score, el('span',{},teams?.away || 'CPU'));
+    const caption = el('p', { 'class':'note', role:'status' });
+    const markers = el('div', { 'class':'replay-track', 'aria-hidden':'true' });
+    const frames = [[0,0]];
+    for (const event of match.log) {
+      const row = frames[frames.length - 1].slice();
+      row[event.attacker === 'you' ? 0 : 1] += event.points;
+      frames.push(row);
+      markers.appendChild(el('i', { 'class':event.attacker + (event.points ? ' scored' : '') }));
+    }
+    function seek() {
+      const n = Number(slider.value);
+      const event = match.log[n-1];
+      index.textContent = n + ' / ' + match.turn;
+      score.textContent = frames[n].join(' – ');
+      slider.setAttribute('aria-valuetext', index.textContent + ' · ' + score.textContent);
+      Array.from(markers.children).forEach((mark,i) => mark.classList.toggle('current', i === n-1));
+      caption.textContent = event ? (event.attacker === 'you' ? (teams?.home || 'Tu') : (teams?.away || 'CPU')) +
+        ' · ' + E.ATT[event.atk] + ' / ' + E.DEF[event.def] + (event.boostYou ? ' [Turbo]' : '') +
+        ' · ' + event.text : $('go').textContent;
+    }
+    slider.addEventListener('input', seek);
+    details.append(el('summary', { id:'replay-title', 'data-i18n':'games.replay' }, 'Replay'),
+      board, index, markers, slider, caption);
+    parent.appendChild(details);
+    seek();
+  }
+
   function finish() {
     var w = E.winner(st), m = st.score.you - st.score.cpu;
     R.played++;
@@ -137,6 +190,7 @@
       grid.appendChild(item);
     });
     e.appendChild(grid);
+    showReplay(e, { seed:st.seedUsed, level:st.level, moves, context:matchCtx });
     if (invite) {
       const outcome = m === invite.margin ? 'Sfida pareggiata' : m > invite.margin ? 'Sfida vinta' : 'Sfida persa';
       e.appendChild(el('p', { id: 'challenge-result' }, outcome + ' · Scarto tuo ' + m + ', avversario ' + invite.margin));
@@ -149,6 +203,9 @@
     const settings = el('button', { 'class': 'btn alt', type: 'button', 'data-i18n': 'turbo.settings' }, 'Cambia difficoltà');
     settings.addEventListener('click', () => {
       e.hidden = true;
+      const replay = e.querySelector('.turn-replay');
+      if (replay) { replay.open = false; $('setup').appendChild(replay); }
+      matchCtx = initialContext;
       $('setup').hidden = false;
       $('lvl').focus();
     });
@@ -160,6 +217,9 @@
     b.focus();
   }
   function start(previous) {
+    $('setup').querySelector('.turn-replay')?.remove();
+    $('end').replaceChildren();
+    if (previous) matchCtx = Object.hasOwn(previous, 'context') ? context(previous.context) : initialContext;
     moves = previous?.moves || '';
     st = previous ? E.replay(previous.seed, previous.level, moves) :
       E.newMatch(invite?.seed ?? ((Date.now() ^ (Math.random() * 4294967296)) >>> 0), $('lvl').value);

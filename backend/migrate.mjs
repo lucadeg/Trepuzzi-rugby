@@ -1,10 +1,8 @@
-// Applica gli SQL del servizio di gioco, in ordine, una sola volta ciascuno.
-// Uso:  DATABASE_URL=postgres://... node backend/migrate.mjs [--dry-run] [--bootstrap]
-//  --bootstrap  crea ruoli anon/authenticated/service_role e lo schema auth minimo
-//               (SOLO per un Postgres che non e' Supabase: su Supabase esistono gia').
+// Apply each game migration once. Use --bootstrap only on disposable plain
+// PostgreSQL instances. Managed Supabase already owns its roles and auth schema.
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
 const dir = dirname(fileURLToPath(import.meta.url));
@@ -13,6 +11,9 @@ export async function loadPlan() {
   const out = [];
   for (const name of files) {
     const sql = await readFile(resolve(dir, name), 'utf8');
+    if (!/^\s*begin;/i.test(sql) || !/\bcommit;\s*$/i.test(sql) || sql.match(/\bcommit;/gi)?.length !== 1) {
+      throw new Error(`Expected a single migration transaction in ${name}`);
+    }
     out.push({ name, sql, sha256: createHash('sha256').update(sql).digest('hex') });
   }
   return out;
@@ -31,36 +32,65 @@ grant usage on schema public, auth to anon, authenticated, service_role;`;
 
 export async function migrate(client, { dryRun = false, bootstrap = false, log = console.log } = {}) {
   const plan = await loadPlan();
-  if (bootstrap && !dryRun) await client.query(BOOTSTRAP);
-  await client.query('create table if not exists public.game_migrations(name text primary key, sha256 text not null, applied_at timestamptz not null default now())');
-  const done = new Map((await client.query('select name, sha256 from public.game_migrations')).rows.map((r) => [r.name, r.sha256]));
+  const { rows: [schema] } = await client.query(
+    "select to_regclass('public.game_migrations') as history, to_regclass('public.categories') as categories, to_regnamespace('auth') as auth"
+  );
+  const history = schema.history ? (await client.query('select name, sha256 from public.game_migrations')).rows : [];
+  const done = new Map(history.map(r => [r.name, r.sha256]));
+  for (const m of plan) {
+    if (done.has(m.name) && done.get(m.name) !== m.sha256) {
+      throw new Error(`Migration checksum mismatch in ${m.name}`);
+    }
+  }
+  if (!done.has('club_core_rls.sql') && schema.categories) {
+    throw new Error('Existing club schema without migration history. Reconcile before applying migrations.');
+  }
+  if (bootstrap && schema.auth && !schema.history) {
+    throw new Error('Bootstrap refused for an existing auth schema.');
+  }
+  if (!dryRun) {
+    if (bootstrap && !schema.auth) await client.query(BOOTSTRAP);
+    if (!schema.history) await client.query('create table public.game_migrations(name text primary key, sha256 text not null, applied_at timestamptz not null default now())');
+  }
   let applied = 0;
   for (const m of plan) {
-    if (done.has(m.name)) {
-      if (done.get(m.name) !== m.sha256) log(`ATTENZIONE ${m.name}: il file e' cambiato dopo l'applicazione (non riapplicato)`);
-      continue;
-    }
-    if (dryRun) { log('da applicare  ' + m.name); applied++; continue; }
+    if (done.has(m.name)) continue;
+    if (dryRun) { log('pending  ' + m.name); applied++; continue; }
     try {
-      await client.query(m.sql); // il file contiene gia' begin/commit
+      // Commit the SQL and its receipt together on the same connection.
+      await client.query(m.sql.replace(/\bcommit;\s*$/i, ''));
       await client.query('insert into public.game_migrations(name,sha256) values($1,$2)', [m.name, m.sha256]);
+      await client.query('commit');
     } catch (e) {
-      try { await client.query('rollback'); } catch { /* nessuna transazione aperta */ }
+      try { await client.query('rollback'); } catch { /* Keep the original error. */ }
       throw new Error(`${m.name}: ${e.message}`);
     }
-    log('applicato      ' + m.name);
+    log('applied  ' + m.name);
     applied++;
   }
-  log(applied ? `${applied} migrazioni ${dryRun ? 'da applicare' : 'applicate'}` : 'database gia\' aggiornato');
+  log(`${applied} migrations ${dryRun ? 'pending' : 'applied'}`);
   return applied;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  if (!process.env.DATABASE_URL) { console.error('DATABASE_URL mancante'); process.exit(2); }
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const args = process.argv.slice(2);
+  if (args.some(arg => !['--dry-run', '--bootstrap'].includes(arg))) {
+    console.error('Usage: node backend/migrate.mjs [--dry-run] [--bootstrap]');
+    process.exit(2);
+  }
+  if (!process.env.DATABASE_URL) { console.error('Missing DATABASE_URL'); process.exit(2); }
   const { default: pg } = await import('pg');
-  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-  await client.connect();
-  try { await migrate(client, { dryRun: process.argv.includes('--dry-run'), bootstrap: process.argv.includes('--bootstrap') }); }
-  catch (e) { console.error('ERRORE', e.message); process.exitCode = 1; }
-  finally { await client.end(); }
+  let client;
+  try {
+    client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000 });
+    await client.connect();
+    await migrate(client, { dryRun: args.includes('--dry-run'), bootstrap: args.includes('--bootstrap') });
+  } catch (e) {
+    // Never echo connection strings, SQL parameters or raw database diagnostics.
+    const file = /^([a-z0-9_]+\.sql):/.exec(e.message)?.[1];
+    const code = /^[A-Z0-9_]{2,30}$/.test(e.code ?? '') ? e.code : 'FAILED';
+    const reason = /^(Migration checksum mismatch in [a-z0-9_]+\.sql|Existing club schema without migration history\.|Bootstrap refused for an existing auth schema\.)/.exec(e.message)?.[1];
+    console.error('Migration failed', reason ?? file ?? code);
+    process.exitCode = 1;
+  } finally { await client?.end(); }
 }

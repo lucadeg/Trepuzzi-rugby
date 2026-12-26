@@ -26,6 +26,13 @@ export function createFantasyApplication({origin,root,query,verifyIdentity,sessi
  const turbo=createTurboBridge({origin,enabled:turboEnabled,...security,rateLimit:store.rateLimit,sessionContext,service:turboService,admit:turboAdmit,hasAdmission:turboHasAdmission,scheduledMatches,matchmaking,handle:account});
  const handle=createAuthHandler({origin,store,security,allowLogin,handle:turbo});
  const publicHandle=createPublicAuthRoute({origin,enabled:publicAuthEnabled,provider:publicAuthProvider,allowAttempt:allowPublicAuth,security,store,handle});
- const server=createFantasyServer({origin,root,handle:publicHandle,publicAuthSiteKey:publicAuthEnabled?publicAuthSiteKey:undefined});
+ const server=createFantasyServer({
+  origin,root,handle:publicHandle,publicAuthSiteKey:publicAuthEnabled?publicAuthSiteKey:undefined,
+  features:{
+   turbo:turboEnabled,academy:academyAccountEnabled,
+   ranking:academyAccountEnabled && academyRankingEnabled,
+   badges:academyAccountEnabled && academyBadgesEnabled
+  }
+ });
  return Object.freeze({server,handle:publicHandle,store,security});
 }

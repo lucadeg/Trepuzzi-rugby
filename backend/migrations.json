@@ -1,5 +1,5 @@
 {
- "note": "Ordine di applicazione verificato su un Postgres 16 vuoto (con ruoli e schema auth in stile Supabase). Ogni file e' una transazione unica ed e' applicato una sola volta.",
+ "note": "Ordered plan for a clean game database with Supabase roles and auth schema. Each migration and its receipt are committed together.",
  "files": [
   "club_core_rls.sql",
   "fantasy_core.sql",
@@ -73,6 +73,7 @@
   "community_memberships.sql",
   "treputium_access.sql",
   "treputium_turbo_admission.sql",
-  "treputium_registry_reads.sql"
+  "treputium_registry_reads.sql",
+  "treputium_turbo_runtime.sql"
  ]
 }
